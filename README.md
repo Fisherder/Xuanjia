@@ -61,52 +61,6 @@
 
 ---
 
-## 系统全景架构
-
-```mermaid
-flowchart TB
-    subgraph Client["统一双端 v5 界面 (dojo_theme / platform-shell / cocreation-workbench)"]
-        S["学生空间：今天 / 课程大纲 / 统一播放器 / 防泄露 AI 助教 / 成绩掌握度"]
-        T["教学共创空间：ChatGPT-parity 共创工作台 / 课程中心 / 成绩管理 / 素材库"]
-        L["3D 与安全交互实验室 (Three.js WebGL / Canvas)"]
-    end
-
-    subgraph Control["业务控制面与可信网关 (dojo_plugin · Flask/CTFd)"]
-        API["统一 REST & SSE API (/pwncollege_api/v1/*)"]
-        AUTH["空间权限隔离 & 课程/作业状态机"]
-        GATE["受控工具网关 & 防泄露策略校验"]
-        EVID["可信评测引擎：S1-S4 分级 + SHA-256 哈希链 + 60/40 评分"]
-    end
-
-    subgraph Agent["全局智能体与编排运行时 (services/)"]
-        HARNESS["DeepSeek Harness · 规划与有界工具循环"]
-        RUNTIME["Agent Runtime · 3D 场景编译 / 课件生成 / 质量门禁"]
-        SKILLS["agent_skills/ 技能目录 (L1 复用 / L2 改编 / L3 新建)"]
-    end
-
-    subgraph Sandbox["隔离实训运行时 (workspace/ + Docker/Kata + Nix)"]
-        KATA["隔离题目容器 (RO /challenge + 持久化 Home)"]
-        ORACLE["私有声明式 Oracle & 动态 Flag Gate"]
-    end
-
-    subgraph Data["数据与可观测层"]
-        PG[("PostgreSQL + PgBouncer")]
-        RD[("Redis 缓存与任务队列")]
-        OBS["Prometheus + Grafana + Watchdog"]
-    end
-
-    S & T & L --> API
-    API --> AUTH & GATE & EVID
-    GATE --> HARNESS --> RUNTIME
-    HARNESS --> SKILLS
-    RUNTIME --> ORACLE
-    API --> KATA --> ORACLE
-    AUTH & EVID --> PG & RD
-    KATA -.-> OBS
-```
-
----
-
 ## 核心工程亮点
 
 1. **角色化全局智能体与严格权限边界**
