@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon %}
+
+{% set native_config_sections = ('theme', 'fields', 'backup', 'usermode', 'ctftime') %}
+
+{% block body_class %}admin-product-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}平台设置{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-danger-ghost" href="/admin/reset">重置平台</a>
+{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/admin-product.css', v='frontend-restored-20261001-1') }}">
+{% if selected_section in native_config_sections %}
+<link rel="stylesheet" href="{{ url_for('views.themes', theme='admin', path='css/admin.css') }}">
+<link rel="stylesheet" href="{{ url_for('views.themes', theme='admin', path='css/codemirror.css') }}">
+{% endif %}
+{% endif %}
+<style>
+@layer page-views {
+  .admin-config-product {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .admin-config-tabs {
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .admin-config-panel {
+    width: 100%;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="admin-product admin-config-product xj-stage-workspace" aria-labelledby="admin-config-title" data-xj-space="govern" data-xj-scene="governance">
+  <h1 id="admin-config-title" class="sr-only">平台设置</h1>
+
+  <nav class="xj-segmented admin-config-tabs" aria-label="配置分区">
+    {% for key, label, description in config_sections %}
+    <a class="xj-segmented-item{{ ' is-active' if selected_section == key else '' }}" href="/admin/config?section={{ key }}"{% if selected_section == key %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <section class="xj-surface admin-config-panel" aria-labelledby="admin-config-section-title" data-admin-config-section="{{ selected_section }}"{% if selected_section in native_config_sections %} data-admin-config-native="true"{% endif %}>
+    {% for key, label, description in config_sections %}
+      {% if selected_section == key %}<header class="xj-section-head"><div><h2 id="admin-config-section-title">{{ label }}</h2><p>{{ description }}</p></div></header>{% endif %}
+    {% endfor %}
+    {% include selected_template %}
+
+    {% if selected_section in native_config_sections %}
+    <div hidden aria-hidden="true" data-admin-config-compatibility>
+      {% if selected_section != 'theme' %}
+        <textarea id="theme-header"></textarea>
+        {% if selected_section != 'pages' %}<textarea id="theme-footer"></textarea>{% endif %}
+        <textarea id="theme-settings">{}</textarea>
+      {% endif %}
+      {% if selected_section != 'fields' %}
+        <div id="user-field-list"></div>
+        <div id="team-field-list"></div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</section>
+
+{% if selected_section == 'ctftime' %}
+<script>
+  ["start-date", "end-date", "freeze-date"].forEach(function (id) {
+    var matches = document.querySelectorAll("[id='" + id + "']");
+    for (var index = 1; index < matches.length; index += 1) {
+      matches[index].removeAttribute("id");
+    }
+  });
+  var startTimestamp = document.getElementById("start");
+  if (startTimestamp) startTimestamp.setAttribute("aria-label", "开始时间 UTC 时间戳");
+</script>
+{% endif %}
+{% endblock %}
+
+{% block legacy_runtime %}
+{% if selected_section in native_config_sections %}
+<script defer src="{{ url_for('views.themes', theme='admin', path='js/vendor.bundle.js') }}"></script>
+<script defer src="{{ url_for('views.themes', theme='admin', path='js/core.js') }}"></script>
+<script defer src="{{ url_for('views.themes', theme='admin', path='js/helpers.js') }}"></script>
+<script defer src="{{ url_for('views.themes', theme='admin', path='js/components.js') }}"></script>
+{% endif %}
+{% endblock %}
+
+{% block entrypoint %}
+{% if selected_section in native_config_sections %}
+<script defer src="{{ url_for('views.themes', theme='admin', path='js/pages/configs.js') }}"></script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/admin-config.js', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

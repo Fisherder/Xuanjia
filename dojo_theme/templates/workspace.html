@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+{% set is_embed_view = (request.args.get('embed') == '1') %}
+{% set is_detached = request.args.get('detached') == '1' %}
+{% set desktop_engine = request.args.get('engine') or request.cookies.get('XJ_DESKTOP_ENGINE') or 'v2' %}
+
+{% block body_class %}xj-page-workspace{% endblock %}
+{% block xj_archetype %}player{% endblock %}
+{% block xj_context_title %}{{ dojo.name or dojo.id }} / {{ challenge.name }}{% endblock %}
+
+{% block xj_context_left %}
+<a class="xj-icon-btn xj-icon-btn-sm" href="/{{ dojo.reference_id }}/{{ module.id }}/{{ challenge.id }}" aria-label="返回章节页" title="返回章节页">{{ xj_icon('arrow-left', size=15) }}</a>
+<nav class="xj-breadcrumb" aria-label="实训位置">
+  <a href="/{{ dojo.reference_id }}/{{ module.id }}">{{ module.name or module.id }}</a>
+  <span aria-hidden="true">/</span>
+  <strong aria-current="page">{{ challenge.name }}</strong>
+</nav>
+<div class="workspace-view-options" id="workspace-status-slot" role="status" aria-live="polite" aria-label="实验环境状态"></div>
+{% endblock %}
+
+{% block xj_context_actions %}
+{% if exercise_mode != "SIMULATION" %}
+<a class="xj-btn xj-btn-secondary xj-btn-sm" href="/workspace/environment">实时核验台</a>
+{% endif %}
+<button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-xj-action="toggle-player-dock">{{ xj_icon('sparkles', size=14) }}<span>AI 助教</span></button>
+{% endblock %}
+
+{% block xj_s1_spine %}
+<div class="xj-lab-spine" data-workspace-navigation
+     data-current-dojo="{{ dojo.reference_id }}"
+     data-current-module="{{ module.id }}"
+     data-current-challenge="{{ challenge.id }}">
+  <a class="xj-menu-item xj-spine-back" href="/{{ dojo.reference_id }}/{{ module.id }}/{{ challenge.id }}">{{ xj_icon('arrow-left', size=14) }}<span>返回章节页</span></a>
+  <div class="xj-menu-divider"></div>
+
+  <div class="xj-ws-picker" data-xj-sync-select="course">
+    <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm xj-ws-picker-btn" data-xj-picker-trigger aria-expanded="false">
+      <span data-xj-picker-label>{{ dojo.name or dojo.id }}</span>
+      {{ xj_icon('chevron-down', size=13) }}
+    </button>
+    <div class="xj-ws-picker-menu" data-xj-picker-menu hidden></div>
+    <select class="xj-sr-native" data-workspace-course hidden tabindex="-1" aria-hidden="true"></select>
+  </div>
+
+  <div class="xj-ws-picker" data-xj-sync-select="module">
+    <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm xj-ws-picker-btn" data-xj-picker-trigger aria-expanded="false">
+      <span data-xj-picker-label>{{ module.name or module.id }}</span>
+      {{ xj_icon('chevron-down', size=13) }}
+    </button>
+    <div class="xj-ws-picker-menu" data-xj-picker-menu hidden></div>
+    <select class="xj-sr-native" data-workspace-module hidden tabindex="-1" aria-hidden="true"></select>
+  </div>
+
+  <div class="workspace-navigation-challenges xj-lab-challenge-list" data-workspace-challenges aria-label="本章练习"></div>
+  <div class="workspace-navigation-status" data-workspace-navigation-status style="font-size:12px;color:var(--cgpt-text-tertiary);padding:6px 4px;">正在加载课程…</div>
+</div>
+{% endblock %}
+
+{% block stylesheets %}
+{{ super() }}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/workspace-demo.css', v='workspace-demo-20261106-v2') }}">
+{% endif %}
+{% if exercise_mode in ["SIMULATION", "HYBRID"] %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/simulation.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-lab-spine {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    min-height: 0;
+  }
+  .xj-lab-challenge-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .workspace-navigation-challenge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--cgpt-text-secondary);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .workspace-navigation-challenge:hover:not(:disabled) {
+    background: var(--cgpt-bg-hover);
+    color: var(--cgpt-text-primary);
+  }
+  .workspace-navigation-challenge.is-active {
+    background: var(--cgpt-bg-active);
+    color: var(--cgpt-text-primary);
+    font-weight: 500;
+  }
+  .workspace-shell {
+    display: flex;
+    width: 100%;
+    height: calc(100dvh - 52px);
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--cgpt-obsidian-bg, #0d0d0d);
+  }
+  .xj-shell[data-embed="true"] .workspace-shell,
+  .workspace-shell[data-xj-detached="true"] {
+    height: 100dvh;
+  }
+  .xj-shell[data-embed="true"] .xj-actionbar,
+  .xj-shell[data-embed="true"] .workspace-operation,
+  .xj-shell[data-embed="true"] .workspace-ssh {
+    display: none !important;
+  }
+  .challenge-workspace {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .challenge-workspace-body {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .challenge-workspace-surface {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--cgpt-obsidian-bg, #0d0d0d);
+    color: var(--cgpt-obsidian-text, #ececec);
+  }
+  #workspace-iframe {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+  }
+  .workspace-ssh {
+    flex: none;
+    margin: 14px;
+  }
+  .workspace-shell .xj-actionbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #171717;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: #ececec;
+    position: relative;
+  }
+  .xj-actionbar-services,
+  .xj-actionbar-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .xj-flag-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 200px;
+  }
+  .xj-flag-box .flag-input {
+    height: 30px;
+    font-size: 13px;
+    font-family: var(--cgpt-font-mono);
+  }
+  .workspace-notification-banner {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 10%;
+    width: 80%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--cgpt-bg-elevated, var(--cgpt-bg-primary));
+    border: 1px solid var(--cgpt-accent-brand);
+    color: var(--cgpt-text-primary);
+    box-shadow: var(--cgpt-shadow-popover, 0 8px 24px rgba(0,0,0,0.14));
+    z-index: var(--cgpt-z-popover, 70);
+    text-align: center;
+  }
+  .animate-banner,
+  .animate-banner-fast { display: block; }
+  .xj-ws-picker {
+    position: relative;
+  }
+  .xj-ws-picker-btn {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .xj-ws-picker-menu {
+    margin-top: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-elevated, var(--cgpt-bg-primary));
+    padding: 4px;
+  }
+  .xj-ws-picker-menu[hidden] { display: none; }
+  .workspace-demo {
+    width: min(440px, 42vw);
+    border-left: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+  }
+  .workspace-demo[hidden] { display: none; }
+  .workspace-demo-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+  }
+  .workspace-demo-stage {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #workspace-demo-iframe {
+    flex: 1 1 0;
+    width: 100%;
+    border: 0;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="workspace-shell" data-xj-player="true" data-xj-space="learn" data-xj-scene="player" data-xj-dojo="{{ dojo.reference_id | e }}" data-xj-module="{{ module.id | e }}" data-xj-challenge="{{ challenge.id | e }}" data-xj-detached="{{ 'true' if is_detached else 'false' }}" data-xj-desktop-engine="{{ desktop_engine | e }}">
+  <div class="challenge-workspace">
+    <div class="challenge-workspace-body">
+      <div class="challenge-workspace-surface xj-viewport-obsidian" data-xj-isolate="runtime">
+        {% if exercise_mode in ["SIMULATION", "HYBRID"] %}
+        {% include "components/simulation_workspace.html" %}
+        {% endif %}
+        <iframe src="about:blank" id="workspace-iframe" name="workspace" allow="clipboard-read *; clipboard-write *; fullscreen *" allowfullscreen></iframe>
+        {% include "components/workspace_loading.html" %}
+        {% if not is_embed_view %}
+        <div class="workspace-ssh" style="display: none;">
+          {% include "components/workspace_ssh.html" %}
+        </div>
+        {% endif %}
+      </div>
+
+      <aside id="workspace-demo" class="workspace-demo" aria-label="教学演示" hidden>
+        <header class="workspace-demo-header">
+          <div class="xj-ws-picker" style="flex:1;margin:0;" data-xj-sync-select="demo">
+            <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm xj-ws-picker-btn" data-xj-picker-trigger aria-expanded="false">
+              <span data-xj-picker-label>选择教学演示</span>{{ xj_icon('chevron-down', size=13) }}
+            </button>
+            <div class="xj-ws-picker-menu" data-xj-picker-menu hidden></div>
+            <select class="xj-sr-native" data-workspace-demo-select disabled hidden tabindex="-1" aria-hidden="true"><option>正在读取演示…</option></select>
+          </div>
+          <button type="button" class="xj-icon-btn xj-icon-btn-sm" data-workspace-demo-reload aria-label="重新加载演示" title="重新加载演示">{{ xj_icon('rotate-ccw', size=14) }}</button>
+          <a class="xj-icon-btn xj-icon-btn-sm" data-workspace-demo-open target="_blank" rel="noopener" aria-label="在新窗口打开演示" title="在新窗口打开演示" hidden>{{ xj_icon('external-link', size=14) }}</a>
+          <button type="button" class="xj-icon-btn xj-icon-btn-sm" data-workspace-demo-close aria-label="收起教学演示" title="收起教学演示">{{ xj_icon('x', size=14) }}</button>
+        </header>
+        <div class="workspace-demo-stage">
+          <div class="workspace-demo-status" role="status" style="padding:16px;">
+            <p data-workspace-demo-message style="margin:0 0 8px;font-size:13.5px;color:var(--cgpt-text-secondary);">正在读取可用演示…</p>
+            <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-workspace-demo-retry hidden>重新加载</button>
+            <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/learning/extend" data-workspace-demo-create hidden>打开我的创作</a>
+          </div>
+          <iframe id="workspace-demo-iframe" title="教学演示播放器" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals" allow="fullscreen" allowfullscreen referrerpolicy="no-referrer" hidden></iframe>
+        </div>
+      </aside>
+
+      {% if not is_v4 %}
+      {% include "components/learning_tutor.html" %}
+      {% endif %}
+    </div>
+
+    {% include "components/actionbar.html" %}
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+{% if exercise_mode in ["SIMULATION", "HYBRID"] %}
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/simulation.js', v='frontend-restored-20261001-1') }}"></script>
+{% endif %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/actionbar.js', v='vnc-auth-20261221-1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/coding-reset.js', v='coding-workspace-20261012-1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='aisecedu-toast-v1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-tutor.js', v='aisecedu-tutor-sse-v2') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/workspace.js', v='aisecedu-20260922-guided-workspace') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/workspace-demo.js', v='workspace-demo-20261106-v2') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/desktop-keyboard.js', v='aisecedu-desktop-keyboard-v11') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("[data-xj-sync-select]").forEach(function (wrap) {
+    var sel = wrap.querySelector("select");
+    var btn = wrap.querySelector("[data-xj-picker-trigger]");
+    var label = wrap.querySelector("[data-xj-picker-label]");
+    var menu = wrap.querySelector("[data-xj-picker-menu]");
+    if (!sel || !btn || !menu) return;
+    function syncMenu() {
+      var opts = Array.from(sel.options || []);
+      var active = opts.find(function (o) { return o.selected; }) || opts[0];
+      if (label && active && active.textContent) label.textContent = active.textContent.trim();
+      menu.innerHTML = opts.map(function (o) {
+        return "<button type='button' class='xj-menu-item' data-opt-val='" + String(o.value).replace(/'/g, "&#39;") + "' aria-selected='" + String(o.selected) + "'>" + String(o.textContent || "").replace(/</g, "&lt;") + "</button>";
+      }).join("");
+      menu.querySelectorAll("[data-opt-val]").forEach(function (item) {
+        item.addEventListener("click", function () {
+          sel.value = item.getAttribute("data-opt-val");
+          sel.dispatchEvent(new Event("input", { bubbles: true }));
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+          menu.hidden = true;
+          btn.setAttribute("aria-expanded", "false");
+          syncMenu();
+        });
+      });
+    }
+    btn.addEventListener("click", function () {
+      syncMenu();
+      var open = menu.hidden;
+      menu.hidden = !open;
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    new MutationObserver(syncMenu).observe(sel, { childList: true, attributes: true });
+    sel.addEventListener("change", syncMenu);
+    syncMenu();
+  });
+});
+</script>
+{% endblock %}

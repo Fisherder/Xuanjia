@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_segmented %}
+
+{% block body_class %}admin-product-page{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}新建用户{% endblock %}
+{% block xj_stage_class %}xj-stage-form{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-ghost xj-btn-sm" href="/admin/users">{{ icon('arrow-left') }}返回用户列表</a>
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<section class="admin-product admin-form-shell xj-stage-form" aria-labelledby="admin-user-new-title" data-xj-space="govern" data-xj-scene="governance">
+  <h1 id="admin-user-new-title" class="sr-only">新建用户</h1>
+
+  <form id="admin-user-create-form" class="xj-surface admin-form-card" novalidate>
+    <div id="admin-user-create-status" class="hub-notice" role="status" aria-live="polite" hidden></div>
+
+    <div class="admin-form-grid">
+      <label class="xj-field">
+        <span class="xj-label">用户名 <em class="admin-required">*</em></span>
+        <input class="xj-input" type="text" name="name" required maxlength="128" autocomplete="off" placeholder="输入账号名称">
+      </label>
+
+      <label class="xj-field">
+        <span class="xj-label">邮箱 <em class="admin-required">*</em></span>
+        <input class="xj-input" type="email" name="email" required maxlength="128" autocomplete="off" placeholder="name@example.com">
+      </label>
+
+      <label class="xj-field">
+        <span class="xj-label">初始密码 <em class="admin-required">*</em></span>
+        <input class="xj-input" type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="至少 6 位字符">
+      </label>
+
+      <div class="xj-field">
+        <span class="xj-label">平台角色</span>
+        {{ xj_segmented(
+          id='admin-new-user-type',
+          name='type',
+          selected='user',
+          aria_label='平台角色',
+          options=[
+            ('user', '标准账号'),
+            ('admin', '平台管理员')
+          ]
+        ) }}
+      </div>
+
+      <label class="xj-field">
+        <span class="xj-label">所属机构</span>
+        <input class="xj-input" type="text" name="affiliation" maxlength="128" placeholder="例如：计算机学院">
+      </label>
+
+      <label class="xj-field">
+        <span class="xj-label">个人主页</span>
+        <input class="xj-input" type="url" name="website" maxlength="256" placeholder="https://">
+      </label>
+    </div>
+
+    <fieldset class="admin-form-checks">
+      <legend class="xj-label">账号状态</legend>
+      <label class="admin-check-item"><input type="checkbox" name="verified" checked><span>已验证邮箱（允许直接登录）</span></label>
+      <label class="admin-check-item"><input type="checkbox" name="hidden"><span>在公开榜单中隐藏</span></label>
+      <label class="admin-check-item"><input type="checkbox" name="banned"><span>停用该账号</span></label>
+    </fieldset>
+
+    <footer class="admin-form-actions">
+      <a class="xj-btn xj-btn-ghost" href="/admin/users">取消</a>
+      <button id="admin-user-create-submit" class="xj-btn xj-btn-primary" type="submit">{{ icon('plus') }}<span>创建用户</span></button>
+    </footer>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("admin-user-create-form");
+  var statusEl = document.getElementById("admin-user-create-status");
+  var submitBtn = document.getElementById("admin-user-create-submit");
+  if (!form) return;
+
+  function showStatus(message, tone) {
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.dataset.tone = tone || "info";
+    statusEl.hidden = !message;
+  }
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var name = String(form.elements.name.value || "").trim();
+    var email = String(form.elements.email.value || "").trim();
+    var password = String(form.elements.password.value || "");
+    if (!name || !email || !password) {
+      showStatus("请完整填写用户名、邮箱和初始密码。", "danger");
+      return;
+    }
+    var payload = {
+      name: name,
+      email: email,
+      password: password,
+      type: String(form.elements.type.value || "user"),
+      affiliation: String(form.elements.affiliation.value || "").trim() || null,
+      website: String(form.elements.website.value || "").trim() || null,
+      verified: Boolean(form.elements.verified.checked),
+      hidden: Boolean(form.elements.hidden.checked),
+      banned: Boolean(form.elements.banned.checked)
+    };
+    submitBtn.disabled = true;
+    showStatus("正在创建用户…", "info");
+    try {
+      var csrf = (window.init && window.init.csrfNonce) || "";
+      var response = await fetch("/api/v1/users", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: Object.assign(
+          { "Content-Type": "application/json", Accept: "application/json" },
+          csrf ? { "CSRF-Token": csrf } : {}
+        ),
+        body: JSON.stringify(payload)
+      });
+      var data = await response.json().catch(function () { return {}; });
+      if (!response.ok || data.success === false) {
+        var errors = data.errors && typeof data.errors === "object"
+          ? Object.values(data.errors).flat().join("；")
+          : "";
+        throw new Error(errors || data.message || "创建用户失败，请检查输入信息。");
+      }
+      showStatus("用户创建成功，正在返回用户列表…", "success");
+      window.location.href = "/admin/users";
+    } catch (err) {
+      showStatus(err && err.message ? err.message : "创建用户失败。", "danger");
+      submitBtn.disabled = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

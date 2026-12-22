@@ -1,0 +1,466 @@
+id: manual-platform-check
+name: 手动功能验收场
+type: public
+description: |
+  这门实践课程用于人工验证学生题目平台。两个单元、九道题同时覆盖普通
+  容器 CTF 实践，以及无线、移动终端、侧信道、工控和 GNSS 五类安全模拟。
+image: pwncollege/challenge-legacy:latest
+privileged: true
+interfaces:
+  - name: SSH
+  - name: Terminal
+    port: 7681
+  - name: Code
+    port: 8080
+  - name: Desktop
+    port: 6080
+modules:
+  - id: manual
+    name: 平台手动验收
+    description: |
+      建议按顺序完成，但题目没有强制解锁关系。提交检查程序显示的完整
+      答案凭证，即可验证作答结果和学习进度功能；无线题用于检查基础模拟能力。
+    challenges:
+      - id: terminal-handshake
+        name: 终端握手
+        description: |
+          启动题目并打开 Terminal。查看 `/challenge/motd.txt`，从中找到
+          `response=` 后面的值，再将该值作为唯一参数传给 `/challenge/check`。
+
+          这道题用于验证工作区启动、终端输入输出和答案提交。
+      - id: log-search
+        name: 日志检索
+        description: |
+          `/challenge/records.log` 中只有一条记录同时满足
+          `component=workspace` 和 `status=ready`。找出该行的 `code` 值，
+          将它作为唯一参数传给 `/challenge/check`。
+
+          可以使用 Terminal，也可以用 Code 编辑器查看文件。
+      - id: persistent-home
+        name: Home 持久化与权限
+        description: |
+          在 `/home/hacker/manual-proof.txt` 创建一个普通文件，内容必须恰好为
+          `persistent-workspace-ok`，权限必须为 `0600`。随后停止题目并再次启动
+          同一道题，确认文件仍存在，最后运行 `/challenge/check`。
+
+          这道题用于验证 home 持久化、文件权限和工作区停止/重启。
+      - id: web-service
+        name: 浏览器 Web 服务
+        description: |
+          启动题目后点击 **Web** 接口。根据首页提示访问状态 API，再按照状态
+          API 返回的 `next` 路径继续访问。正确页面会显示本题的动态答案凭证。
+
+          这道题用于验证 Workspace HTTPS 子域、反向代理和挑战内 HTTP 服务。
+        interfaces:
+          - name: Web
+            port: 80
+          - name: Terminal
+            port: 7681
+          - name: Code
+            port: 8080
+          - name: Desktop
+            port: 6080
+          - name: SSH
+      - id: wireless-simulation
+        name: 无线接入异常诊断
+        exercise_mode: SIMULATION
+        description: |
+          一处企业无线接入点出现高时延和丢包。使用拓扑、频谱、指标与事件视图
+          建立基线，形成可证伪的干扰假设，选择修复动作并通过复测确认服务恢复。
+
+          本题与普通 CTF 题共享课程、题目、attempt、评分、Tutor 和完成记录，
+          但不启动容器，也不提交 Flag；达到全部必需场景目标后自动完成。
+        interfaces:
+          - name: Simulation
+        simulation:
+          preset: WIRELESS
+          title: 无线接入异常诊断
+          description: 分析无线拓扑和频谱状态，形成可验证的干扰假设并恢复客户端服务。
+
+  - id: simulation-security
+    name: 安全场景模拟
+    description: |
+      本单元使用统一模拟引擎呈现难以直接搭建真实实验环境的安全场景。
+      题目不启动容器、不提交 Flag；完成调查、诊断、处置和复测目标后自动评分。
+    challenges:
+      - id: mobile-permission-simulation
+        name: 移动终端权限滥用调查
+        exercise_mode: SIMULATION
+        description: |
+          你将作为移动终端响应人员，调查一台持续耗电并向未知接口通信的
+          企业手机。请自行选择权限审计、隔离抓包、能耗关联或控制组比较，
+          配置合适的采集方式和观察窗口，再用多源证据区分应用滥用、系统
+          更新与弱网络等解释。
+
+          完成条件不是依次点击操作：你需要形成可证伪的根因假设，写明
+          证据依据，实施可回退的最小处置，并用独立观察窗口同时确认异常
+          外联消失、耗电恢复且企业业务仍可用。错误实验或判断会保留反馈，
+          可以据此调整，但会消耗有限回合。
+        interfaces:
+          - name: Simulation
+        simulation:
+          preset: MOBILE
+      - id: side-channel-simulation
+        name: 功耗侧信道泄漏评估
+        exercise_mode: SIMULATION
+        description: |
+          你将设计一组可复现的 AES 功耗实验。先判断测量链是否可信，再
+          自主选择采样数量、触发方式、泄漏模型和控制组；配置不当会产生
+          不可用轨迹或伪相关，需要根据仪器反馈重新设计实验。
+
+          完成条件包括：以足量且正确对齐的轨迹和随机密钥控制组支持一阶
+          泄漏结论，写明证据链，选择不破坏密码功能的缓解方案，并使用未
+          参与原分析的独立轨迹集同时完成泄漏阈值和功能向量验收。
+        interfaces:
+          - name: Simulation
+        simulation:
+          preset: SIDE_CHANNEL
+      - id: ics-plc-simulation
+        name: 工控 PLC 非授权写入处置
+        exercise_mode: SIMULATION
+        description: |
+          你将负责一条灌装线的 OT 事件响应。在不停掉全厂的约束下，自主
+          调查 IT/OT 访问路径、工程身份、PLC 逻辑完整性、过程历史和独立
+          安全联锁。提取 PLC 证据时必须选择可信签名基线与在线只读方式，
+          避免覆盖现场证据或把运行副本与自身比较。
+
+          完成条件包括：用网络、控制逻辑与物理过程三类证据区分传感器
+          漂移、配方误操作和非授权写入；写明处置检查点，保留安全 PLC 与
+          历史数据，隔离来源并恢复签名逻辑，最后通过双人复核和生产验收。
+        interfaces:
+          - name: Simulation
+        simulation:
+          preset: ICS
+      - id: gnss-spoofing-simulation
+        name: GNSS 欺骗信号识别与降级
+        exercise_mode: SIMULATION
+        description: |
+          你将调查一个正在平滑偏移的导航解。可自由检查多星射频功率、
+          接收机钟漂、到达方向、融合残差与独立运动轨迹；进行轨迹比较时
+          必须选择独立时间基准和至少两个独立运动源，避免把同一个受污染
+          的 GNSS 时钟或单一 INS 漂移重复当作证据。
+
+          完成条件包括：以信号、时间和运动学证据区分多径、惯导漂移与
+          协同欺骗；选择保持导航连续性的最小安全降级方案，并用独立窗口
+          验证位置残差、控制输出和完整性边界全部恢复。
+        interfaces:
+          - name: Simulation
+        simulation:
+          preset: GNSS
+files:
+  - type: text
+    path: manual/terminal-handshake/motd.txt
+    content: |
+      manual platform handshake
+      response=terminal-ready-2026
+  - type: text
+    path: manual/terminal-handshake/check
+    content: |
+      #!/usr/local/bin/python3
+      import socket
+      import sys
+
+      client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+      try:
+          client.connect("/run/manual-check.sock")
+          client.sendall("\0".join(sys.argv[1:]).encode())
+          client.shutdown(socket.SHUT_WR)
+          response = b""
+          while block := client.recv(4096):
+              response += block
+      except OSError as error:
+          print(f"检查服务不可用：{error}", file=sys.stderr)
+          raise SystemExit(2)
+      finally:
+          client.close()
+
+      success = response[:1] == b"\0"
+      print(response[1:].decode(), end="", file=sys.stdout if success else sys.stderr)
+      raise SystemExit(0 if success else 1)
+  - type: text
+    path: manual/terminal-handshake/.init
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      python3 /challenge/check-server.py >/tmp/manual-check-server.log 2>&1 &
+      for _ in {1..100}; do
+          [[ -S /run/manual-check.sock ]] && exit 0
+          sleep 0.05
+      done
+      echo "manual check server did not start" >&2
+      exit 1
+  - type: text
+    path: manual/terminal-handshake/check-server.py
+    content: |
+      #!/usr/local/bin/python3
+      import os
+      import socket
+
+      socket_path = "/run/manual-check.sock"
+      try:
+          os.unlink(socket_path)
+      except FileNotFoundError:
+          pass
+
+      server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+      server.bind(socket_path)
+      os.chmod(socket_path, 0o666)
+      server.listen()
+
+      while True:
+          connection, _ = server.accept()
+          with connection:
+              request = b""
+              while block := connection.recv(4096):
+                  request += block
+              arguments = request.decode().split("\0") if request else []
+              try:
+                  if len(arguments) != 1:
+                      raise ValueError("用法：/challenge/check <握手值>\n")
+                  with open("/challenge/motd.txt") as source:
+                      expected = next(
+                          line.removeprefix("response=").strip()
+                          for line in source
+                          if line.startswith("response=")
+                      )
+                  if arguments[0] != expected:
+                      raise ValueError("握手值不正确，请重新查看 /challenge/motd.txt。\n")
+                  with open("/flag") as flag_file:
+                      message = flag_file.read().strip() + "\n"
+                  status = b"\0"
+              except (OSError, UnicodeError, ValueError) as error:
+                  status = b"\1"
+                  message = str(error)
+              connection.sendall(status + message.encode())
+  - type: text
+    path: manual/log-search/records.log
+    content: |
+      component=database status=ready code=db-green-11
+      component=workspace status=starting code=workspace-warmup-18
+      component=cache status=ready code=cache-green-04
+      component=workspace status=ready code=orbit-lan-27
+      component=metrics status=ready code=metrics-green-09
+  - type: text
+    path: manual/log-search/check
+    content: |
+      #!/usr/local/bin/python3
+      import socket
+      import sys
+
+      client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+      try:
+          client.connect("/run/manual-check.sock")
+          client.sendall("\0".join(sys.argv[1:]).encode())
+          client.shutdown(socket.SHUT_WR)
+          response = b""
+          while block := client.recv(4096):
+              response += block
+      except OSError as error:
+          print(f"检查服务不可用：{error}", file=sys.stderr)
+          raise SystemExit(2)
+      finally:
+          client.close()
+
+      success = response[:1] == b"\0"
+      print(response[1:].decode(), end="", file=sys.stdout if success else sys.stderr)
+      raise SystemExit(0 if success else 1)
+  - type: text
+    path: manual/log-search/.init
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      python3 /challenge/check-server.py >/tmp/manual-check-server.log 2>&1 &
+      for _ in {1..100}; do
+          [[ -S /run/manual-check.sock ]] && exit 0
+          sleep 0.05
+      done
+      echo "manual check server did not start" >&2
+      exit 1
+  - type: text
+    path: manual/log-search/check-server.py
+    content: |
+      #!/usr/local/bin/python3
+      import os
+      import socket
+
+      socket_path = "/run/manual-check.sock"
+      try:
+          os.unlink(socket_path)
+      except FileNotFoundError:
+          pass
+
+      server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+      server.bind(socket_path)
+      os.chmod(socket_path, 0o666)
+      server.listen()
+
+      while True:
+          connection, _ = server.accept()
+          with connection:
+              request = b""
+              while block := connection.recv(4096):
+                  request += block
+              arguments = request.decode().split("\0") if request else []
+              try:
+                  if len(arguments) != 1:
+                      raise ValueError("用法：/challenge/check <code>\n")
+                  with open("/challenge/records.log") as source:
+                      expected = next(
+                          line.rsplit("code=", 1)[1].strip()
+                          for line in source
+                          if "component=workspace" in line and "status=ready" in line
+                      )
+                  if arguments[0] != expected:
+                      raise ValueError("code 不正确，请筛选 workspace 的 ready 记录。\n")
+                  with open("/flag") as flag_file:
+                      message = flag_file.read().strip() + "\n"
+                  status = b"\0"
+              except (OSError, UnicodeError, ValueError) as error:
+                  status = b"\1"
+                  message = str(error)
+              connection.sendall(status + message.encode())
+  - type: text
+    path: manual/persistent-home/check
+    content: |
+      #!/usr/local/bin/python3
+      import socket
+      import sys
+
+      client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+      try:
+          client.connect("/run/manual-check.sock")
+          client.sendall("\0".join(sys.argv[1:]).encode())
+          client.shutdown(socket.SHUT_WR)
+          response = b""
+          while block := client.recv(4096):
+              response += block
+      except OSError as error:
+          print(f"检查服务不可用：{error}", file=sys.stderr)
+          raise SystemExit(2)
+      finally:
+          client.close()
+
+      success = response[:1] == b"\0"
+      print(response[1:].decode(), end="", file=sys.stdout if success else sys.stderr)
+      raise SystemExit(0 if success else 1)
+  - type: text
+    path: manual/persistent-home/.init
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      python3 /challenge/check-server.py >/tmp/manual-check-server.log 2>&1 &
+      for _ in {1..100}; do
+          [[ -S /run/manual-check.sock ]] && exit 0
+          sleep 0.05
+      done
+      echo "manual check server did not start" >&2
+      exit 1
+  - type: text
+    path: manual/persistent-home/check-server.py
+    content: |
+      #!/usr/local/bin/python3
+      import os
+      import socket
+      import stat
+
+      socket_path = "/run/manual-check.sock"
+      try:
+          os.unlink(socket_path)
+      except FileNotFoundError:
+          pass
+
+      server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+      server.bind(socket_path)
+      os.chmod(socket_path, 0o666)
+      server.listen()
+
+      while True:
+          connection, _ = server.accept()
+          with connection:
+              request = b""
+              while block := connection.recv(4096):
+                  request += block
+              arguments = request.decode().split("\0") if request else []
+              try:
+                  if arguments:
+                      raise ValueError("用法：/challenge/check\n")
+                  target = "/home/hacker/manual-proof.txt"
+                  if not os.path.isfile(target):
+                      raise ValueError(f"{target} 不存在。\n")
+                  if stat.S_IMODE(os.stat(target).st_mode) != 0o600:
+                      raise ValueError("文件权限必须为 0600。\n")
+                  with open(target) as proof_file:
+                      if proof_file.read().strip() != "persistent-workspace-ok":
+                          raise ValueError("文件内容不正确。\n")
+                  with open("/flag") as flag_file:
+                      message = flag_file.read().strip() + "\n"
+                  status = b"\0"
+              except (OSError, UnicodeError, ValueError) as error:
+                  status = b"\1"
+                  message = str(error)
+              connection.sendall(status + message.encode())
+  - type: text
+    path: manual/web-service/.init
+    content: |
+      #!/bin/bash
+      python3 /challenge/server.py >/tmp/manual-web-service.log 2>&1 &
+  - type: text
+    path: manual/web-service/server.py
+    content: |
+      #!/usr/bin/python3
+      import html
+      import json
+      import urllib.parse
+      from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+      class Handler(BaseHTTPRequestHandler):
+          def send(self, status, content_type, body):
+              encoded = body.encode()
+              self.send_response(status)
+              self.send_header("Content-Type", content_type)
+              self.send_header("Content-Length", str(len(encoded)))
+              self.send_header("Cache-Control", "no-store")
+              self.end_headers()
+              self.wfile.write(encoded)
+
+          def do_GET(self):
+              request = urllib.parse.urlsplit(self.path)
+              if request.path == "/":
+                  self.send(
+                      200,
+                      "text/html; charset=utf-8",
+                      "<h1>Manual Web Check</h1>"
+                      "<p>服务已启动。下一步请访问 <code>/status</code>。</p>",
+                  )
+                  return
+              if request.path == "/status":
+                  self.send(
+                      200,
+                      "application/json",
+                      json.dumps(
+                          {
+                              "service": "manual-web",
+                              "state": "ready",
+                              "next": "/verify?token=browser-path-ok",
+                          }
+                      ),
+                  )
+                  return
+              query = urllib.parse.parse_qs(request.query)
+              if request.path == "/verify" and query.get("token") == ["browser-path-ok"]:
+                  with open("/flag") as flag_file:
+                      flag = html.escape(flag_file.read().strip())
+                  self.send(
+                      200,
+                      "text/html; charset=utf-8",
+                      f"<h1>Web path verified</h1><p><code>{flag}</code></p>",
+                  )
+                  return
+              self.send(404, "text/plain; charset=utf-8", "not found\n")
+
+          def log_message(self, format, *args):
+              return
+
+
+      ThreadingHTTPServer(("0.0.0.0", 80), Handler).serve_forever()

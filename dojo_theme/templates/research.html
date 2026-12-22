@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block body_class %}xj-page-prose{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}学习数据与隐私{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-research-stage {
+    max-width: var(--cgpt-thread-max-width, 768px);
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .xj-research-card {
+    padding: 20px 22px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    font-size: 15.5px;
+    line-height: 1.7;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-research-card p { margin: 0; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="xj-research-stage xj-prose" aria-labelledby="research-title" data-xj-space="portal" data-xj-scene="portal">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1 id="research-title">学习数据与隐私</h1>
+      <p class="xj-page-desc">平台学习记录与教学研究隐私说明</p>
+    </div>
+  </header>
+  <div class="xj-research-card">
+    <p>玄甲会记录题目活动，以提供进度跟踪、反馈和课程分析。如果当前部署参与了可选的学习研究，课程教师或平台管理员会说明通知、联系渠道和退出流程。退出研究不会影响正常课程功能的访问。</p>
+  </div>
+  <div>
+    <a class="xj-btn xj-btn-secondary xj-btn-md" href="/about">返回关于玄甲</a>
+  </div>
+</section>
+{% endblock %}

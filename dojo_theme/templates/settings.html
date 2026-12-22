@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_extra_fields %}
+{% from "components/xj.html" import xj_icon, xj_select %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+{% set can_teacher_settings = (is_course_teacher | default(false)) and not (xj_preview_active | default(false)) %}
+
+{% block body_class %}account-settings-page xj-page-settings{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}账户设置{% endblock %}
+
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ url_for('pwncollege_users.view_self') }}">{{ xj_icon('user', size=14) }}<span>个人档案</span></a>
+{% endblock %}
+
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/account-settings.css', v='teacher-ui-settings-20261106-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-settings-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .account-settings-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+    padding-bottom: 10px;
+  }
+  .account-settings-nav button {
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--cgpt-text-secondary);
+    font-size: 13.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .account-settings-nav button:hover {
+    background: var(--cgpt-bg-hover);
+    color: var(--cgpt-text-primary);
+  }
+  .account-settings-nav button.is-active {
+    background: var(--cgpt-bg-active);
+    color: var(--cgpt-text-primary);
+  }
+  .account-settings-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 22px 24px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+  }
+  .account-settings-panel[hidden] { display: none; }
+  .account-settings-heading h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .account-settings-heading p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--cgpt-text-secondary);
+  }
+  .account-settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .account-settings-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .account-settings-fields.is-three-column {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .account-settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cgpt-text-primary);
+  }
+  .account-settings-field.is-wide { grid-column: 1 / -1; }
+  .account-settings-field small {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--cgpt-text-tertiary);
+  }
+  .account-settings-switch {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    cursor: pointer;
+    margin: 0;
+  }
+  .account-settings-switch input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    accent-color: var(--cgpt-accent-brand);
+  }
+  .account-settings-switch strong {
+    display: block;
+    font-size: 13.5px;
+    color: var(--cgpt-text-primary);
+  }
+  .account-settings-switch small {
+    display: block;
+    font-size: 12.5px;
+    color: var(--cgpt-text-secondary);
+  }
+  .account-settings-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+  }
+  .account-settings-status {
+    margin: 0;
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+  }
+  .account-settings-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .account-settings-theme-grid button {
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-sidebar);
+    color: var(--cgpt-text-primary);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .account-settings-theme-grid button small {
+    font-size: 12px;
+    color: var(--cgpt-text-secondary);
+  }
+  .account-settings-theme-grid button[aria-checked="true"] {
+    border-color: var(--cgpt-accent-brand);
+    background: var(--cgpt-bg-primary);
+  }
+  .account-settings-subsection {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+  }
+  .account-settings-subheading h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .account-settings-subheading p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+  }
+  .account-settings-credential,
+  .account-settings-token {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+  }
+  .account-settings-deep-link {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    color: var(--cgpt-text-primary);
+    text-align: left;
+    cursor: pointer;
+  }
+  .account-settings-deep-link:hover { background: var(--cgpt-bg-hover); }
+  .account-settings-shortcuts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 16px;
+    align-items: center;
+    margin: 0;
+    font-size: 13.5px;
+  }
+  .account-settings-shortcuts dt { font-weight: 400; color: var(--cgpt-text-primary); }
+  .account-settings-shortcuts dd { margin: 0; color: var(--cgpt-text-secondary); }
+  .settings-delete-token {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    border: 0;
+    background: transparent;
+    color: var(--cgpt-status-danger);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .settings-delete-token:hover {
+    background: var(--cgpt-bg-hover);
+  }
+  @media (max-width: 720px) {
+    .account-settings-fields,
+    .account-settings-fields.is-three-column,
+    .account-settings-theme-grid { grid-template-columns: 1fr; }
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div
+  id="account-settings-app"
+  class="xj-stage-form xj-settings-stage account-settings-app"
+  data-settings-endpoint="/pwncollege_api/v1/users/settings"
+  data-threads-endpoint="/pwncollege_api/v1/teaching/threads"
+  data-is-teacher="{{ 'true' if can_teacher_settings else 'false' }}"
+  data-xj-space="learn"
+  data-xj-scene="account"
+>
+  <header class="xj-page-header is-compact">
+    <div class="xj-page-header-copy">
+      <h1>设置</h1>
+    </div>
+  </header>
+
+  {% include "components/errors.html" %}
+
+  <nav class="account-settings-nav" aria-label="设置分类">
+    <button type="button" class="is-active" data-settings-section="profile" aria-controls="settings-panel-profile" aria-selected="true">个人资料</button>
+    <button type="button" data-settings-section="account" aria-controls="settings-panel-account" aria-selected="false">账户</button>
+    <button type="button" data-settings-section="security" aria-controls="settings-panel-security" aria-selected="false">安全</button>
+    <button type="button" data-settings-section="appearance" aria-controls="settings-panel-appearance" aria-selected="false">外观与体验</button>
+    <button type="button" data-settings-section="data" aria-controls="settings-panel-data" aria-selected="false">数据与对话</button>
+  </nav>
+
+  <div class="account-settings-content">
+    <section id="settings-panel-profile" class="account-settings-panel" data-settings-panel="profile" aria-labelledby="settings-profile-title">
+      <div class="account-settings-heading">
+        <h2 id="settings-profile-title">你希望如何被看到</h2>
+      </div>
+
+      {% with form = Forms.self.SettingsForm(country=user.country) %}
+      <form id="settings-profile-form" class="account-settings-form" autocomplete="off">
+        <div class="account-settings-fields">
+          <label class="account-settings-field">
+            <span>所属单位</span>
+            {{ form.affiliation(class="xj-input", value=user.affiliation or "", placeholder="学校、学院或组织") }}
+          </label>
+          <label class="account-settings-field">
+            <span>个人网站</span>
+            {{ form.website(class="xj-input", value=user.website or "", placeholder="https://example.com") }}
+          </label>
+          <div class="account-settings-field is-wide">
+            <span>国家或地区</span>
+            {{ xj_select(id='country', name='country', options=form.country.choices, selected=user.country or '', aria_label='国家或地区', placeholder='选择国家或地区') }}
+          </div>
+        </div>
+
+        {% if form.extra %}
+        <div class="account-settings-extra-fields">
+          {{ render_extra_fields(form.extra) }}
+        </div>
+        {% endif %}
+
+        <label class="account-settings-switch">
+          <input id="settings-profile-hidden" type="checkbox" {% if user.hidden %}checked{% endif %}>
+          <span><strong>隐藏公开资料</strong><small>开启后，其他用户无法查看你的个人资料、作品集和公开成绩。</small></span>
+        </label>
+
+        <div class="account-settings-form-actions">
+          <p id="settings-profile-status" class="account-settings-status" role="status" aria-live="polite"></p>
+          <button class="xj-btn xj-btn-primary xj-btn-md" type="submit">保存个人资料</button>
+        </div>
+      </form>
+      {% endwith %}
+    </section>
+
+    <section id="settings-panel-account" class="account-settings-panel" data-settings-panel="account" aria-labelledby="settings-account-title" hidden>
+      <div class="account-settings-heading">
+        <h2 id="settings-account-title">身份与登录邮箱</h2>
+      </div>
+
+      {% with form = Forms.self.SettingsForm() %}
+      <form id="settings-account-form" class="account-settings-form" autocomplete="off">
+        <div class="account-settings-fields">
+          <label class="account-settings-field">
+            <span>用户名</span>
+            {{ form.name(class="xj-input", value=user.name, readonly=prevent_name_change) }}
+            {% if prevent_name_change %}<small>平台当前不允许修改用户名。</small>{% endif %}
+          </label>
+          <label class="account-settings-field">
+            <span>电子邮箱</span>
+            {{ form.email(class="xj-input", value=user.email, autocomplete="email") }}
+            <small id="settings-email-verification">{{ '已验证' if user.verified else '尚未验证' }}</small>
+          </label>
+          <label class="account-settings-field is-wide" id="settings-current-password-field">
+            <span>当前密码</span>
+            <input id="settings-current-password" class="xj-input" type="password" autocomplete="current-password" placeholder="仅在修改受保护信息时需要">
+          </label>
+        </div>
+        <div id="settings-oauth-notice" class="account-settings-notice" hidden>
+          <span><strong>此账户由外部身份服务管理</strong><small>部分身份信息需在登录服务中修改。</small></span>
+        </div>
+        <div class="account-settings-form-actions">
+          <p id="settings-account-status" class="account-settings-status" role="status" aria-live="polite"></p>
+          <button class="xj-btn xj-btn-primary xj-btn-md" type="submit">保存账户信息</button>
+        </div>
+      </form>
+      {% endwith %}
+    </section>
+
+    <section id="settings-panel-security" class="account-settings-panel" data-settings-panel="security" aria-labelledby="settings-security-title" hidden>
+      <div class="account-settings-heading">
+        <h2 id="settings-security-title">密码与访问凭据</h2>
+      </div>
+
+      <section class="account-settings-subsection" id="settings-password-section" style="border-top:0;padding-top:0;">
+        <div class="account-settings-subheading"><h3>修改密码</h3><p>密码更新后，其他旧登录会话将失效。</p></div>
+        <form id="settings-password-form" class="account-settings-form" autocomplete="off">
+          <div class="account-settings-fields is-three-column">
+            <label class="account-settings-field"><span>当前密码</span><input id="settings-password-current" class="xj-input" type="password" autocomplete="current-password" required></label>
+            <label class="account-settings-field"><span>新密码</span><input id="settings-password-new" class="xj-input" type="password" autocomplete="new-password" minlength="8" required></label>
+            <label class="account-settings-field"><span>确认新密码</span><input id="settings-password-confirm" class="xj-input" type="password" autocomplete="new-password" minlength="8" required></label>
+          </div>
+          <div class="account-settings-form-actions">
+            <p id="settings-password-status" class="account-settings-status" role="status" aria-live="polite"></p>
+            <button class="xj-btn xj-btn-primary xj-btn-md" type="submit">更新密码</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="account-settings-subsection">
+        <div class="account-settings-subheading"><h3 id="ssh-key">SSH 公钥</h3><p>用于从本机终端安全连接题目工作区。</p></div>
+        {% if ssh_keys %}
+        <div class="account-settings-credential-list" aria-label="当前 SSH 公钥" style="display:flex;flex-direction:column;gap:8px;">
+          {% for key in ssh_keys %}
+          <form method="post" id="delete-ssh-key-{{ loop.index }}-form" class="account-settings-credential" autocomplete="off">
+            <input class="xj-input" name="ssh_key" type="text" value="{{ key }}" readonly aria-label="SSH 公钥 {{ loop.index }}" style="flex:1;font-family:var(--cgpt-font-mono);font-size:12.5px;">
+            <button class="xj-btn xj-btn-danger-ghost xj-btn-sm" type="submit" aria-label="删除 SSH 公钥 {{ loop.index }}">删除</button>
+            <div id="delete-ssh-key-{{ loop.index }}-results" class="account-settings-inline-result" role="status" aria-live="polite"></div>
+          </form>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <form method="post" id="ssh-key-form" class="account-settings-form" autocomplete="off">
+          <label class="account-settings-field"><span>添加公钥</span><textarea class="xj-input" id="settings-ssh-key" name="ssh_key" rows="3" placeholder="ssh-ed25519 AAAA…" required></textarea></label>
+          <div><button class="xj-btn xj-btn-secondary xj-btn-md" type="submit">添加公钥</button></div>
+        </form>
+        <div id="ssh-key-results" class="account-settings-inline-result" role="status" aria-live="polite"></div>
+        {% include "components/workspace_ssh.html" %}
+      </section>
+
+      <section class="account-settings-subsection">
+        <div class="account-settings-subheading"><h3>API 访问令牌</h3><p>令牌只在创建时显示一次，请妥善保存。</p></div>
+        {% with form = Forms.self.TokensForm() %}
+        <form method="post" id="settings-token-form" class="account-settings-form">
+          <div class="account-settings-fields">
+            <label class="account-settings-field"><span>到期日期</span>{{ form.expiration(class="xj-input") }}</label>
+            <label class="account-settings-field"><span>用途说明</span>{{ form.description(class="xj-input", rows="2", placeholder="例如：本机自动化脚本") }}</label>
+          </div>
+          <div><button class="xj-btn xj-btn-secondary xj-btn-md" type="submit">生成令牌</button></div>
+        </form>
+        {% endwith %}
+        <div id="settings-token-result" class="account-settings-token-result" role="status" aria-live="polite" hidden></div>
+        {% if tokens %}
+        <div class="account-settings-token-list" aria-label="有效访问令牌" style="display:flex;flex-direction:column;gap:8px;">
+          {% for token in tokens %}
+          <div class="account-settings-token" data-token-row="{{ token.id }}">
+            <span><strong>{{ token.description or '未命名令牌' }}</strong><br><small style="color:var(--cgpt-text-secondary);">创建于 <span data-time="{{ token.created | isoformat }}"></span>{% if token.expiration %} · 到期 <span data-time="{{ token.expiration | isoformat }}"></span>{% endif %}</small></span>
+            <button type="button" class="settings-delete-token" data-token-id="{{ token.id }}" aria-label="删除令牌 {{ token.description or token.id }}">删除</button>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="account-settings-empty is-compact" data-token-empty style="margin:0;font-size:13.5px;color:var(--cgpt-text-secondary);">当前没有有效令牌。</p>
+        {% endif %}
+      </section>
+    </section>
+
+    <section id="settings-panel-appearance" class="account-settings-panel" data-settings-panel="appearance" aria-labelledby="settings-appearance-title" hidden>
+      <div class="account-settings-heading">
+        <h2 id="settings-appearance-title">选择界面主题</h2>
+      </div>
+      <div class="account-settings-theme-grid" role="radiogroup" aria-label="界面主题">
+        <button type="button" data-settings-appearance="system" role="radio" aria-checked="false"><strong>跟随系统</strong><small>自动匹配设备浅色与深色外观</small></button>
+        <button type="button" data-settings-palette="academy" data-xj-theme-map="light" role="radio" aria-checked="false"><strong>净白浅色</strong><small>纯净高对比浅色表面</small></button>
+        <button type="button" data-settings-palette="midnight" data-xj-theme-map="dark" role="radio" aria-checked="false"><strong>暗黑模式</strong><small>低眩光暗色专注表面</small></button>
+      </div>
+      <label class="account-settings-switch account-settings-motion-preference">
+        <input id="settings-reduced-motion" type="checkbox">
+        <span><strong>减少动态效果</strong><small>关闭大部分动画和过渡，降低视觉干扰。该偏好会应用到整个平台。</small></span>
+      </label>
+      <p id="settings-appearance-status" class="account-settings-status" role="status" aria-live="polite"></p>
+      {% if can_teacher_settings %}
+      <section class="account-settings-subsection" id="settings-shortcuts-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div class="account-settings-subheading">
+            <h3>AI 共创快捷键</h3>
+            <p>点击快捷键胶囊后按下新组合键即可自定义。</p>
+          </div>
+          <button id="settings-shortcuts-reset" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">恢复默认</button>
+        </div>
+        <dl class="account-settings-shortcuts" id="settings-shortcuts-list">
+          <dt>搜索与命令</dt>
+          <dd><button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-shortcut-key="commandPalette" data-default-combo="Mod+K">Ctrl / ⌘ K</button></dd>
+          <dt>新建对话（兼容 Alt N）</dt>
+          <dd><button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-shortcut-key="newChat" data-default-combo="Mod+Shift+O">Ctrl / ⌘ Shift O</button></dd>
+          <dt>折叠 / 展开侧边栏</dt>
+          <dd><button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-shortcut-key="toggleSidebar" data-default-combo="Mod+Shift+S">Ctrl / ⌘ Shift S</button></dd>
+          <dt>打开 / 收起右侧画布</dt>
+          <dd><button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-shortcut-key="toggleCanvas" data-default-combo="Mod+Shift+\">Ctrl / ⌘ Shift &#92;</button></dd>
+          <dt>复制最后一条代码块</dt>
+          <dd><button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-shortcut-key="copyLastCode" data-default-combo="Mod+Shift+;">Ctrl / ⌘ Shift ;</button></dd>
+          <dt>多行输入</dt><dd>Shift Enter</dd>
+          <dt>待发排队 / 下一步补充</dt><dd>Ctrl / ⌘ Enter</dd>
+        </dl>
+        <p id="settings-shortcuts-status" class="account-settings-status" role="status" aria-live="polite"></p>
+      </section>
+      {% endif %}
+    </section>
+
+    <section id="settings-panel-data" class="account-settings-panel" data-settings-panel="data" aria-labelledby="settings-data-title" hidden>
+      <div class="account-settings-heading">
+        <h2 id="settings-data-title">管理保留的数据</h2>
+      </div>
+
+      {% if can_teacher_settings %}
+      <section class="account-settings-subsection" style="border-top:0;padding-top:0;">
+        <button type="button" class="account-settings-deep-link" data-settings-open-subpage="archives">
+          <span><strong>归档对话</strong><br><small style="color:var(--cgpt-text-secondary);">搜索并恢复已从 AI 共创侧栏归档的对话</small></span>
+          <span id="settings-archive-summary-count" style="font-size:13px;color:var(--cgpt-text-secondary);">正在读取…</span>
+        </button>
+      </section>
+      {% endif %}
+
+      <section class="account-settings-subsection is-danger-zone">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+          <div class="account-settings-subheading" style="flex:1 1 320px;">
+            <h3>重置 Home 目录</h3>
+            <p>系统会先把完整目录备份到 <code>/home/hacker/home-backup.tar.gz</code>，再清除其余内容。</p>
+          </div>
+          <button id="reset-home-button" class="xj-btn xj-btn-danger-ghost xj-btn-md" type="button">重置 Home 目录</button>
+        </div>
+        <div id="reset-home-results" class="account-settings-inline-result" role="status" aria-live="polite"></div>
+      </section>
+    </section>
+
+    {% if can_teacher_settings %}
+    <section id="settings-panel-archives" class="account-settings-panel" data-settings-subpage="archives" aria-labelledby="settings-archives-title" hidden>
+      <div>
+        <button type="button" class="xj-btn xj-btn-ghost xj-btn-sm" data-settings-close-subpage="archives">{{ xj_icon('arrow-left', size=14) }}<span>返回数据与对话</span></button>
+      </div>
+      <div class="account-settings-heading">
+        <h2 id="settings-archives-title">归档对话</h2>
+      </div>
+      <div class="account-settings-subsection" id="settings-archive-section" style="border-top:0;padding-top:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <input id="settings-archive-search" class="xj-input" type="search" placeholder="搜索标题或对话内容…" autocomplete="off" style="max-width:360px;">
+          <button id="settings-archive-refresh" class="xj-icon-btn xj-icon-btn-sm" type="button" aria-label="刷新归档对话">{{ xj_icon('rotate-ccw', size=14) }}</button>
+        </div>
+        <div id="settings-archive-status" class="account-settings-list-status" role="status" aria-live="polite"></div>
+        <div id="settings-archive-list" class="account-settings-archive-list" aria-live="polite"></div>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/settings.js', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

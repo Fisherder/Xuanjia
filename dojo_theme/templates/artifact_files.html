@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon %}
+
+{% block body_class %}course-system-page artifact-files-page{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}{{ artifact.title }} · 文件成果{% endblock %}
+{% block xj_stage_class %}xj-stage-form{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="{{ artifact_return_to }}">{{ icon('arrow-left') }}返回</a>
+{% endblock %}
+{% block footer %}{% endblock %}
+{% block stylesheets %}{% endblock %}
+
+{% block content %}
+<section class="xj-stage-form" aria-labelledby="artifact-files-title" data-xj-space="teach" data-xj-scene="library">
+  <header class="xj-page-header is-compact">
+    <div class="xj-page-header-copy">
+      <h1 id="artifact-files-title">{{ artifact.title }}</h1>
+      {% if readonly_preview %}<span class="xj-pill" data-kind="neutral">历史只读副本</span>{% endif %}
+      {% if submitted_files %}<span class="xj-pill" data-kind="neutral">{{ submitted_files | length }} 个文件</span>{% endif %}
+    </div>
+  </header>
+
+  {% if submitted_files %}
+  <section aria-label="成果文件">
+    <div class="xj-table-wrap">
+      <table class="xj-table is-borderless">
+        <thead><tr><th scope="col">文件名</th><th scope="col">大小</th><th scope="col">SHA-256 指纹</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+        <tbody>
+        {% for entry in submitted_files %}
+          {% set drawer_payload = {
+            'sheetId': 'artifact-file',
+            'sheetKey': entry.filename,
+            'title': entry.filename,
+            'summary': ('%.2f' | format(entry.size / 1024 / 1024)) ~ ' MB',
+            'fields': [
+              ['文件名', entry.filename],
+              ['文件大小', ('%.2f' | format(entry.size / 1024 / 1024)) ~ ' MB'],
+              ['SHA-256', entry.sha256]
+            ],
+            'actions': (
+              [{'label': '新窗口预览 PDF', 'href': entry.href, 'primary': false}, {'label': '下载文件', 'href': entry.href, 'primary': true}]
+              if entry.canPreview else
+              [{'label': '下载文件', 'href': entry.href, 'primary': true}]
+            )
+          } %}
+          <tr data-xj-drawer-row data-xj-drawer-payload='{{ drawer_payload | tojson }}'>
+            <td><strong class="xj-table-title">{{ entry.filename }}</strong></td>
+            <td class="is-num">{{ '%.2f' | format(entry.size / 1024 / 1024) }} MB</td>
+            <td>
+              <details>
+                <summary>查看指纹</summary>
+                <code>{{ entry.sha256 }}</code>
+              </details>
+            </td>
+            <td class="is-actions">
+              <div class="xj-row-actions">
+                {% if entry.canPreview %}
+                <button type="button" class="xj-btn xj-btn-ghost xj-btn-sm" data-xj-file-preview="{{ entry.href }}" data-xj-file-name="{{ entry.filename }}">{{ icon('eye') }}预览</button>
+                {% endif %}
+                <a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ entry.href }}" download="{{ entry.filename }}">{{ icon('download') }}下载</a>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% else %}
+  <section class="xj-empty-state">
+    <p>这些文件是教师资料，当前学生视图不显示附件。</p>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  document.addEventListener("click", function (event) {
+    var btn = event.target.closest("[data-xj-file-preview]");
+    if (!btn) return;
+    var openSheet = window.XJ_SHELL && window.XJ_SHELL.openSheet ? window.XJ_SHELL.openSheet : window.xjOpenRowDrawer;
+    if (!openSheet) return;
+    var href = btn.getAttribute("data-xj-file-preview");
+    var name = btn.getAttribute("data-xj-file-name") || "文件预览";
+    var frame = document.createElement("iframe");
+    frame.src = href;
+    frame.title = name;
+    frame.style.width = "100%";
+    frame.style.height = "68vh";
+    frame.style.border = "0";
+    frame.style.borderRadius = "10px";
+    openSheet({
+      sheetId: "artifact-file-preview",
+      sheetKey: name,
+      title: name,
+      htmlNode: frame,
+      actions: [{ label: "下载原文件", href: href, primary: true }]
+    });
+  });
+})();
+</script>
+{% endblock %}

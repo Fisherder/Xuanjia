@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon, xj_pill %}
+
+{% block body_class %}xj-page-attempts{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}{{ challenge.name }} · 作答记录{% endblock %}
+
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-secondary xj-btn-sm" href="/{{ challenge.dojo.reference_id }}/{{ challenge.module.id }}/{{ challenge.id }}">{{ xj_icon('arrow-left', size=14) }}<span>返回题目</span></a>
+{% endblock %}
+
+{% block content %}
+<section class="xj-stage-editorial" aria-labelledby="attempts-title" data-xj-space="learn" data-xj-scene="evidence">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1 id="attempts-title">{{ challenge.name }}</h1>
+      <p class="xj-page-desc">{{ challenge.dojo.name }} · {{ challenge.module.name }} · 共 {{ attempts | length }} 次作答记录</p>
+    </div>
+  </header>
+
+  {% if attempts %}
+  <div class="xj-table-wrap">
+    <table class="xj-table is-borderless">
+      <thead>
+        <tr>
+          <th scope="col" class="is-num">#</th>
+          <th scope="col">状态</th>
+          <th scope="col" class="is-num">总分</th>
+          <th scope="col" class="is-num">客观 / 过程</th>
+          <th scope="col" class="is-date">开始</th>
+          <th scope="col" class="is-date">结束</th>
+          <th scope="col" class="is-actions">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for attempt in attempts %}
+        <tr>
+          <td class="is-num">{{ loop.revindex }}</td>
+          <td>
+            {{ xj_pill({'ACTIVE':'进行中','INTERRUPTED':'已中断','STOPPED':'已停止','SUBMITTED':'已提交','SOLVED':'已完成'}.get(attempt.status, attempt.status), tone='success' if attempt.status == 'SOLVED' else 'neutral') }}
+          </td>
+          <td class="is-num"><strong>{{ '%.0f'|format(attempt.total_score or 0) }}</strong></td>
+          <td class="is-num">{{ '%.0f'|format(attempt.objective_score or 0) }} / {{ '%.0f'|format(attempt.process_score or 0) }}</td>
+          <td class="is-date">{{ attempt.started.strftime('%m-%d %H:%M') if attempt.started else '—' }}</td>
+          <td class="is-date">{{ (attempt.completed or attempt.submitted).strftime('%m-%d %H:%M') if (attempt.completed or attempt.submitted) else '—' }}</td>
+          <td class="is-actions">
+            <div class="xj-row-actions">
+              <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/learning/attempts/{{ attempt.id }}/score">详情</a>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="xj-empty-state">
+    <p>还没有这道题的作答记录。开始实训后，每次作答的状态、分数与证据链会自动汇总于此。</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

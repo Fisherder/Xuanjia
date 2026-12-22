@@ -1,0 +1,15 @@
+marshmallow_sqlalchemy==0.17.0
+marshmallow==2.20.2
+Flask==2.2.5
+Werkzeug==2.3.8
+Flask-SQLAlchemy==2.5.1
+flask-restx==1.1.0
+SQLAlchemy==1.4.48
+pytest==8.3.5
+pytest-dependency
+pytest-order
+pytest-timeout
+pytest-github-actions-annotate-failures
+pyyaml
+requests
+selenium

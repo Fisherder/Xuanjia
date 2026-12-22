@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon %}
+
+{% block body_class %}admin-overview-page admin-product-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}平台概览{% endblock %}
+{% block xj_context_meta %}<span class="xj-pill" data-kind="{{ 'warning' if health_state == 'attention' else 'success' }}">{{ health_label }}</span>{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/admin-product.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="admin-product admin-overview xj-stage-workspace" aria-labelledby="admin-overview-title" data-admin-overview-ready="true" data-xj-space="govern" data-xj-scene="governance">
+  <h1 id="admin-overview-title" class="sr-only">平台概览</h1>
+
+  <section class="xj-kpi-strip" aria-label="平台关键指标">
+    <article class="xj-kpi-item">
+      <small>24 小时活跃学习者</small>
+      <strong>{{ metrics.activeLearners }}</strong>
+      <span>共 {{ metrics.learners }} 名可用</span>
+    </article>
+    <article class="xj-kpi-item">
+      <small>课程教师</small>
+      <strong>{{ metrics.teachers }}</strong>
+      <span>管理至少一门课程</span>
+    </article>
+    <article class="xj-kpi-item">
+      <small>课程可用性</small>
+      <strong>{{ metrics.courses - metrics.courseIssues }}/{{ metrics.courses }}</strong>
+      <span>{{ metrics.courseIssues }} 门缺章节</span>
+    </article>
+    <article class="xj-kpi-item">
+      <small>24 小时作答</small>
+      <strong>{{ metrics.submissions }}</strong>
+      <span>{% if metrics.correctRate is not none %}正确率 {{ metrics.correctRate }}%{% else %}暂无样本{% endif %}</span>
+    </article>
+  </section>
+
+  <div class="admin-overview-main-grid">
+    <section class="xj-surface admin-overview-panel" aria-labelledby="admin-alerts-title">
+      <header class="xj-section-head">
+        <div><h2 id="admin-alerts-title">风险与恢复动作</h2></div>
+        <span class="xj-pill" data-kind="{{ 'warning' if alerts else 'success' }}">{{ alerts | length }} 项</span>
+      </header>
+      {% if alerts %}
+      <div class="admin-overview-alerts">
+        {% for alert in alerts %}
+        <article class="xj-list-row" data-severity="{{ alert.severity }}">
+          <span class="xj-pill" data-kind="{{ 'danger' if alert.severity in ['high', 'critical', 'error'] else 'warning' }}">{{ alert.severity }}</span>
+          <div><h3>{{ alert.title }}</h3><p>{{ alert.description }}</p></div>
+          <a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ alert.href }}">{{ alert.action }}</a>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="xj-empty-state"><h3>当前没有阻断教学的系统风险</h3><p>失败任务、队列延迟、事件积压与课程结构均在正常阈值内。</p></div>
+      {% endif %}
+    </section>
+
+    <aside class="xj-surface admin-overview-panel admin-overview-queue" aria-labelledby="admin-queue-title">
+      <header class="xj-section-head">
+        <div><h2 id="admin-queue-title">任务与执行链路</h2></div>
+        <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/admin/desktops">运行环境</a>
+      </header>
+      <dl class="xj-s3-kv">
+        <dt>活动任务</dt><dd><strong>{{ metrics.activeJobs }}</strong>（失败 {{ metrics.failedJobs }}）</dd>
+        <dt>最长等待</dt><dd><strong>{% if metrics.oldestActiveSeconds %}{{ (metrics.oldestActiveSeconds / 60) | round(0, 'ceil') | int }} 分钟{% else %}—{% endif %}</strong></dd>
+        <dt>事件投递</dt><dd><strong>{{ '正常' if metrics.outboxBacklog == 0 else '积压 ' ~ metrics.outboxBacklog ~ ' 条' }}</strong></dd>
+      </dl>
+    </aside>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block body_class %}xj-page-prose{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}关于玄甲{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-team-stage {
+    max-width: var(--cgpt-thread-max-width, 768px);
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .xj-team-stage h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+    margin: 8px 0 0;
+  }
+  .xj-team-stage p,
+  .xj-team-stage li {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--cgpt-text-secondary);
+  }
+  .xj-team-stage ul {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<article class="xj-team-stage xj-prose" data-xj-space="portal" data-xj-scene="portal">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1>关于玄甲</h1>
+      <p class="xj-page-desc">动手实践式网络安全课程与实训平台。</p>
+    </div>
+  </header>
+  <p>玄甲是动手实践式网络安全课程平台。它将学习组织为<strong>课程 → 单元 → 题目</strong>，并把说明、隔离工作区、引导提示、提交和进度统一在连续的工作流中。</p>
+
+  <h2>面向学生</h2>
+  <p>选择课程，完成其中的单元，并直接以终端、代码或远程桌面模式启动每一道题。系统会在课程和单元层级记录进度与通过的提交。</p>
+
+  <h2>面向教师</h2>
+  <p>创建可版本化的课程，添加单元和题目，审查班级进度，并在不打断实践工作区的情况下使用有证据支撑的学习分析。</p>
+
+  <h2>学习原则</h2>
+  <ul>
+    <li>在干净、可复现的题目环境中实践。</li>
+    <li>让每个层级的导航与进度始终可见。</li>
+    <li>在不暴露完整解法的前提下提供引导问题和下一步提示。</li>
+    <li>使课程内容可审查、可复用且易于维护。</li>
+  </ul>
+</article>
+{% endblock %}
+
+{% block scripts %}{% endblock %}

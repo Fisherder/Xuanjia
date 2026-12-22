@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block body_class %}xj-page-rainier{% endblock %}
+{% block xj_archetype %}auth{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-rainier-stage {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+  }
+  .xj-rainier-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 26px 28px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .xj-rainier-card h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-rainier-card p {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="xj-rainier-stage" aria-labelledby="rainier-launch-title" data-xj-space="learn" data-xj-scene="player">
+  <div class="xj-rainier-card">
+    <span style="font-size:12px;font-weight:500;color:var(--cgpt-accent-brand);">虚拟仿真实验接入</span>
+    <h1 id="rainier-launch-title">进入润尼尔实验</h1>
+    {% if error %}
+    <p role="alert" style="color:var(--cgpt-status-danger);">{{ error }}</p>
+    <div>
+      <a class="xj-btn xj-btn-secondary xj-btn-md" href="/dojos">返回课程目录</a>
+    </div>
+    {% else %}
+    <p>当前玄甲账号：<strong style="color:var(--cgpt-text-primary);">{{ local_name }}</strong>。继续后将验证平台预约，并把之后新启动的本题作答与该预约关联。</p>
+    <p>完成实验后可回传成绩、过程步骤和 AI 使用统计。历史作答、完整对话、私有解法和实验凭证不会作为回传内容。</p>
+    <form method="post" action="/integrations/rainier/launch" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+      <input type="hidden" name="nonce" value="{{ Session.nonce }}">
+      <button class="xj-btn xj-btn-primary xj-btn-md" type="submit">验证预约并进入实验</button>
+      <a class="xj-btn xj-btn-secondary xj-btn-md" href="/dojos">取消</a>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

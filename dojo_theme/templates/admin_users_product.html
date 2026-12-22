@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_select, xj_segmented %}
+
+{% block body_class %}admin-product-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}用户与权限{% endblock %}
+{% block xj_context_meta %}<span class="xj-pill" data-kind="neutral"><strong data-admin-summary-total>{{ users.total }}</strong> 人</span>{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-primary" href="/admin/users/new">{{ icon('plus') }}新建用户</a>
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/admin-product.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="admin-product xj-stage-workspace" aria-labelledby="admin-users-title" data-admin-collection="users" data-xj-space="govern" data-xj-scene="governance">
+  <h1 id="admin-users-title" class="sr-only">用户与权限</h1>
+
+  <form class="xj-filter-bar is-sticky" method="get" action="/admin/users" role="search">
+    <label class="xj-search-field">{{ icon('search') }}<input name="q" value="{{ query_text }}" placeholder="搜索姓名、邮箱、机构、编号或 IP" aria-label="搜索用户"></label>
+    {{ xj_select(
+      name='field',
+      selected=field,
+      aria_label='查询字段',
+      size='sm',
+      options=[
+        ('name', '按姓名'),
+        ('email', '按邮箱'),
+        ('affiliation', '按机构'),
+        ('id', '按用户编号'),
+        ('ip', '按登录 IP')
+      ]
+    ) }}
+    {{ xj_segmented(
+      name='role',
+      selected=role,
+      aria_label='按角色筛选',
+      auto_submit=true,
+      options=[
+        ('all', '全部角色'),
+        ('learner', '学习者'),
+        ('teacher', '课程教师'),
+        ('admin', '管理员')
+      ]
+    ) }}
+    {{ xj_select(
+      name='state',
+      selected=state,
+      aria_label='账号状态',
+      auto_submit=true,
+      options=[
+        ('all', '全部状态'),
+        ('active', '正常'),
+        ('unverified', '待验证'),
+        ('banned', '已停用'),
+        ('hidden', '已隐藏')
+      ]
+    ) }}
+    {% if query_text or (role and role != 'all') or (state and state != 'all') %}
+    <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/admin/users">重置</a>
+    {% endif %}
+  </form>
+
+  {% if rows %}
+  <div class="xj-table-wrap">
+    <table class="xj-table is-borderless">
+      <thead><tr><th scope="col">用户</th><th scope="col">角色</th><th scope="col">状态</th><th scope="col">提交数</th><th scope="col">加入时间</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+      <tbody>
+      {% for user in rows %}
+        {% set drawer_payload = {
+          'sheetId': 'user-detail',
+          'sheetKey': user.id | string,
+          'title': user.name,
+          'summary': (user.email or '未填写邮箱') ~ ' · 编号 ' ~ user.id,
+          'fields': [
+            ['角色', user.roleLabel ~ (('（负责 ' ~ user.courseCount ~ ' 门课程）') if user.courseCount else '')],
+            ['账号状态', user.stateLabel],
+            ['所属机构', user.affiliation or '未填写'],
+            ['累计提交', (user.submissionCount | string) ~ ' 次'],
+            ['最近活动', user.lastActivityAt.strftime('%Y-%m-%d %H:%M') if user.lastActivityAt else '尚无提交记录'],
+            ['加入时间', user.createdAt.strftime('%Y-%m-%d') if user.createdAt else '未知']
+          ],
+          'actions': [
+            {'label': '进入用户详情页', 'href': user.detailHref, 'primary': true}
+          ]
+        } %}
+        <tr data-user-row data-user-id="{{ user.id }}" data-platform-role="{{ user.platformRole }}" data-xj-drawer-row data-xj-drawer-payload='{{ drawer_payload | tojson }}'>
+          <td data-label="用户"><a class="xj-table-title" href="{{ user.detailHref }}">{{ user.name }}</a><small class="xj-table-sub">{{ user.email or '未填写邮箱' }} · #{{ user.id }}{% if user.affiliation %} · {{ user.affiliation }}{% endif %}</small></td>
+          <td data-label="角色"><span class="xj-pill" data-kind="{{ 'warning' if user.role == 'admin' else 'success' if user.role == 'teacher' else 'neutral' }}">{{ user.roleLabel }}</span></td>
+          <td data-label="状态"><span class="xj-pill" data-kind="{{ 'success' if user.state == 'active' else 'warning' if user.state == 'unverified' else 'danger' }}">{{ user.stateLabel }}</span></td>
+          <td data-label="提交数" class="is-num">{{ user.submissionCount }}</td>
+          <td data-label="加入时间" class="is-date">{% if user.createdAt %}<time data-time="{{ user.createdAt | isoformat }}">{{ user.createdAt.strftime('%Y-%m-%d') }}</time>{% else %}—{% endif %}</td>
+          <td data-label="操作" class="is-actions">
+            <div class="xj-row-actions">
+              <a class="xj-btn xj-btn-ghost xj-btn-sm" href="{{ user.detailHref }}">详情</a>
+              {% if Session.id != user.id %}
+              <button
+                class="xj-btn xj-btn-ghost xj-btn-sm"
+                type="button"
+                data-admin-user-role
+                data-user-id="{{ user.id }}"
+                data-user-name="{{ user.name }}"
+                data-platform-role="{{ user.platformRole }}"
+                data-standard-role="{{ user.standardRole }}"
+                data-standard-role-label="{{ user.standardRoleLabel }}"
+                data-role-endpoint="/pwncollege_api/v1/admin/users/{{ user.id }}/platform-role"
+              >权限</button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <section class="xj-empty-state"><h2>没有符合条件的用户</h2><p>调整角色、状态或搜索条件后重试。</p><a class="xj-btn xj-btn-secondary" href="/admin/users">重置</a></section>
+  {% endif %}
+
+  {% if (users.pages or 1) > 1 %}
+  <nav class="xj-pagination" aria-label="用户分页">
+    {% if pagination.previous %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ pagination.previous }}" rel="prev">上一页</a>{% else %}<span aria-disabled="true">上一页</span>{% endif %}
+    <span>第 {{ users.page }} / {{ users.pages or 1 }} 页</span>
+    {% if pagination.next %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ pagination.next }}" rel="next">下一页</a>{% else %}<span aria-disabled="true">下一页</span>{% endif %}
+  </nav>
+  {% endif %}
+
+  <div id="admin-user-role-dialog" class="ae-dialog xj-dialog" aria-hidden="true" hidden>
+    <button class="ae-dialog-backdrop" type="button" data-dialog-close aria-label="关闭权限变更窗口"></button>
+    <section class="ae-dialog-panel admin-role-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-role-dialog-title" tabindex="-1">
+      <header>
+        <div><p class="xj-eyebrow">高影响权限操作</p><h2 id="admin-role-dialog-title">调整平台权限</h2></div>
+        <button type="button" class="xj-icon-btn xj-icon-btn-sm" data-dialog-close aria-label="关闭">{{ icon('close') }}</button>
+      </header>
+      <form id="admin-user-role-form">
+        <input type="hidden" name="userId">
+        <p>目标账号：<strong data-role-user-name></strong></p>
+        <div>
+          <span class="xj-eyebrow">目标平台角色</span>
+          {{ xj_segmented(
+            id='admin-target-role',
+            name='targetRole',
+            selected='standard',
+            aria_label='目标平台角色',
+            options=[
+              ('standard', '标准账号'),
+              ('platform_admin', '平台管理员')
+            ]
+          ) }}
+        </div>
+
+        <section class="admin-role-impact" aria-labelledby="admin-role-impact-title">
+          <h3 id="admin-role-impact-title">变更预览</h3>
+          <dl class="xj-s3-kv">
+            <dt>变更前</dt><dd data-role-before>—</dd>
+            <dt>变更后</dt><dd data-role-after>—</dd>
+            <dt>新增能力</dt><dd data-role-granted>—</dd>
+            <dt>撤销能力</dt><dd data-role-revoked>—</dd>
+          </dl>
+          <p data-role-impact-summary>正在计算影响…</p>
+          <small>课程教师/学习成员关系不会被本操作修改。</small>
+        </section>
+
+        <label class="xj-field"><span class="xj-label">变更原因</span><textarea class="xj-input" name="reason" minlength="8" maxlength="240" required placeholder="说明业务原因、授权依据或工单编号"></textarea></label>
+        <label class="xj-field"><span class="xj-label">输入完整账号名称确认</span><input class="xj-input" name="confirmUser" autocomplete="off" maxlength="128" required></label>
+        <p class="admin-role-live-status" role="status" aria-live="polite"></p>
+        <footer>
+          <button type="button" class="xj-btn xj-btn-secondary" data-dialog-close>取消</button>
+          <button type="submit" class="xj-btn xj-btn-primary" data-role-apply disabled>确认并立即生效</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/admin-users.js', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

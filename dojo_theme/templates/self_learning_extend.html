@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+
+{% block body_class %}course-system-page self-learning-center-page xj-page-creations{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}我的创作{% endblock %}
+
+{% block xj_context_actions %}
+<a href="/hacker/" class="xj-btn xj-btn-secondary xj-btn-sm">成长档案</a>
+<a href="/guide?intent=create" class="xj-btn xj-btn-primary xj-btn-sm">{{ xj_icon('sparkles', size=14) }}<span>AI 助手创建</span></a>
+{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/course-system.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-creations-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .xj-creations-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .xj-creations-pill {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: transparent;
+    color: var(--cgpt-text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .xj-creations-pill.is-active {
+    background: var(--cgpt-bg-active);
+    color: var(--cgpt-text-primary);
+    border-color: var(--cgpt-border-strong);
+  }
+  .sx-creation-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .sx-stage iframe {
+    width: 100%;
+    height: 70dvh;
+    border: 1px solid var(--cgpt-border-subtle);
+    border-radius: var(--cgpt-radius-card, 14px);
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="self-learning-extend" class="xj-stage-editorial xj-creations-stage sx-shell" data-xj-space="learn" data-xj-scene="global">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1>我的创作</h1>
+    </div>
+  </header>
+
+  <div id="self-learning-notice" class="cs-notice" role="status" hidden></div>
+
+  <section id="self-learning-stage" class="sx-stage" hidden>
+    <iframe id="self-learning-frame" title="个人自主学习工作区" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals" referrerpolicy="no-referrer"></iframe>
+  </section>
+
+  <div id="self-learning-hub" class="sx-library" style="display:flex;flex-direction:column;gap:16px;">
+    <section class="xj-filter-bar is-sticky" aria-label="筛选个人创作">
+      <input id="self-learning-search" class="xj-input" style="max-width:280px;" type="search" placeholder="搜索名称或学习目标…" autocomplete="off" aria-label="搜索创作">
+      <span id="self-learning-count" style="margin-left:auto;font-size:12.5px;color:var(--cgpt-text-tertiary);">正在加载</span>
+    </section>
+
+    <div class="xj-creations-pills" role="group" aria-label="按类型与状态筛选">
+      <button type="button" class="xj-creations-pill is-active" data-ext-type="">全部类型</button>
+      <button type="button" class="xj-creations-pill" data-ext-type="slides">个人课件</button>
+      <button type="button" class="xj-creations-pill" data-ext-type="quiz">练习与测验</button>
+      <button type="button" class="xj-creations-pill" data-ext-type="attack-defense-scene">攻防演示</button>
+      <button type="button" class="xj-creations-pill" data-ext-type="learning-path">学习计划</button>
+      <button type="button" class="xj-creations-pill" data-ext-type="debate">辩论练习</button>
+      <span style="width:1px;height:16px;background:var(--cgpt-border-subtle);margin:0 4px;"></span>
+      <button type="button" class="xj-creations-pill is-active" data-ext-vis="">全部状态</button>
+      <button type="button" class="xj-creations-pill" data-ext-vis="仅自己可见">仅自己可见</button>
+      <button type="button" class="xj-creations-pill" data-ext-vis="已提交教师">已提交教师</button>
+      <button type="button" class="xj-creations-pill" data-ext-vis="审核已通过">审核已通过</button>
+    </div>
+
+    <select id="self-learning-type" class="xj-sr-native" hidden tabindex="-1" aria-hidden="true"><option value="">全部类型</option><option value="slides">个人课件</option><option value="quiz">练习与测验</option><option value="attack-defense-scene">攻防演示</option><option value="learning-path">学习计划</option><option value="debate">辩论练习</option></select>
+    <select id="self-learning-visibility" class="xj-sr-native" hidden tabindex="-1" aria-hidden="true"><option value="">全部状态</option><option value="仅自己可见">仅自己可见</option><option value="已提交教师">已提交教师</option><option value="审核已通过">审核已通过</option><option value="需修改后再提交">需修改后再提交</option></select>
+
+    <section id="self-learning-workspaces">
+      <div id="self-learning-workspace-list" class="sx-creation-grid"></div>
+      <div id="self-learning-workspace-empty" class="xj-empty-state" hidden>
+        <h3>还没有个人创作</h3>
+        <p>在 AI 助教或评分诊断中生成的靶向练习、课件或演示会归档于此。</p>
+        <a class="xj-btn xj-btn-secondary xj-btn-md" href="/guide?intent=create">打开 AI 助教</a>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='frontend-restored-20261001-1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/self-learning-extend.js', v='frontend-restored-20261001-1') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var typeSel = document.getElementById("self-learning-type");
+  var visSel = document.getElementById("self-learning-visibility");
+  document.querySelectorAll("[data-ext-type]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll("[data-ext-type]").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
+      if (typeSel) {
+        typeSel.value = btn.getAttribute("data-ext-type");
+        typeSel.dispatchEvent(new Event("input", { bubbles: true }));
+        typeSel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+  });
+  document.querySelectorAll("[data-ext-vis]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll("[data-ext-vis]").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
+      if (visSel) {
+        visSel.value = btn.getAttribute("data-ext-vis");
+        visSel.dispatchEvent(new Event("input", { bubbles: true }));
+        visSel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

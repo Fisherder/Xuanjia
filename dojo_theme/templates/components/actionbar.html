@@ -1,0 +1,92 @@
+{% set service_icons = {"terminal": "fa-terminal", "code": "fa-code", "desktop": "fa-desktop", "ssh": "fa-key", "lecture": "fa-video"} %}
+<div class="workspace-controls xj-actionbar"
+    data-popout="{{ 'true' if popout else 'false' }}"
+    data-exercise-mode="{{ exercise_mode | default('CONTAINER') }}"
+    data-clipboard-policy="{{ clipboard_policy | default('bidirectional') }}"{% if is_embed_view %} hidden aria-hidden="true"{% endif %}>
+  <div class="workspace-notification-banner" role="status"></div>
+  <div class="xj-actionbar-services">
+    {% for service in challenge.interfaces %}
+    {% set service_key = service.name | lower %}
+    {% if service_key != "simulation" %}
+    <button class="workspace-control workspace-service xj-btn xj-btn-sm xj-btn-secondary"
+        data-service="{{ service_key }}: {{ service.port }}"
+        {% if popout %}hidden{% endif %}
+        aria-pressed="false"
+        title="{% if not popout %}切换到 {{ service.name }}{% elif service.port %}在新标签页打开 {{ service.name }}{% else %}显示 {{ service.name }} 连接信息{% endif %}">
+      <i class="fas {{ service_icons.get(service_key, 'fa-network-wired') }}" aria-hidden="true"></i>
+      <span class="workspace-service-name">{{ service.name }}</span>
+      {% if popout and service.port %}<i class="fas fa-external-link-alt popout-icon" aria-hidden="true"></i>{% endif %}
+      {% if popout and not service.port %}<i class="fas fa-question-circle hint-icon" aria-hidden="true"></i>{% endif %}
+    </button>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <div title="提交 Flag" class="workspace-control workspace-input xj-flag-box">
+    <i class="fas fa-flag workspace-highlight input-icon" aria-hidden="true"></i>
+    <input class="flag-input xj-input" type="text" placeholder="输入 Flag 并回车提交" aria-label="输入 Flag">
+  </div>
+  <input type="hidden" class="current-challenge-id" value="{{ challenge.challenge_id }}"
+      data-challenge-name="{{ challenge.name }}"
+      data-dojo-id="{{ dojo.reference_id }}"
+      data-module-id="{{ module.id }}"
+      data-challenge-reference-id="{{ challenge.id }}">
+
+  <div class="workspace-session-status xj-pill" data-workspace-session-status role="status" aria-live="polite" hidden>
+    <span class="xj-live-dot" aria-hidden="true"></span>
+    <span data-workspace-session-remaining></span>
+  </div>
+
+  <div class="workspace-control-spacer" style="flex:1 1 auto;"></div>
+
+  <div class="xj-actionbar-tools">
+    <button type="button" class="workspace-control workspace-clipboard xj-btn xj-btn-sm xj-btn-ghost" data-clipboard-action="paste" title="将本机剪贴板文本粘贴到远程桌面" hidden>
+      <i class="fas fa-paste" aria-hidden="true"></i><span>粘贴</span>
+    </button>
+    <button type="button" class="workspace-control workspace-clipboard xj-btn xj-btn-sm xj-btn-ghost" data-clipboard-action="copy" title="将客户机剪贴板里的文本复制到本机" hidden>
+      <i class="fas fa-copy" aria-hidden="true"></i><span>复制</span>
+    </button>
+    <button type="button" class="workspace-control workspace-clipboard workspace-flag-copy xj-btn xj-btn-sm xj-btn-secondary" data-clipboard-action="flag" title="把本题已验证的 Flag 复制到本机剪贴板" hidden>
+      <i class="fas fa-flag" aria-hidden="true"></i><span>复制 Flag</span>
+    </button>
+    {% if challenge.allow_privileged %}
+    <label
+        title="以启用或禁用 sudo 的方式重启题目"
+        class="workspace-control workspace-change-privilege xj-btn xj-btn-sm xj-btn-secondary"
+        data-privileged="{{'true' if practice else 'false'}}">
+      <input type="checkbox" {{'checked' if practice}}>
+      <span>sudo</span>
+    </label>
+    {% endif %}
+    <button
+        type="button"
+        title="重新创建题目运行环境；客户机里的文件与改动会保留，只重启环境"
+        class="workspace-control workspace-lifecycle challenge-restart btn-challenge-start btn-challenge-busy xj-btn xj-btn-sm xj-btn-secondary">
+      <i class="fas fa-redo" aria-hidden="true"></i><span>重启</span>
+    </button>
+    <button
+        type="button"
+        title="停止当前题目运行环境；客户机里的文件与改动会保留，之后可点「重启」继续"
+        class="workspace-control workspace-lifecycle workspace-stop challenge-stop btn-challenge-busy xj-btn xj-btn-sm xj-btn-ghost">
+      <i class="fas fa-stop" aria-hidden="true"></i><span>停止</span>
+    </button>
+    <button
+        type="button"
+        title="恢复当前题目的起始状态，保留其他题目文件和历史成绩"
+        class="workspace-control workspace-reset challenge-reset btn-challenge-busy xj-btn xj-btn-sm xj-btn-ghost">
+      <i class="fas fa-eraser" aria-hidden="true"></i><span class="workspace-service-name">重置</span>
+    </button>
+    {% if not popout %}
+    <button type="button" id="fullscreen" title="切换全屏键盘捕获" class="workspace-control workspace-fullscreen xj-icon-btn" aria-label="切换全屏键盘捕获">
+      <i class="fas fa-expand" aria-hidden="true"></i>
+    </button>
+    {% endif %}
+  </div>
+
+  <div class="workspace-web-address xj-pill" data-workspace-web-address hidden>
+    <i class="fas fa-globe" aria-hidden="true"></i>
+    <span class="workspace-web-address-label">Web 服务</span>
+    <a class="workspace-web-address-value" data-workspace-web-link target="_blank" rel="noopener noreferrer"></a>
+    <button type="button" class="workspace-web-address-copy xj-icon-btn" data-workspace-web-copy title="复制 Web 地址" aria-label="复制 Web 地址"><i class="fas fa-copy" aria-hidden="true"></i></button>
+  </div>
+</div>

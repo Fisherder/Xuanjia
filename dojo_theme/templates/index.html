@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+
+{% block body_class %}product-home-page xj-page-portal{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}玄甲{% endblock %}
+
+{% block xj_context_actions %}
+{% if not authed() %}
+<a class="xj-btn xj-btn-ghost xj-btn-sm" href="/login">登录</a>
+<a class="xj-btn xj-btn-secondary xj-btn-sm" href="/register">注册</a>
+{% endif %}
+{% endblock %}
+
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-portal-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .xj-portal-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+    gap: 32px;
+    align-items: center;
+    padding: 16px 0 4px;
+  }
+  .xj-portal-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--cgpt-accent-brand);
+    margin-bottom: 10px;
+  }
+  .xj-portal-hero h1 {
+    font-size: 28px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--cgpt-text-primary);
+    margin: 0 0 12px;
+  }
+  .xj-portal-hero p {
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: var(--cgpt-text-secondary);
+    margin: 0 0 22px;
+    max-width: 560px;
+  }
+  .xj-portal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .xj-portal-loop {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    background: var(--cgpt-bg-sidebar);
+    border: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-portal-loop-step {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 12px;
+    border-radius: 10px;
+    background: var(--cgpt-bg-elevated, var(--cgpt-bg-primary));
+    border: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-portal-loop-step span {
+    font-family: var(--cgpt-font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    color: var(--cgpt-accent-brand);
+  }
+  .xj-portal-loop-step strong { font-size: 15px; font-weight: 600; color: var(--cgpt-text-primary); }
+  .xj-portal-loop-step small { font-size: 12.5px; color: var(--cgpt-text-secondary); }
+  .xj-portal-section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+  .xj-portal-section-head h2 { font-size: 19px; font-weight: 600; margin: 4px 0 0; color: var(--cgpt-text-primary); }
+  .xj-portal-section-head p { margin: 4px 0 0; font-size: 14px; color: var(--cgpt-text-secondary); }
+  .xj-portal-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+  .xj-portal-card {
+    padding: 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    background: var(--cgpt-bg-primary);
+    border: 1px solid var(--cgpt-border-subtle);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-portal-card:hover { border-color: var(--cgpt-border-strong); text-decoration: none; }
+  .xj-portal-card small { font-size: 12.5px; color: var(--cgpt-accent-brand); font-weight: 500; }
+  .xj-portal-card h3 { font-size: 16px; font-weight: 600; margin: 0; color: var(--cgpt-text-primary); }
+  .xj-portal-card p { font-size: 13.5px; line-height: 1.6; color: var(--cgpt-text-secondary); margin: 0; }
+  .xj-portal-pillars {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .xj-portal-band {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px 26px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    background: var(--cgpt-bg-sidebar);
+    border: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-portal-band h2 { font-size: 18px; font-weight: 600; margin: 4px 0 6px; color: var(--cgpt-text-primary); }
+  .xj-portal-band p { font-size: 14px; line-height: 1.6; color: var(--cgpt-text-secondary); margin: 0; max-width: 680px; }
+  @media (max-width: 900px) {
+    .xj-portal-hero,
+    .xj-portal-pillars { grid-template-columns: 1fr; }
+    .xj-portal-band { flex-direction: column; align-items: flex-start; }
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="xj-stage-editorial xj-portal-stage product-home" data-xj-space="portal" data-xj-scene="portal">
+  <header class="xj-portal-hero">
+    <div>
+      <span class="xj-portal-kicker">玄甲 · AI 驱动网络安全教学平台</span>
+      <h1>从理解，到实战，再到可验证的成长</h1>
+      <p>结构化课程大纲、AI 互动课件、隔离靶机实训与流式苏格拉底助教在同一个极简学习闭环中运行。每一步都有上下文，每次完成都有真实证据。</p>
+      <div class="xj-portal-actions">
+        <a class="xj-btn xj-btn-primary xj-btn-lg" href="{{ '/student' if authed() else '/dojos' }}"><span>{{ '继续学习' if authed() else '开始学习' }}</span>{{ xj_icon('arrow-right', size=16) }}</a>
+        {% if authed() %}
+        <a class="xj-btn xj-btn-secondary xj-btn-lg" href="/guide">AI 助教</a>
+        {% else %}
+        <a class="xj-btn xj-btn-secondary xj-btn-lg" href="/dojos?tab=discover">浏览课程</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="xj-portal-loop" aria-label="学习闭环">
+      <div class="xj-portal-loop-step"><span>01</span><strong>课程</strong><small>大纲与微测验</small></div>
+      <div class="xj-portal-loop-step"><span>02</span><strong>实训</strong><small>靶机与 3D 仿真</small></div>
+      <div class="xj-portal-loop-step"><span>03</span><strong>证据</strong><small>六维评估与作品集</small></div>
+    </div>
+  </header>
+
+  {% if categorized_dojos["next"] %}
+  <section aria-labelledby="portal-next-heading">
+    <div class="xj-portal-section-head">
+      <div>
+        <span class="xj-portal-kicker">课程推荐</span>
+        <h2 id="portal-next-heading">{{ '继续你的课程' if authed() else '从这里开始' }}</h2>
+        <p>按课程路径与完成进度自动排序。</p>
+      </div>
+      <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/dojos">浏览全部课程</a>
+    </div>
+    <div class="xj-portal-grid">
+      {% for dojo, solves in categorized_dojos["next"][:6] %}
+      <a class="xj-portal-card" href="/{{ dojo.reference_id | urlencode }}">
+        <div>
+          <h3>{{ dojo.name or dojo.id }}</h3>
+          <p style="margin-top:6px;">{{ (dojo.description or '查看课程大纲与可用实践内容。') | striptags | truncate(100, True) }}</p>
+        </div>
+        <div style="font-size:12.5px;color:var(--cgpt-text-tertiary);font-variant-numeric:tabular-nums;">{{ dojo.modules_count }} 章节 · {{ dojo.challenges_count }} 实训</div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="portal-pillars-heading">
+    <div class="xj-portal-section-head">
+      <div>
+        <span class="xj-portal-kicker">核心体验</span>
+        <h2 id="portal-pillars-heading">一个平台，三种紧密衔接的学习方式</h2>
+      </div>
+    </div>
+    <div class="xj-portal-pillars">
+      <article class="xj-portal-card"><small>01 · 先理解</small><h3>AI 课件与嵌入式微测</h3><p>围绕课程章节呈现互动讲义、随堂微测验与划词锚定笔记，理解过程可随时回溯。</p></article>
+      <article class="xj-portal-card"><small>02 · 再实践</small><h3>隔离靶机与编码实训</h3><p>在真实终端、VS Code 或远程桌面中完成攻防与安全编码任务，由确定性判题与分步检查点验证结果。</p></article>
+      <article class="xj-portal-card"><small>03 · 促掌握</small><h3>3D 仿真与 AI 苏格拉底伴学</h3><p>流式 AI 助教结合真实终端输出与学习证据给出分级提示，严守防泄题边界并支持靶向变式巩固。</p></article>
+    </div>
+  </section>
+
+  <section class="xj-portal-band">
+    <div>
+      <span class="xj-portal-kicker">AI 深度融合</span>
+      <h2>AI 知道你正在学什么，也知道你真实做过什么</h2>
+      <p>流式 AI 助教负责跨课程规划与题目内分级提示；它只读取你已授权的课程与学习证据，绝不泄露私有答案或替代确定性判题。</p>
+    </div>
+    <a class="xj-btn xj-btn-secondary xj-btn-md" href="{{ '/guide' if authed() else '/register' }}">{{ '打开 AI 助教' if authed() else '创建学习账户' }}</a>
+  </section>
+</div>
+{% endblock %}

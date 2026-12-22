@@ -1,0 +1,28 @@
+{% import "components/xj.html" as _xj %}
+
+{% macro xj_page_header(title, description='', count='', variant='editorial', id='', eyebrow='', class_name='') -%}
+{% if caller is defined %}{% set _body = caller() %}{% call _xj.xj_page_header(title, description=description, count=count, variant=variant, id=id, eyebrow=eyebrow, class_name=class_name) %}{{ _body }}{% endcall %}{% else %}{{ _xj.xj_page_header(title, description=description, count=count, variant=variant, id=id, eyebrow=eyebrow, class_name=class_name) }}{% endif %}
+{%- endmacro %}
+
+{% macro async_boundary(id, state='initial', label='内容区域') -%}
+{% set _body = caller() if caller is defined else '' %}{% call _xj.async_boundary(id, state=state, label=label) %}{{ _body }}{% endcall %}
+{%- endmacro %}
+
+{% macro status_badge(domain, state, label='') -%}{{ _xj.status_badge(domain, state, label=label) }}{%- endmacro %}
+{% macro resource_card(title, description='', primary_label='', primary_href='', availability='available', workflow='published') -%}{{ _xj.resource_card(title, description=description, primary_label=primary_label, primary_href=primary_href, availability=availability, workflow=workflow) }}{%- endmacro %}
+{% macro batch_progress(requested, created=0, validated=0, failed=0, published=0, label='批次处理进度') -%}{{ _xj.batch_progress(requested, created=created, validated=validated, failed=failed, published=published, label=label) }}{%- endmacro %}
+{% macro workspace_state(attempt='none', runtime='none', snapshot=false, action_href='') -%}{{ _xj.workspace_state(attempt=attempt, runtime=runtime, snapshot=snapshot, action_href=action_href) }}{%- endmacro %}
+
+{% macro page_header(title, eyebrow='', description='', primary_label='', primary_href='', status_domain='', status='') -%}
+<header class="xj-page-header is-editorial">
+  <div class="xj-page-header-copy">
+    {% if eyebrow %}<p class="xj-eyebrow">{{ eyebrow }}</p>{% endif %}
+    <div class="xj-page-title-row">
+      <h1>{{ title }}</h1>
+      {% if status_domain and status %}<span class="xj-pill" data-status-domain="{{ status_domain }}" data-status="{{ status }}"></span>{% endif %}
+    </div>
+    {% if description %}<p class="xj-page-desc">{{ description }}</p>{% endif %}
+  </div>
+  {% if primary_label and primary_href %}<div class="xj-page-actions"><a class="xj-btn xj-btn-secondary xj-btn-md" href="{{ primary_href }}">{{ primary_label }}</a></div>{% endif %}
+</header>
+{%- endmacro %}

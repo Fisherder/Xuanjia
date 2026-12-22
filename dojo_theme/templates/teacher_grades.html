@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block body_class %}course-system-page teacher-grades-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}成绩管理{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<section id="teacher-grades" class="xj-stage-workspace" aria-labelledby="teacher-grades-title" data-xj-space="teach" data-xj-scene="grades">
+  <h1 id="teacher-grades-title" class="sr-only">成绩管理</h1>
+  <div id="xj-teacher-gradebook-mount" data-xj-gradebook-root data-mode="global" data-dojo-ref="{{ request.args.get('dojo', '') | e }}"></div>
+</section>
+{% endblock %}

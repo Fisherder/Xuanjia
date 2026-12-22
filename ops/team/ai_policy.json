@@ -1,0 +1,30 @@
+{
+  "base_branch": "develop",
+  "trusted_authors": ["Fisherder", "yunie666", "hunry-1-code"],
+  "review_only_app": {
+    "login": "aisecedu-codex-pr[bot]",
+    "id": 358521998,
+    "repository": "Fisherder/AISecEdu",
+    "branch_prefixes": ["feat/codex/", "fix/codex/", "team/codex/"]
+  },
+  "max_rounds": 2,
+  "max_files": 40,
+  "max_changed_lines": 1500,
+  "max_patch_bytes": 250000,
+  "manual_paths": [
+    ".github/**", ".codex/**", ".agents/**", "AGENTS.md", "**/AGENTS.md",
+    "Makefile", ".git*", ".lfsconfig", ".npmrc", ".dockerignore", "conftest.py", "pytest.ini", "**/conftest.py", "**/pytest.ini",
+    "ops/**", "dojo/**", "etc/**", "Dockerfile*", "**/Dockerfile*", "docker-compose*", "deploy.sh",
+    "nginx/**", "nginx-workspace/**", "dojofs/**", "db/**", "watchdog/**", "user_firewall*",
+    "sshd/**", "homefs/**", "workspace/**", "workspacefs/**",
+    "dojo_plugin/api/**", "dojo_plugin/models/**", "dojo_plugin/agent_runtime/**",
+    "dojo_plugin/config.py", "dojo_plugin/coursework.py", "dojo_plugin/jobs.py",
+    "dojo_plugin/authoring_standards/**", "dojo_plugin/*grad*", "dojo_plugin/*auth*",
+    "services/**", "ctfd/**", "docs/development*", "docs/development/**",
+    "package.json", "*lock*", "requirements*", "pyproject.toml",
+    "**/package.json", "**/*lock*", "**/requirements*", "**/pyproject.toml"
+  ],
+  "verified_vendor_trees": [],
+  "repair_paths": ["dojo_plugin/**", "dojo_theme/**", "test/**", "docs/**"],
+  "required_checks": ["contributor-checks", "audit", "singlenode DOJO Test", "multinode DOJO Test"]
+}

@@ -1,0 +1,33 @@
+{% import "components/xj.html" as _xj %}
+
+{% macro xj_icon(name, label='', size=16) -%}{{ _xj.xj_icon(name, label=label, size=size) }}{%- endmacro %}
+{% macro icon(name, label='', size=16) -%}{{ _xj.icon(name, label=label, size=size) }}{%- endmacro %}
+{% macro xj_btn(label, variant='secondary', size='md', icon_name='', href='', action='', attrs={}, class_name='', disabled=false, type='button') -%}{{ _xj.xj_btn(label, variant=variant, size=size, icon_name=icon_name, href=href, action=action, attrs=attrs, class_name=class_name, disabled=disabled, type=type) }}{%- endmacro %}
+{% macro xj_icon_btn(icon_name, label, size='md', href='', action='', attrs={}, class_name='', disabled=false) -%}{{ _xj.xj_icon_btn(icon_name, label, size=size, href=href, action=action, attrs=attrs, class_name=class_name, disabled=disabled) }}{%- endmacro %}
+{% macro xj_pill(label, tone='neutral', dot=false, class_name='') -%}{{ _xj.xj_pill(label, tone=tone, dot=dot, class_name=class_name) }}{%- endmacro %}
+
+{% macro xj_page_header(title, description='', count='', variant='editorial', id='', eyebrow='', class_name='') -%}
+{% if caller is defined %}{% call _xj.xj_page_header(title, description=description, count=count, variant=variant, id=id, eyebrow=eyebrow, class_name=class_name) %}{{ caller() }}{% endcall %}{% else %}{{ _xj.xj_page_header(title, description=description, count=count, variant=variant, id=id, eyebrow=eyebrow, class_name=class_name) }}{% endif %}
+{%- endmacro %}
+
+{% macro page_header(title, description='', id='', class_name='') -%}
+{% if caller is defined %}{% call _xj.page_header(title, description=description, id=id, class_name=class_name) %}{{ caller() }}{% endcall %}{% else %}{{ _xj.page_header(title, description=description, id=id, class_name=class_name) }}{% endif %}
+{%- endmacro %}
+
+{% macro xj_filter_bar(action='', method='get', sticky=true, class_name='', id='') -%}
+{% call _xj.xj_filter_bar(action=action, method=method, sticky=sticky, class_name=class_name, id=id) %}{{ caller() }}{% endcall %}
+{%- endmacro %}
+
+{% macro xj_search_field(name='q', value='', placeholder='搜索…', id='', live=false, aria_label='', class_name='') -%}{{ _xj.xj_search_field(name=name, value=value, placeholder=placeholder, id=id, live=live, aria_label=aria_label, class_name=class_name) }}{%- endmacro %}
+{% macro xj_select(id='', name='', options=[], selected='', aria_label='', required=false, disabled=false, auto_submit=false, placeholder='', class_name='', size='md') -%}{{ _xj.xj_select(id=id, name=name, options=options, selected=selected, aria_label=aria_label, required=required, disabled=disabled, auto_submit=auto_submit, placeholder=placeholder, class_name=class_name, size=size) }}{%- endmacro %}
+{% macro xj_segmented(id='', name='', options=[], selected='', aria_label='', auto_submit=false, class_name='') -%}{{ _xj.xj_segmented(id=id, name=name, options=options, selected=selected, aria_label=aria_label, auto_submit=auto_submit, class_name=class_name) }}{%- endmacro %}
+{% macro xj_action_menu(id, items=[], aria_label='更多操作', trigger_size='sm', align='right') -%}{{ _xj.xj_action_menu(id, items=items, aria_label=aria_label, trigger_size=trigger_size, align=align) }}{%- endmacro %}
+{% macro xj_kpi_strip(items=[], class_name='') -%}{{ _xj.xj_kpi_strip(items=items, class_name=class_name) }}{%- endmacro %}
+{% macro xj_empty(title, description='', icon_name='book-open', cta_label='', cta_href='', class_name='') -%}{{ _xj.xj_empty(title, description=description, icon_name=icon_name, cta_label=cta_label, cta_href=cta_href, class_name=class_name) }}{%- endmacro %}
+{% macro xj_pagination(page, pages, prev_href='', next_href='', total=None, class_name='') -%}{{ _xj.xj_pagination(page, pages, prev_href=prev_href, next_href=next_href, total=total, class_name=class_name) }}{%- endmacro %}
+{% macro xj_progress(percent=0, label='') -%}{{ _xj.xj_progress(percent=percent, label=label) }}{%- endmacro %}
+{% macro xj_status_ring(state='not_started') -%}{{ _xj.xj_status_ring(state=state) }}{%- endmacro %}
+{% macro view_switch(prefix) -%}{{ _xj.view_switch(prefix) }}{%- endmacro %}
+{% macro xj_select_runtime() -%}{{ _xj.xj_select_runtime() }}{%- endmacro %}
+{% macro xj_v4_page_styles() -%}{{ _xj.xj_v4_page_styles() }}{%- endmacro %}
+{% macro xj_s3_drawer(id='xj-page-drawer', title='详情') -%}{{ _xj.xj_s3_drawer(id=id, title=title) }}{%- endmacro %}

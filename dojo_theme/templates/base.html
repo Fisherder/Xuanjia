@@ -1,0 +1,600 @@
+{% set dojo_id = dojo.reference_id if dojo else None %}
+{% set module_id = module.id if module else None %}
+{% set shell_metadata = page_metadata | default({'title': '玄甲', 'description': '玄甲网络安全教学平台。', 'canonicalPath': request.path}, true) %}
+{% set shell_product = product_context | default({'mode': 'learn' if authed() else 'portal', 'availableModes': [], 'navigation': []}, true) %}
+{% set shell_ctx = xj_shell_context | default({}, true) %}
+{% set ui_ver = xj_ui_version | default(shell_ctx.uiVersion | default('v4', true), true) %}
+{% set raw_space = xj_space | default(shell_ctx.space | default(shell_product.mode, true), true) %}
+{% set active_space = {'public':'portal','learning':'learn','student':'learn','course':'learn','teaching':'teach','teacher':'teach','admin':'govern'}.get(raw_space, raw_space) %}
+{% set active_scene = xj_scene | default(shell_ctx.scene | default('global', true), true) %}
+{% set spine_mode = xj_spine_mode | default(shell_ctx.spineMode | default('global-' ~ active_space, true), true) %}
+{% set shell_layout = xj_shell_layout | default(shell_ctx.shellLayout | default('standard', true), true) %}
+{% set is_v4 = ui_ver == 'v4' %}
+{% set is_cocreate_spa = (active_scene == 'cocreate_workbench') or (shell_layout == 'spa') %}
+{% set preview_active = (xj_preview_active if xj_preview_active is defined else (xj_is_preview_student if xj_is_preview_student is defined else false)) %}
+{% set preview_mismatch = (xj_preview_scope_mismatch if xj_preview_scope_mismatch is defined else (shell_ctx.preview.scopeMismatch if shell_ctx.preview is defined else false)) %}
+{% set back_anchor = shell_ctx.backAnchor if (shell_ctx.backAnchor is defined and shell_ctx.backAnchor) else ({'href': xj_return_href, 'label': xj_return_label | default('返回', true)} if (xj_return_href is defined and xj_return_href) else None) %}
+{% set course_spine = xj_course_spine if (xj_course_spine is defined and xj_course_spine) else (shell_ctx.courseSpine if (shell_ctx.courseSpine is defined and shell_ctx.courseSpine) else None) %}
+{% set s1_nav = xj_s1_navigation if (xj_s1_navigation is defined and xj_s1_navigation) else (shell_ctx.navigation if (shell_ctx.navigation is defined and shell_ctx.navigation) else (shell_product.navigation | default([], true))) %}
+{% set actual_is_teacher = xj_actual_is_teacher if xj_actual_is_teacher is defined else (is_course_teacher if is_course_teacher is defined else false) %}
+{% set actual_is_admin = xj_actual_is_admin if xj_actual_is_admin is defined else (active_space == 'govern') %}
+{% set space_labels = {'portal':'公开门户','learn':'学习空间','teach':'教学与共创','govern':'平台治理'} %}
+{% set token_css_href = xj_asset('platform-tokens.css') if xj_asset is defined else url_for('views.themes_beta', path='dist/platform-tokens.css') %}
+{% set shell_css_href = xj_asset('platform-shell.css') if xj_asset is defined else url_for('views.themes_beta', path='dist/platform-shell.css') %}
+{% set primitives_css_href = xj_asset('platform-primitives.css') if xj_asset is defined else url_for('views.themes_beta', path='dist/platform-primitives.css') %}
+{% set archetypes_css_href = xj_asset('platform-archetypes.css') if xj_asset is defined else url_for('views.themes_beta', path='dist/platform-archetypes.css') %}
+{% set shell_js_href = xj_asset('platform-shell.js') if xj_asset is defined else url_for('views.themes_beta', path='dist/platform-shell.js') %}
+{% set player_js_href = xj_asset('learning-player.js') if xj_asset is defined else url_for('views.themes_beta', path='dist/learning-player.js') %}
+{% set _xj_arch_raw %}{% block xj_archetype %}{% endblock %}{% endset %}
+{% set xj_arch = _xj_arch_raw | trim %}
+{% set is_focused_auth = (xj_arch == 'auth') or (shell_layout == 'focused-minimal') %}
+{% set is_embed_view = (request.args.get('embed') == '1') %}
+<!DOCTYPE html>
+<html lang="zh-CN" data-xj-ui="{{ ui_ver }}" data-aisecedu-theme="{{ resolved_theme | default('light', true) }}" data-theme="{{ resolved_theme | default('light', true) }}" data-aisecedu-palette="academy" data-xj-space="{{ active_space }}" data-xj-scene="{{ active_scene }}" data-xj-spine-mode="{{ spine_mode }}"{% if preview_active %} data-xj-preview="student"{% endif %}{% if is_embed_view %} data-xj-embed="true"{% endif %} data-student-ux-variant="{{ student_ux_experience.variant if student_ux_experience else 'anonymous' }}" data-student-ux-cohort="{{ student_ux_experience.cohortBucket if student_ux_experience else '' }}">
+  <head>
+    <title>{{ shell_metadata.title }}{% if shell_metadata.title != '玄甲' %} · 玄甲{% endif %}</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="{{ '#ffffff' if is_v4 else '#f3f6fb' }}">
+    <meta name="description" content="{{ shell_metadata.description }}">
+    <link rel="canonical" href="{{ request.url_root.rstrip('/') }}{{ shell_metadata.canonicalPath }}">
+    <meta property="og:title" content="{{ shell_metadata.title }}{% if shell_metadata.title != '玄甲' %} · 玄甲{% endif %}">
+    <meta property="og:description" content="{{ shell_metadata.description }}">
+    <meta property="og:image" content="{{ url_for('views.themes', path='img/aisecedu-mark.svg', _external=True) }}">
+    {% if is_v4 %}
+    <style id="xj-layer-order">
+      @layer reset, legacy-quarantine, xj-tokens, xj-shell, xj-primitives, xj-archetypes, xj-overrides;
+      @layer legacy-quarantine.legacy-bootstrap, xj-tokens.cgpt-tokens, xj-shell.cgpt-shell, xj-primitives.cgpt-primitives, xj-archetypes.page-views;
+    </style>
+    {% endif %}
+    <script>
+      (function () {
+        var isV4 = document.documentElement.dataset.xjUi === "v4";
+        var palettes = {
+          academy: {mode: "light", color: isV4 ? "#ffffff" : "#f3f6fb"},
+          forest: {mode: "light", color: isV4 ? "#ffffff" : "#f3f6f1"},
+          sunrise: {mode: "light", color: isV4 ? "#ffffff" : "#faf5ed"},
+          midnight: {mode: "dark", color: isV4 ? "#212121" : "#0b1220"}
+        };
+        try {
+          var accountPreferences = {{ account_preferences | default(none) | tojson }};
+          var saved = localStorage.getItem("aisecedu-palette");
+          var legacy = localStorage.getItem("aisecedu-theme");
+          var savedAppearance = localStorage.getItem("aisecedu-appearance");
+          var palette = accountPreferences && palettes[accountPreferences.palette]
+            ? accountPreferences.palette
+            : palettes[saved] ? saved : (legacy === "dark" ? "midnight" : "academy");
+          var appearance = accountPreferences && ["system", "light", "dark"].includes(accountPreferences.appearance)
+            ? accountPreferences.appearance
+            : ["system", "light", "dark"].includes(savedAppearance) ? savedAppearance : palettes[palette].mode;
+          if (appearance === "dark") palette = "midnight";
+          if (appearance === "light" && palettes[palette].mode === "dark") palette = "academy";
+          if (appearance === "system") {
+            palette = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "midnight"
+              : palettes[palette].mode === "light" ? palette : "academy";
+          }
+          var config = palettes[palette];
+          var d = document.documentElement;
+          d.dataset.aiseceduAppearance = appearance;
+          d.dataset.aiseceduPalette = palette;
+          d.dataset.aiseceduTheme = config.mode;
+          d.dataset.theme = config.mode;
+          var motion = accountPreferences && accountPreferences.reducedMotion ? "reduced" : "full";
+          d.dataset.aiseceduMotion = motion;
+          d.dataset.motion = motion;
+          d.style.colorScheme = config.mode;
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (tc) tc.setAttribute("content", config.color);
+          if (isV4) {
+            var storedSpine = sessionStorage.getItem("xj:spine:collapsed");
+            var spineCollapsed = storedSpine !== null ? storedSpine === "1" : window.innerWidth < 1024;
+            d.dataset.xjSpine = spineCollapsed ? "collapsed" : "expanded";
+            var navDir = sessionStorage.getItem("xj:nav-intent");
+            if (navDir) {
+              d.dataset.xjNavDir = navDir;
+              sessionStorage.removeItem("xj:nav-intent");
+            }
+          }
+          if (accountPreferences) {
+            localStorage.setItem("aisecedu-appearance", accountPreferences.appearance);
+            localStorage.setItem("aisecedu-palette", accountPreferences.palette);
+            localStorage.setItem("aisecedu-reduced-motion", String(Boolean(accountPreferences.reducedMotion)));
+          }
+        } catch (error) {
+          var root = document.documentElement;
+          root.dataset.aiseceduAppearance = "light";
+          root.dataset.aiseceduPalette = "academy";
+          root.dataset.aiseceduTheme = "light";
+          root.dataset.theme = "light";
+          root.dataset.aiseceduMotion = "full";
+          root.dataset.motion = "full";
+          if (isV4) root.dataset.xjSpine = window.innerWidth < 1024 ? "collapsed" : "expanded";
+          root.style.colorScheme = "light";
+        }
+      })();
+    </script>
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('views.themes', path='img/aisecedu-mark.svg', v='frontend-restored-20261001-1') }}">
+    <link rel="preload" href="{{ url_for('views.themes_beta', path='font/SpaceGrotesk-VariableFont_wght.woff2', v='frontend-restored-20261001-1') }}" as="font" type="font/woff2" crossorigin="anonymous">
+    <style>
+      @font-face {
+        font-family: 'Space Mono';
+        src: url("{{ url_for('views.themes_beta', path='font/SpaceMono-Regular.woff2', v='frontend-restored-20261001-1') }}") format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Space Mono';
+        src: url("{{ url_for('views.themes_beta', path='font/SpaceMono-Bold.woff2', v='frontend-restored-20261001-1') }}") format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Space Grotesk';
+        src: url("{{ url_for('views.themes_beta', path='font/SpaceGrotesk-VariableFont_wght.woff2', v='frontend-restored-20261001-1') }}") format('woff2');
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+      }
+    </style>
+    {% if is_v4 %}
+    <style>@import url("{{ url_for('views.themes', path='css/fonts.css') }}") layer(legacy-quarantine);</style>
+    <link rel="stylesheet" href="{{ token_css_href }}">
+    <link rel="stylesheet" href="{{ shell_css_href }}">
+    <link rel="stylesheet" href="{{ primitives_css_href }}">
+    <link rel="stylesheet" href="{{ archetypes_css_href }}">
+    <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='vendor/katex/katex.min.css', v='0.16.9-local') }}">
+    {% else %}
+    <link rel="stylesheet" href="{{ url_for('views.themes', path='css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('views.themes', path='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('views.themes', path='css/core.css') }}">
+    <link rel="stylesheet" href="{{ url_for('views.themes', path='css/custom.css', v='frontend-restored-20261001-1') }}">
+    {% endif %}
+    {% block stylesheets %}
+    {% endblock %}
+    {% if not is_v4 %}
+    <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/tokens.css', v='frontend-restored-20261001-1') }}">
+    <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/components.css', v='frontend-restored-20261001-1') }}">
+    <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/product-shell.css', v='frontend-restored-20261001-1') }}">
+    <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/learning-themes.css', v='frontend-restored-20261001-1') }}">
+    {% endif %}
+    {{ Plugins.styles }}
+    {% if not is_v4 %}
+    <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/ui-quality.css', v='quality-20261002-3') }}">
+    <link rel="stylesheet" href="{{ url_for('views.themes', path='css/workspace-launch.css', v='course-launcher-20261014-6') }}">
+    {% if authed() %}
+    <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/workspace-lifecycle.css', v='lifecycle-20261110-v2') }}">
+    {% endif %}
+    {% endif %}
+    <script type="text/javascript">
+      var init = {
+	  'urlRoot': "{{ request.script_root }}",
+	  'csrfNonce': "{{ Session.nonce }}",
+	  'userMode': "{{ Configs.user_mode }}",
+	  'userId': {{ Session.id }},
+	  'start': {{ Configs.start | tojson }},
+	  'end': {{ Configs.end | tojson }},
+	  'theme_settings': {{ Configs.theme_settings | tojson }},
+          'product': {{ product_bootstrap | tojson }},
+          'dojo': "{{ dojo_id if dojo else '' }}",
+          'module': "{{ module_id if module else '' }}"
+      }
+    </script>
+    {% if not authed() %}
+    <script>
+      (function () {
+        if (typeof window.EventSource !== "function") return;
+        var NativeEventSource = window.EventSource;
+        function PublicSafeEventSource(url, options) {
+          var target = new URL(String(url || ""), window.location.href);
+          if (target.origin === window.location.origin && target.pathname === "/events") {
+            this.url = target.href;
+            this.readyState = PublicSafeEventSource.CLOSED;
+            this.withCredentials = false;
+            this.close = function () {};
+            this.addEventListener = function () {};
+            this.removeEventListener = function () {};
+            return;
+          }
+          return new NativeEventSource(url, options);
+        }
+        PublicSafeEventSource.CONNECTING = NativeEventSource.CONNECTING;
+        PublicSafeEventSource.OPEN = NativeEventSource.OPEN;
+        PublicSafeEventSource.CLOSED = NativeEventSource.CLOSED;
+        PublicSafeEventSource.prototype = NativeEventSource.prototype;
+        window.EventSource = PublicSafeEventSource;
+      })();
+    </script>
+    {% endif %}
+    {{ Configs.theme_header }}
+  </head>
+  <body class="{% block body_class %}{% endblock %}" data-product-role="{{ 'teacher' if actual_is_teacher else 'learner' }}" data-product-mode="{{ active_space }}">
+    {% if not is_embed_view %}
+    <a class="{{ 'xj-skip-link' if is_v4 and not is_cocreate_spa else 'product-skip-link' }}" href="#main-content">跳到主要内容</a>
+    {% block navigation %}
+    {% include "components/navbar.html" %}
+    {% endblock %}
+    {% endif %}
+    {% if is_v4 and not is_cocreate_spa %}
+    <div class="xj-shell" data-xj-shell data-s1-collapsed="{{ 'true' if (is_focused_auth or is_embed_view) else 'false' }}" data-dock-open="false"{% if is_focused_auth %} data-focused-auth="true"{% endif %}{% if is_embed_view %} data-embed="true"{% endif %}>
+      {% if not is_focused_auth and not is_embed_view %}
+      <aside id="xj-left-spine" class="xj-s1" data-collapsed="false" aria-label="空间导航与课程大纲">
+        <div class="xj-s1-inner">
+          <div class="xj-s1-header">
+            <button type="button" class="xj-icon-btn" data-xj-action="toggle-sidebar" aria-label="折叠侧边栏" title="关闭侧边栏 ⌘⇧S">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            </button>
+            <div class="xj-s1-header-actions">
+              <button type="button" id="global-search-trigger" class="xj-icon-btn" data-xj-action="omnibox" aria-label="全站搜索与命令" title="命令中枢 ⌘K">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </button>
+              {% if active_space == 'teach' %}
+              <a class="xj-icon-btn" href="/teacher?view=conversation" aria-label="新建 AI 共创对话" title="新对话 ⌘⇧O">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </a>
+              {% elif active_space == 'govern' %}
+              <button type="button" class="xj-icon-btn" data-xj-action="omnibox" data-xj-prefix=">" aria-label="快速治理指令" title="快速治理 >">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </button>
+              {% elif authed() %}
+              <a class="xj-icon-btn" href="/student" aria-label="继续学习" title="续学中枢">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </a>
+              {% endif %}
+            </div>
+          </div>
+
+          <nav class="xj-s1-body" aria-label="主导航">
+            {% block xj_s1_spine %}
+            {% if course_spine %}
+              {% if course_spine.returnTo %}
+              <a class="xj-s1-back" href="{{ course_spine.returnTo }}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5 M12 19l-7-7 7-7"/></svg>
+                <span>{{ course_spine.returnLabel or '返回上级' }}</span>
+              </a>
+              {% endif %}
+              {% if course_spine.dojoName %}
+              <div class="xj-s1-course-card">
+                <div class="xj-s1-course-title">{{ course_spine.dojoName }}</div>
+              </div>
+              {% endif %}
+              {% for item in (course_spine.get('items') if course_spine is mapping else None) or s1_nav %}
+              <a class="xj-s1-item{{ ' is-active' if item.current else '' }}" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>
+                <span class="xj-s1-item-label">{{ item.label }}</span>
+              </a>
+              {% endfor %}
+            {% else %}
+              {% if back_anchor %}
+              <a class="xj-s1-back" href="{{ back_anchor.href }}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5 M12 19l-7-7 7-7"/></svg>
+                <span>{{ back_anchor.label }}</span>
+              </a>
+              {% endif %}
+              <div class="xj-s1-group-label">{{ space_labels.get(active_space, '玄甲平台') }}</div>
+              {% for item in s1_nav %}
+              <a class="xj-s1-item{{ ' is-active' if item.current else '' }}" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>
+                <span class="xj-s1-item-label">{{ item.label }}</span>
+              </a>
+              {% endfor %}
+            {% endif %}
+            {% endblock %}
+          </nav>
+
+          <div id="xj-s1-live-slot" class="xj-s1-live"></div>
+
+          <div class="xj-s1-footer" style="position: relative;">
+            {% if authed() %}
+            {% set xj_display_name = (User.name if User is defined and User and User.name is defined else (Session.name | default('', true) if Session is defined else '')) %}
+            <button type="button" id="product-account-toggle" class="xj-account-pill" data-xj-action="account-menu" aria-haspopup="menu" aria-expanded="false" aria-label="打开账户与空间切换菜单">
+              <span class="xj-account-avatar">{{ (xj_display_name or 'U')[:1] | upper }}</span>
+              <span class="xj-account-info">
+                <span class="xj-account-name">{{ xj_display_name or '学习者' }}</span>
+                <span class="xj-account-space">{{ '学生视角预览' if preview_active else ('管理员' if actual_is_admin else ('教师' if actual_is_teacher else '学习者')) }}</span>
+              </span>
+            </button>
+            <div id="xj-account-popover-slot"></div>
+            {% else %}
+            <div style="display:flex;gap:6px;width:100%">
+              <a class="xj-btn xj-btn-secondary xj-btn-sm" style="flex:1" href="{{ url_for('auth.login', next=request.full_path) }}">登录</a>
+              {% if registration_visible() %}<a class="xj-btn xj-btn-ghost xj-btn-sm" style="flex:1" href="{{ url_for('auth.register') }}">注册</a>{% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </aside>
+      {% endif %}
+
+      <div class="xj-s2">
+        {% if not is_embed_view %}
+        <header id="xj-sticky-header" class="xj-context-bar">
+          <div class="xj-context-left">
+            {% if not is_focused_auth %}
+            <div class="xj-collapsed-controls">
+              <button type="button" class="xj-icon-btn" data-xj-action="toggle-sidebar" aria-label="展开侧边栏" title="展开侧边栏 ⌘⇧S">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+              </button>
+              <button type="button" class="xj-icon-btn" data-xj-action="omnibox" aria-label="全站搜索" title="命令中枢 ⌘K">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </button>
+            </div>
+            {% endif %}
+            {% block xj_context_left %}
+            {% if back_anchor %}
+            <a class="xj-icon-btn xj-icon-btn-sm" href="{{ back_anchor.href }}" aria-label="{{ back_anchor.label }}" title="{{ back_anchor.label }}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5 M12 19l-7-7 7-7"/></svg>
+            </a>
+            {% endif %}
+            <div style="position:relative;display:inline-flex;align-items:center;min-width:0">
+              <button type="button" class="xj-context-title-btn" data-xj-action="context-menu" aria-haspopup="menu">
+                <span class="xj-context-title-text">{% block xj_context_title %}{{ shell_metadata.title }}{% endblock %}</span>
+              </button>
+              {% block xj_context_meta %}{% endblock %}
+              <div id="xj-context-popover-slot"></div>
+            </div>
+            {% endblock %}
+          </div>
+
+          <div class="xj-context-right">
+            <div id="xj-header-live-slot"></div>
+            {% block xj_context_actions %}{% endblock %}
+          </div>
+        </header>
+        <div id="xj-preview-ribbon-slot"></div>
+        {% endif %}
+    {% endif %}
+
+    {% set stage_base_cls = 'xj-stage-locked' if xj_arch in ['studio', 'player'] else 'xj-stage-scroll' %}
+    <main id="main-content"{% if is_v4 and not is_cocreate_spa %} class="{{ stage_base_cls }}{% if xj_arch %} xj-archetype-{{ xj_arch }}{% endif %} {% block xj_stage_class %}{% endblock %}"{% if xj_arch %} data-xj-archetype="{{ xj_arch }}"{% endif %}{% endif %} role="main" tabindex="-1">
+      {% block content %}
+      {{ content | safe }}
+      {% endblock %}
+    </main>
+
+    {% if is_v4 and not is_cocreate_spa %}
+      </div>
+      <div id="xj-resizer" class="xj-resizer" role="separator" aria-orientation="vertical" aria-label="调整右侧抽屉宽度" tabindex="0" hidden></div>
+      <aside id="xj-dock" class="xj-s3" data-open="false" data-dock-mode="companion" aria-label="侧栏详情与伴学面板" aria-hidden="true" inert></aside>
+    </div>
+    <div id="xj-shell-chrome"></div>
+    <script id="xj-shell-bootstrap" type="application/json">{{ {
+      'authed': (true if authed() else false),
+      'userId': (Session.id | default(None, true) if authed() and Session is defined else None),
+      'userName': ((User.name if User is defined and User and User.name is defined else (Session.name | default('', true) if Session is defined else '')) if authed() else ''),
+      'space': active_space | default('portal', true),
+      'spineMode': spine_mode | default('global-portal', true),
+      'shellLayout': shell_layout | default('standard', true),
+      'scene': active_scene | default('global', true),
+      'title': shell_metadata.title | default('玄甲', true),
+      'backAnchor': back_anchor,
+      'dojoRef': (dojo_id | default('', true)) or '',
+      'dojoName': (dojo.name | default('', true) if dojo is defined and dojo else ''),
+      'moduleId': (module_id | default('', true)) or '',
+      'moduleName': (module.name | default('', true) if module is defined and module else ''),
+      'isTeacher': (true if actual_is_teacher else false) if authed() else false,
+      'isAdmin': (true if actual_is_admin else false) if authed() else false,
+      'isPreviewStudent': (true if preview_active else false) if authed() else false,
+      'previewScopeMismatch': (true if preview_mismatch else false) if authed() else false,
+      'previewExitEndpoint': (xj_preview_exit_endpoint | default('/pwncollege_api/v1/session/preview', true)),
+      'availableSpaces': (xj_available_spaces | default(shell_ctx.availableSpaces | default(shell_product.availableModes | default([], true), true), true)) if authed() else [],
+      'navigation': s1_nav | default([], true),
+      'liveSummary': (xj_live_summary | default(shell_ctx.liveSummary | default(None, true), true)) if authed() else None,
+      'playerAssetUrl': player_js_href | default('', true)
+    } | tojson }}</script>
+    <script defer src="{{ shell_js_href }}"></script>
+    <script type="speculationrules">
+      {
+        "prefetch": [
+          {
+            "source": "document",
+            "where": {
+              "and": [
+                { "href_matches": "/*" },
+                {
+                  "not": {
+                    "href_matches": [
+                      "/logout*",
+                      "/login*",
+                      "/register*",
+                      "/activate-account*",
+                      "/reset-password*",
+                      "/dojo/*/join*",
+                      "/dojo/*/delete*",
+                      "/dojo/*/update/*",
+                      "/dojo/*/solves/*",
+                      "/dojo/*/module/*/workspace*",
+                      "/workspace*",
+                      "/w/*",
+                      "/integrations/rainier/*",
+                      "/teacher/inquiry/new*",
+                      "/pwncollege_api/*",
+                      "/agent-runtime/*"
+                    ]
+                  }
+                }
+              ]
+            },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
+    {% endif %}
+
+    {% block footer %}
+    {% if not is_v4 %}
+    <footer class="footer">
+      <div class="container text-center" style="line-height: 20px; opacity: 0.7">
+        <small>
+          <strong>玄甲</strong> &middot; 实践式网络安全学习<br>
+          通过结构化课程、聚焦单元与可复现实验掌握网络安全技能。
+        </small>
+      </div>
+    </footer>
+    {% endif %}
+    {% endblock %}
+
+    {% block legacy_runtime %}
+    <script defer src="{{ url_for('views.themes', path='js/vendor.bundle.js') }}"></script>
+    <script defer src="{{ url_for('views.themes', path='js/core.js') }}"></script>
+    <script defer src="{{ url_for('views.themes', path='js/helpers.js') }}"></script>
+    {% endblock %}
+
+    {% block entrypoint %}
+    <script defer src="{{ url_for('views.themes', path='js/pages/main.js') }}"></script>
+    {% endblock %}
+
+    <script defer src="{{ url_for('views.themes_beta', path='js/dojo/core/request-client.js', v='frontend-restored-20261001-1') }}"></script>
+    <script defer src="{{ url_for('views.themes_beta', path='js/dojo/core/url-state.js', v='frontend-restored-20261001-1') }}"></script>
+    <script defer src="{{ url_for('views.themes_beta', path='js/dojo/core/bootstrap.js', v='frontend-restored-20261001-1') }}"></script>
+    <script defer src="{{ url_for('views.themes_beta', path='js/dojo/core/telemetry.js', v='frontend-restored-20261001-1') }}"></script>
+    <script>
+      (function () {
+        function load(path, ready, ordered) {
+          var script = document.createElement('script');
+          script.src = path;
+          if (ordered) script.async = false;
+          script.onload = ready || null;
+          document.body.appendChild(script);
+        }
+        if (document.querySelector('[data-status-domain][data-status]')) {
+          load("{{ url_for('views.themes_beta', path='js/dojo/components/status-badge.js', v='frontend-restored-20261001-1') }}", function () {
+            window.AISecEdu && window.AISecEdu.statusBadge && window.AISecEdu.statusBadge.enhance(document);
+            document.dispatchEvent(new CustomEvent('aisecedu:status-ready'));
+          });
+        }
+        if (document.querySelector('[data-async-boundary]')) {
+          load("{{ url_for('views.themes_beta', path='js/dojo/components/recovery-panel.js', v='frontend-restored-20261001-1') }}", null, true);
+          load("{{ url_for('views.themes_beta', path='js/dojo/components/async-boundary.js', v='frontend-restored-20261001-1') }}", function () {
+            window.AISecEdu && window.AISecEdu.asyncBoundary && window.AISecEdu.asyncBoundary.enhance(document);
+          }, true);
+        }
+        [
+          ['[role="tablist"]', "{{ url_for('views.themes_beta', path='js/dojo/components/tabs.js', v='frontend-restored-20261001-1') }}"],
+          ['[data-combobox]', "{{ url_for('views.themes_beta', path='js/dojo/components/combobox.js', v='frontend-restored-20261001-1') }}"],
+          ['[data-data-table]', "{{ url_for('views.themes_beta', path='js/dojo/components/data-table.js', v='frontend-restored-20261001-1') }}"],
+          ['[data-task-list]', "{{ url_for('views.themes_beta', path='js/dojo/components/task-list.js', v='frontend-restored-20261001-1') }}"],
+          ['[data-resource-card]', "{{ url_for('views.themes_beta', path='js/dojo/components/resource-card.js', v='frontend-restored-20261001-1') }}"],
+          ['[data-batch-progress]', "{{ url_for('views.themes_beta', path='js/dojo/components/batch-progress.js', v='frontend-restored-20261001-1') }}"],
+          ['[data-workspace-state]', "{{ url_for('views.themes_beta', path='js/dojo/components/workspace-state.js', v='frontend-restored-20261001-1') }}"]
+        ].forEach(function(entry) {
+          if (document.querySelector(entry[0])) {
+            load(entry[1]);
+          }
+        });
+      })();
+    </script>
+    <script defer src="{{ url_for('views.themes_beta', path='js/dojo/components/dialog.js', v='frontend-restored-20261001-1') }}"></script>
+    {% if not is_v4 %}
+    <script defer src="{{ url_for('views.themes', path='js/dojo/navbar.js', v='frontend-restored-20261001-1') }}"></script>
+    {% endif %}
+    <script defer src="{{ url_for('views.themes', path='js/dojo/ui.js', v='cocreation-20261002-v2') }}"></script>
+    {% if authed() %}<script defer src="{{ url_for('views.themes', path='js/dojo/ssh-access.js', v='workspace-experience-20261012-11') }}"></script>{% endif %}
+    {% if authed() %}<script defer src="{{ url_for('views.themes', path='js/dojo/popup.js', v='frontend-restored-20261001-1') }}"></script>{% endif %}
+
+    {% block scripts %}
+    {% endblock %}
+
+    <script>
+      (function() {
+        function loadMathWhenNeeded() {
+          var body = document.body;
+          var hasMath = body.dataset.renderMath === 'true';
+          if (!hasMath) {
+            var rawText = body.textContent || '';
+            if (rawText.indexOf('\\(') === -1 && rawText.indexOf('\\[') === -1) return;
+          }
+          var pattern = /(\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/;
+          var walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+          while (!hasMath && walker.nextNode()) {
+            var parent = walker.currentNode.parentElement;
+            if (parent && parent.closest('script,noscript,style,textarea,pre,code')) continue;
+            hasMath = pattern.test(walker.currentNode.nodeValue || '');
+          }
+          if (!hasMath) return;
+          var localBase = "{{ url_for('views.themes_beta', path='js/vendor/katex-0.16.9/katex.min.js') }}".replace(/katex\.min\.js.*$/, '');
+          function loadStyle(href) {
+            var style = document.createElement('link');
+            style.rel = 'stylesheet';
+            style.href = href;
+            style.media = 'print';
+            style.onload = function() { style.media = 'all'; };
+            document.head.appendChild(style);
+          }
+          function loadScript(src, timeoutMs) {
+            return new Promise(function(resolve, reject) {
+              var settled = false;
+              var script = document.createElement('script');
+              var timer = window.setTimeout(function() {
+                if (settled) return;
+                settled = true;
+                script.remove();
+                reject(new Error('timeout'));
+              }, timeoutMs || 4000);
+              script.src = src;
+              script.async = true;
+              script.onload = function() {
+                if (settled) return;
+                settled = true;
+                window.clearTimeout(timer);
+                resolve();
+              };
+              script.onerror = function() {
+                if (settled) return;
+                settled = true;
+                window.clearTimeout(timer);
+                script.remove();
+                reject(new Error('load-error'));
+              };
+              document.body.appendChild(script);
+            });
+          }
+          loadScript(localBase + 'katex.min.js', 2500)
+            .then(function() { return loadScript(localBase + 'auto-render.min.js', 2500); })
+            .then(function() {
+              loadStyle(localBase + 'katex.min.css');
+              if (typeof renderMathInElement !== 'function') return;
+              renderMathInElement(body, {
+                delimiters: [
+                  {left: '\\[', right: '\\]', display: true},
+                  {left: '\\(', right: '\\)', display: false}
+                ],
+                throwOnError: false,
+                strict: false,
+                ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+              });
+            })
+            .catch(function() {});
+        }
+        function scheduleMathCheck() {
+          if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(loadMathWhenNeeded, {timeout: 2000});
+          } else {
+            window.setTimeout(loadMathWhenNeeded, 300);
+          }
+        }
+        if (document.readyState === 'complete') scheduleMathCheck();
+        else window.addEventListener('load', scheduleMathCheck, {once: true});
+      })();
+    </script>
+
+    {{ Plugins.scripts }}
+    {{ Configs.theme_footer }}
+
+    {% if current_dojo_challenge %}
+    <script>
+      window.challenge = {{ current_dojo_challenge | tojson }}
+    </script>
+    {% endif %}
+    {% if current_dojo_custom_js %}
+    <script>
+    {{ current_dojo_custom_js | safe }}
+    </script>
+    {% endif %}
+    <script defer src="{{ url_for('views.themes', path='js/dojo/clipboard.js', v='frontend-restored-20261001-1') }}"></script>
+    {% if authed() %}<script defer src="{{ url_for('views.themes_beta', path='js/dojo/remote-console.js', v='vnc-auth-20261221-1') }}"></script>{% endif %}
+    {% if authed() %}<script defer src="{{ url_for('views.themes_beta', path='js/dojo/workspace-lifecycle.js', v='vnc-auth-20261221-1') }}"></script>{% endif %}
+  </body>
+</html>

@@ -1,0 +1,280 @@
+{% macro xj_icon(name, label='', size=16) -%}
+{% set paths = {
+  'th-large':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  'layer-group':'m12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+  'book':'M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4z M13 7a3 3 0 0 1 3-3h5v15h-4a4 4 0 0 0-4 2',
+  'clipboard-check':'M9 4H5v17h14V4h-4 M9 2h6v4H9z m-1 11 3 3 5-6',
+  'magic':'m4 20 11-11 3 3L7 23z M15 2v4 M13 4h4 M21 7v4 M19 9h4 M6 4v4 M4 6h4',
+  'home':'m3 10 9-7 9 7 M5 9v12h5v-7h4v7h5V9',
+  'calendar-day':'M4 5h16v16H4z M8 2v6 M16 2v6 M4 10h16 M8 14h3v3H8z',
+  'tachometer-alt':'M3 17a9 9 0 1 1 18 0 M12 5v2 M5 10l2 1 M19 10l-2 1 M12 16l4-6 M4 21h16',
+  'user-shield':'M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M2 21v-3a6 6 0 0 1 8-5 M17 11l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6v-4z',
+  'route':'M7 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M23 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M4 8v7a4 4 0 0 0 4 4h3 M20 16V9a4 4 0 0 0-4-4h-3',
+  'info-circle':'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 11v6 M12 7h.01',
+  'book-open':'M4 4h5a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4z M12 7a3 3 0 0 1 3-3h5v15h-4a4 4 0 0 0-4 2',
+  'comment-dots':'M3 4h18v13H9l-6 4z M7 10h.1 M12 10h.1 M17 10h.1',
+  'brain':'M12 4c-4-4-8 1-6 4-5 2-3 8 0 8 0 4 6 5 6 1 M12 4c4-4 8 1 6 4 5 2 3 8 0 8 0 4-6 5-6 1 M12 4v15',
+  'compass':'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M16 8l-3 5-5 3 3-5z',
+  'graduation-cap':'m2 9 10-5 10 5-10 5z M6 11v6c4 3 8 3 12 0v-6 M22 9v8',
+  'cubes':'m12 2 8 5v10l-8 5-8-5V7z M4 7l8 5 8-5 M12 12v10',
+  'folder-open':'M3 7h7l2 3h9l-3 10H3z M3 7V4h6l3 3h7v3',
+  'chart-line':'M4 3v17h17 M7 14l4-5 4 3 5-7',
+  'shield-alt':'M12 2l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6z m-4 10 3 3 5-6',
+  'shield':'M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z',
+  'users':'M16 21v-3c0-3-3-5-6-5s-6 2-6 5v3 M14 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 3a4 4 0 0 1 0 8 M20 21v-3c0-2-1-4-3-4',
+  'server':'M3 3h18v7H3z M3 14h18v7H3z M7 6v1 M7 17v1',
+  'tasks':'M9 5h12 M9 12h12 M9 19h12 M3 5h1 M3 12h1 M3 19h1',
+  'history':'M3 11a9 9 0 1 1 3 8 M3 3v8h8 M12 7v6l4 2',
+  'cog':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M10 2h4l1 3 3 1 3-1 2 4-2 2v3l2 2-2 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-2-4 2-2v-3L1 9l2-4 3 1 3-1z',
+  'terminal':'m4 5 6 6-6 6 M12 18h8',
+  'search':'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 m-2 5 6 6',
+  'menu':'M4 6h16 M4 12h16 M4 18h16',
+  'sidebar':'M3 3h18v18H3z M9 3v18',
+  'panel-right':'M3 3h18v18H3z M15 3v18',
+  'plus':'M12 4v16 M4 12h16',
+  'close':'m6 6 12 12 M6 18 18 6',
+  'x':'m6 6 12 12 M6 18 18 6',
+  'chevron-right':'m9 5 7 7-7 7',
+  'chevron-down':'m6 9 6 6 6-6',
+  'check':'m5 12 5 5 9-9',
+  'check-circle':'M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4 12 14.01l-3-3',
+  'alert-triangle':'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z M12 9v4 M12 17h.01',
+  'sparkles':'M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
+  'eye':'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  'stethoscope':'M4 3v5a4 4 0 0 0 8 0V3 M8 12v4a5 5 0 0 0 10 0v-3 M18 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  'download':'M12 3v12 M7 10l5 5 5-5 M4 20h16',
+  'trash':'M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14',
+  'edit':'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  'copy':'M9 9h10v10H9z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
+  'key':'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
+  'arrow-left':'M19 12H5 M12 19l-7-7 7-7',
+  'arrow-right':'M5 12h14 M12 5l7 7-7 7',
+  'refresh':'M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5',
+  'rotate-ccw':'M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5',
+  'sliders':'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',
+  'file-text':'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h6',
+  'grid':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  'list':'M8 5h13 M8 12h13 M8 19h13 M3 5h1 M3 12h1 M3 19h1',
+  'help':'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M9 8a3 3 0 1 1 5 2l-2 2v2 M12 17h.01',
+  'user':'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2',
+  'more-horizontal':'M5 12h.01 M12 12h.01 M19 12h.01',
+  'external-link':'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14 21 3',
+  'flag':'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z M4 22v-7',
+  'scale':'M12 3v18 M5 7h14 M3 16l3-9 3 9a3 3 0 0 1-6 0z M15 16l3-9 3 9a3 3 0 0 1-6 0z',
+  'lock':'M5 11h14v10H5z M7 11V7a5 5 0 0 1 10 0v4',
+  'award':'M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M8.21 13.89 7 23l5-3 5 3-1.21-9.12',
+  'clock':'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2',
+  'play':'M6 4l14 8-14 8V4z',
+  'upload':'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12'
+} %}
+<svg class="ui-icon xj-icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}><path d="{{ paths.get(name, paths['grid']) }}"/></svg>
+{%- endmacro %}
+
+{% macro icon(name, label='', size=16) -%}{{ xj_icon(name, label, size) }}{%- endmacro %}
+
+{% macro xj_btn(label, variant='secondary', size='md', icon_name='', href='', action='', attrs={}, class_name='', disabled=false, type='button') -%}
+{% set cls = ('xj-btn xj-btn-' ~ variant ~ ' xj-btn-' ~ size ~ (' ' ~ class_name if class_name else '')) | trim %}
+{% if href %}
+<a class="{{ cls }}" href="{{ href }}"{% if action %} data-xj-action="{{ action }}"{% endif %}{% if disabled %} aria-disabled="true"{% endif %}{% for k, v in attrs.items() %} {{ k }}="{{ v }}"{% endfor %}>{% if icon_name %}{{ xj_icon(icon_name, '', 14 if size == 'sm' else 15) }}{% endif %}<span>{{ label }}</span></a>
+{% else %}
+<button type="{{ type }}" class="{{ cls }}"{% if action %} data-xj-action="{{ action }}"{% endif %}{% if disabled %} disabled{% endif %}{% for k, v in attrs.items() %} {{ k }}="{{ v }}"{% endfor %}>{% if icon_name %}{{ xj_icon(icon_name, '', 14 if size == 'sm' else 15) }}{% endif %}<span>{{ label }}</span></button>
+{% endif %}
+{%- endmacro %}
+
+{% macro xj_icon_btn(icon_name, label, size='md', href='', action='', attrs={}, class_name='', disabled=false) -%}
+{% set cls = ('xj-icon-btn' ~ (' xj-icon-btn-sm' if size == 'sm' else '') ~ (' ' ~ class_name if class_name else '')) | trim %}
+{% if href %}
+<a class="{{ cls }}" href="{{ href }}" aria-label="{{ label }}" title="{{ label }}"{% if action %} data-xj-action="{{ action }}"{% endif %}{% for k, v in attrs.items() %} {{ k }}="{{ v }}"{% endfor %}>{{ xj_icon(icon_name, '', 15 if size == 'sm' else 17) }}</a>
+{% else %}
+<button type="button" class="{{ cls }}" aria-label="{{ label }}" title="{{ label }}"{% if action %} data-xj-action="{{ action }}"{% endif %}{% if disabled %} disabled{% endif %}{% for k, v in attrs.items() %} {{ k }}="{{ v }}"{% endfor %}>{{ xj_icon(icon_name, '', 15 if size == 'sm' else 17) }}</button>
+{% endif %}
+{%- endmacro %}
+
+{% macro xj_pill(label, tone='neutral', dot=false, class_name='') -%}
+<span class="xj-pill xj-pill-{{ tone }}{% if class_name %} {{ class_name }}{% endif %}">{% if dot %}<span class="xj-dot" aria-hidden="true"></span>{% endif %}{{ label }}</span>
+{%- endmacro %}
+
+{% macro xj_page_header(title, description='', count='', variant='editorial', id='', eyebrow='', class_name='') -%}
+<header class="xj-page-header is-{{ variant }}{% if class_name %} {{ class_name }}{% endif %}">
+  <div class="xj-page-header-copy">
+    {% if eyebrow %}<p class="xj-eyebrow">{{ eyebrow }}</p>{% endif %}
+    <div class="xj-page-title-row">
+      <h1{% if id %} id="{{ id }}"{% endif %}>{{ title }}</h1>
+      {% if count != '' and count is not none %}{{ xj_pill(count, 'neutral') }}{% endif %}
+    </div>
+    {% if description %}<p class="xj-page-desc">{{ description }}</p>{% endif %}
+  </div>
+  {% if caller is defined %}<div class="xj-page-actions">{{ caller() }}</div>{% endif %}
+</header>
+{%- endmacro %}
+
+{% macro page_header(title, description='', id='', class_name='') -%}
+<header class="xj-page-header is-editorial{% if class_name %} {{ class_name }}{% endif %}">
+  <div class="xj-page-header-copy">
+    <h1{% if id %} id="{{ id }}"{% endif %}>{{ title }}</h1>
+    {% if description %}<p class="xj-page-desc">{{ description }}</p>{% endif %}
+  </div>
+  {% if caller is defined %}<div class="xj-page-actions">{{ caller() }}</div>{% endif %}
+</header>
+{%- endmacro %}
+
+{% macro xj_filter_bar(action='', method='get', sticky=true, class_name='', id='') -%}
+{% if action %}
+<form{% if id %} id="{{ id }}"{% endif %} class="xj-filter-bar{% if sticky %} is-sticky{% endif %}{% if class_name %} {{ class_name }}{% endif %}" method="{{ method }}" action="{{ action }}">{{ caller() }}</form>
+{% else %}
+<div{% if id %} id="{{ id }}"{% endif %} class="xj-filter-bar{% if sticky %} is-sticky{% endif %}{% if class_name %} {{ class_name }}{% endif %}">{{ caller() }}</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro xj_search_field(name='q', value='', placeholder='搜索…', id='', live=false, aria_label='', class_name='') -%}
+<div class="xj-search-field{% if class_name %} {{ class_name }}{% endif %}">
+  {{ xj_icon('search', '', 15) }}
+  <input type="search"{% if id %} id="{{ id }}"{% endif %}{% if name %} name="{{ name }}"{% endif %} value="{{ value }}" placeholder="{{ placeholder }}" aria-label="{{ aria_label or placeholder }}"{% if live %} data-xj-live-search="true"{% endif %} autocomplete="off">
+</div>
+{%- endmacro %}
+
+{% macro xj_select(id='', name='', options=[], selected='', aria_label='', required=false, disabled=false, auto_submit=false, placeholder='', class_name='', size='md') -%}
+{% set ns = namespace(current_val=selected | string, current_label=placeholder) %}
+{% for opt in options %}
+  {% set opt_val = (opt.value if opt is mapping else opt[0]) | string %}
+  {% set opt_lbl = opt.label if opt is mapping else opt[1] %}
+  {% if loop.first and not ns.current_label %}{% set ns.current_label = opt_lbl %}{% endif %}
+  {% if opt_val == ns.current_val %}{% set ns.current_label = opt_lbl %}{% endif %}
+{% endfor %}
+<div class="xj-select-wrap{% if size == 'sm' %} is-sm{% endif %}{% if class_name %} {{ class_name }}{% endif %}" data-xj-select-wrap{% if auto_submit %} data-xj-auto-submit="true"{% endif %}{% if placeholder %} data-xj-placeholder="{{ placeholder }}"{% endif %}>
+  <select class="xj-sr-native" hidden tabindex="-1" aria-hidden="true"{% if id %} id="{{ id }}"{% endif %}{% if name %} name="{{ name }}"{% endif %} data-xj-select-input{% if required %} required{% endif %}{% if disabled %} disabled{% endif %}>
+    {% for opt in options %}
+      {% set opt_val = (opt.value if opt is mapping else opt[0]) | string %}
+      {% set opt_lbl = opt.label if opt is mapping else opt[1] %}
+      {% set opt_attrs = opt.attrs if (opt is mapping and opt.attrs is defined) else {} %}
+      <option value="{{ opt_val }}"{% if opt_val == ns.current_val %} selected{% endif %}{% for k, v in opt_attrs.items() %} data-{{ k }}="{{ v }}"{% endfor %}>{{ opt_lbl }}</option>
+    {% endfor %}
+  </select>
+  <button type="button" class="xj-select-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false"{% if id %} aria-controls="{{ id }}-listbox"{% endif %}{% if aria_label %} aria-label="{{ aria_label }}"{% endif %}{% if disabled %} disabled{% endif %} data-xj-select-trigger>
+    <span class="xj-select-label" data-xj-select-label>{{ ns.current_label or '请选择' }}</span>
+    {{ xj_icon('chevron-down', '', 14) }}
+  </button>
+  <div class="xj-popover xj-select-menu" role="listbox"{% if id %} id="{{ id }}-listbox"{% endif %}{% if aria_label %} aria-label="{{ aria_label }}"{% endif %} hidden data-xj-select-menu>
+    {% for opt in options %}
+      {% set opt_val = (opt.value if opt is mapping else opt[0]) | string %}
+      {% set opt_lbl = opt.label if opt is mapping else opt[1] %}
+      {% set opt_attrs = opt.attrs if (opt is mapping and opt.attrs is defined) else {} %}
+      <button type="button" class="xj-select-option{% if opt_val == ns.current_val %} is-selected{% endif %}" role="option" data-xj-option-value="{{ opt_val }}" aria-selected="{{ 'true' if opt_val == ns.current_val else 'false' }}"{% for k, v in opt_attrs.items() %} data-{{ k }}="{{ v }}"{% endfor %}>
+        <span>{{ opt_lbl }}</span>
+        {{ xj_icon('check', '', 14) }}
+      </button>
+    {% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro xj_segmented(id='', name='', options=[], selected='', aria_label='', auto_submit=false, class_name='') -%}
+{% set current_val = selected | string %}
+<div class="xj-segmented xj-segmented-wrap{% if class_name %} {{ class_name }}{% endif %}" role="radiogroup"{% if aria_label %} aria-label="{{ aria_label }}"{% endif %} data-xj-segmented{% if auto_submit %} data-xj-auto-submit="true"{% endif %}>
+  <input type="hidden"{% if id %} id="{{ id }}"{% endif %}{% if name %} name="{{ name }}"{% endif %} value="{{ current_val }}" data-xj-segmented-input>
+  {% for opt in options %}
+    {% set opt_val = (opt.value if opt is mapping else opt[0]) | string %}
+    {% set opt_lbl = opt.label if opt is mapping else opt[1] %}
+    {% set is_sel = (opt_val == current_val) %}
+    <button type="button" role="radio" tabindex="{{ '0' if is_sel else '-1' }}" class="xj-segmented-item{% if is_sel %} is-active{% endif %}" data-xj-seg-value="{{ opt_val }}" aria-checked="{{ 'true' if is_sel else 'false' }}">{{ opt_lbl }}</button>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro xj_action_menu(id, items=[], aria_label='更多操作', trigger_size='sm', align='right') -%}
+<div class="xj-menu-anchor">
+  <button type="button" class="xj-icon-btn{% if trigger_size == 'sm' %} xj-icon-btn-sm{% endif %}" data-xj-menu="{{ id }}" aria-haspopup="menu" aria-expanded="false" aria-controls="{{ id }}" aria-label="{{ aria_label }}" title="{{ aria_label }}">{{ xj_icon('more-horizontal', '', 15) }}</button>
+  <div id="{{ id }}" class="xj-popover{% if align == 'right' %} is-align-right{% endif %}" role="menu" hidden style="top:calc(100% + 4px)">
+    {% for item in items %}
+      {% if item.divider %}
+        <div class="xj-menu-divider" role="separator"></div>
+      {% elif item.href %}
+        <a class="xj-menu-item{% if item.danger %} is-danger{% endif %}" role="menuitem" href="{{ item.href }}"{% if item.action %} data-xj-action="{{ item.action }}"{% endif %}{% if item.attrs %}{% for k, v in item.attrs.items() %} {{ k }}="{{ v }}"{% endfor %}{% endif %}>{% if item.icon %}{{ xj_icon(item.icon, '', 14) }}{% endif %}<span>{{ item.label }}</span></a>
+      {% else %}
+        <button type="button" class="xj-menu-item{% if item.danger %} is-danger{% endif %}" role="menuitem"{% if item.action %} data-xj-action="{{ item.action }}"{% endif %}{% if item.confirm %} data-xj-confirm="{{ item.confirm }}"{% endif %}{% if item.attrs %}{% for k, v in item.attrs.items() %} {{ k }}="{{ v }}"{% endfor %}{% endif %}>{% if item.icon %}{{ xj_icon(item.icon, '', 14) }}{% endif %}<span>{{ item.label }}</span></button>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro xj_kpi_strip(items=[], class_name='') -%}
+<div class="xj-kpi-strip{% if class_name %} {{ class_name }}{% endif %}">
+  {% for item in items %}
+  <div class="xj-kpi-item">
+    <small>{{ item.label }}</small>
+    <strong>{{ item.value }}</strong>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro xj_empty(title, description='', icon_name='book-open', cta_label='', cta_href='', class_name='') -%}
+<div class="xj-empty-state{% if class_name %} {{ class_name }}{% endif %}">
+  {{ xj_icon(icon_name, '', 32) }}
+  <h3>{{ title }}</h3>
+  {% if description %}<p>{{ description }}</p>{% endif %}
+  {% if cta_label and cta_href %}<div style="margin-top:8px">{{ xj_btn(cta_label, 'secondary', 'md', '', cta_href) }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro xj_pagination(page, pages, prev_href='', next_href='', total=None, class_name='') -%}
+<nav class="xj-pagination{% if class_name %} {{ class_name }}{% endif %}" aria-label="分页导航">
+  <span>第 {{ page }} / {{ pages }} 页{% if total is not none %} · 共 {{ total }} 条{% endif %}</span>
+  <div class="xj-cta-row">
+    {% if prev_href %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ prev_href }}">上一页</a>{% else %}<button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" disabled>上一页</button>{% endif %}
+    {% if next_href %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ next_href }}">下一页</a>{% else %}<button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" disabled>下一页</button>{% endif %}
+  </div>
+</nav>
+{%- endmacro %}
+
+{% macro xj_progress(percent=0, label='') -%}
+<div class="xj-mastery-bar" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"{% if label %} aria-label="{{ label }}"{% endif %}><div class="xj-mastery-bar-fill" style="width:{{ percent }}%"></div></div>
+{%- endmacro %}
+
+{% macro xj_status_ring(state='not_started') -%}
+<span class="xj-status-ring" data-state="{{ state }}" aria-hidden="true">{% if state in ['completed', 'mastered'] %}{{ xj_icon('check', '', 11) }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro view_switch(prefix) -%}
+<div class="ui-view-switch xj-segmented" role="group" aria-label="显示方式"><button type="button" class="xj-segmented-item" id="{{ prefix }}-view-grid" data-resource-view="grid" aria-pressed="true" aria-label="网格显示" title="网格显示">{{ xj_icon('grid', '', 14) }}</button><button type="button" class="xj-segmented-item" id="{{ prefix }}-view-list" data-resource-view="list" aria-pressed="false" aria-label="列表显示" title="列表显示">{{ xj_icon('list', '', 14) }}</button></div>
+{%- endmacro %}
+
+{% macro async_boundary(id, state='initial', label='内容区域') -%}
+<section id="{{ id }}" class="xj-card" data-async-boundary data-async-state="{{ state }}" aria-label="{{ label }}">
+  <div data-async-content>{{ caller() }}</div>
+</section>
+{%- endmacro %}
+
+{% macro status_badge(domain, state, label='') -%}
+<span class="xj-pill" data-status-domain="{{ domain }}" data-status="{{ state }}"{% if label %} data-status-label="{{ label }}"{% endif %}></span>
+{%- endmacro %}
+
+{% macro resource_card(title, description='', primary_label='', primary_href='', availability='available', workflow='published') -%}
+<article class="xj-card xj-resource-card" data-resource-card>
+  <div class="xj-resource-card-body">
+    <h3 data-resource-title>{{ title }}</h3>
+    {% if description %}<p>{{ description }}</p>{% endif %}
+    <div class="xj-resource-meta"><span class="xj-pill" data-resource-availability="{{ availability }}"></span><span class="xj-pill" data-resource-workflow="{{ workflow }}"></span></div>
+  </div>
+  {% if primary_label and primary_href %}<a class="xj-btn xj-btn-secondary xj-btn-sm" data-resource-primary href="{{ primary_href }}">{{ primary_label }}</a>{% endif %}
+</article>
+{%- endmacro %}
+
+{% macro batch_progress(requested, created=0, validated=0, failed=0, published=0, label='批次处理进度') -%}
+<section class="xj-card xj-batch-progress" data-batch-progress data-requested="{{ requested }}" data-created="{{ created }}" data-validated="{{ validated }}" data-failed="{{ failed }}" data-published="{{ published }}">
+  <p data-batch-summary role="status" aria-live="polite"></p>
+  <div class="xj-mastery-bar" role="progressbar" aria-label="{{ label }}"><div class="xj-mastery-bar-fill"></div></div>
+</section>
+{%- endmacro %}
+
+{% macro workspace_state(attempt='none', runtime='none', snapshot=false, action_href='') -%}
+<section class="xj-card xj-workspace-state" data-workspace-state data-attempt="{{ attempt }}" data-runtime="{{ runtime }}" data-snapshot="{{ 'true' if snapshot else 'false' }}">
+  <div class="xj-workspace-state-copy"><span class="xj-pill" data-workspace-status></span><p data-workspace-message></p></div>
+  {% if action_href %}<a class="xj-btn xj-btn-secondary xj-btn-sm" data-workspace-action href="{{ action_href }}"></a>{% else %}<button class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-workspace-action></button>{% endif %}
+</section>
+{%- endmacro %}
+
+{% macro xj_select_runtime() -%}{%- endmacro %}
+{% macro xj_v4_page_styles() -%}{%- endmacro %}
+{% macro xj_s3_drawer(id='xj-page-drawer', title='详情') -%}{%- endmacro %}

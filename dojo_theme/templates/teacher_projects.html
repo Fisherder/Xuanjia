@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_select %}
+
+{% block body_class %}course-system-page teacher-projects-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}生成项目合集{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="/teacher/inquiry/new">{{ icon('compass') }}流程探究</a>
+<a class="xj-btn xj-btn-sm xj-btn-primary" href="/teacher?view=conversation&amp;newProject=1&amp;returnTo={{ request.full_path | urlencode }}">{{ icon('sparkles') }}新建共创项目</a>
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/teacher-projects.css', v='frontend-restored-20261001-1') }}">
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/bulk-management.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section id="teacher-projects" class="projects-shell xj-stage-workspace" aria-labelledby="teacher-projects-title" data-xj-space="teach" data-xj-scene="library">
+  <h1 id="teacher-projects-title" class="sr-only">生成项目合集</h1>
+
+  <div class="xj-filter-bar is-sticky projects-toolbar">
+    <label class="xj-search-field project-search-label">{{ icon('search') }}<input id="project-search" type="search" placeholder="按标题搜索项目" maxlength="240" aria-label="搜索项目"></label>
+    {{ xj_select(
+      id='project-type',
+      selected='',
+      aria_label='项目类型',
+      options=[
+        ('', '全部类型'),
+        ('learning-flow', '流程探究式学习'),
+        ('slide-deck', '课件'),
+        ('attack-defense-scene', '动画演示'),
+        ('simulation', '交互仿真'),
+        ('debate', 'AI 辩论'),
+        ('roleplay', '角色互动')
+      ]
+    ) }}
+    <div class="project-status-filters xj-segmented" role="group" aria-label="按生成状态筛选" aria-describedby="project-status-help">
+      <button type="button" class="xj-segmented-item" data-project-status="all" aria-pressed="false">全部<span data-status-count>—</span></button>
+      <button type="button" class="xj-segmented-item" data-project-status="generating" aria-pressed="false">生成中<span data-status-count>—</span></button>
+      <button type="button" class="xj-segmented-item" data-project-status="failed" aria-pressed="false">失败<span data-status-count>—</span></button>
+      <button type="button" class="xj-segmented-item is-active" data-project-status="succeeded" aria-pressed="true">成功<span data-status-count>—</span></button>
+    </div>
+    <span id="project-notice" class="xj-pill" data-kind="neutral" role="status" aria-live="polite">0 项</span>
+    <button id="project-bulk-toggle" class="xj-btn xj-btn-ghost xj-btn-sm" type="button" aria-pressed="false" aria-controls="project-bulk-bar">{{ icon('sliders') }}<span>批量管理</span></button>
+  </div>
+  <p id="project-status-help" class="sr-only">按当前生成或调整任务归类；分类数量随搜索和类型筛选更新。</p>
+
+  <section id="project-bulk-bar" class="xj-bulk-bar bulk-management-bar" aria-label="项目批量管理" hidden>
+    <div>
+      <strong id="project-bulk-count" role="status" aria-live="polite">已选 0 项</strong>
+    </div>
+    <div class="bulk-management-controls xj-cta-row">
+      <button id="project-bulk-all" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" aria-pressed="false">全选本页</button>
+      <button id="project-bulk-clear" class="xj-btn xj-btn-ghost xj-btn-sm" type="button" disabled>取消选择</button>
+      <button id="project-bulk-delete" class="xj-btn xj-btn-danger-ghost xj-btn-sm" type="button" disabled>{{ icon('trash') }}删除所选</button>
+    </div>
+  </section>
+
+  <section id="project-list" class="projects-grid xj-card-grid" aria-label="独立生成项目" aria-busy="true"></section>
+  <section id="project-empty" class="xj-empty-state project-empty" hidden>
+    <h2 id="project-empty-title"></h2>
+    <p id="project-empty-description"></p>
+    <button id="project-clear" class="xj-btn xj-btn-secondary" type="button">重置</button>
+  </section>
+  <nav id="project-pagination" class="xj-pagination project-pagination" aria-label="项目分页" hidden>
+    <button id="project-prev" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" disabled>上一页</button>
+    <span id="project-page-summary"></span>
+    <button id="project-next" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" disabled>下一页</button>
+  </nav>
+
+  <dialog id="project-course-dialog">
+    <form id="project-course-form">
+      <h2>关联到课程</h2>
+      <p>作品会作为草稿进入所选章节，不会自动对学生发布。</p>
+      <div><span class="xj-eyebrow">目标课程</span>{{ xj_select(id='project-course', required=true, aria_label='目标课程', options=[('', '请选择课程')]) }}</div>
+      <div><span class="xj-eyebrow">目标章节</span>{{ xj_select(id='project-module', required=true, aria_label='目标章节', options=[('', '请选择章节')]) }}</div>
+      <p id="project-course-error" role="alert"></p>
+      <footer>
+        <button id="project-course-cancel" class="xj-btn xj-btn-secondary" type="button">取消</button>
+        <button class="xj-btn xj-btn-primary" type="submit">确认关联</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="project-manage-dialog" aria-labelledby="project-manage-title">
+    <form id="project-manage-form">
+      <h2 id="project-manage-title">重命名项目</h2>
+      <p id="project-manage-description"></p>
+      <label class="xj-field" id="project-name-label"><span class="xj-label">项目名称</span><input class="xj-input" id="project-name" required maxlength="240" autocomplete="off"></label>
+      <p id="project-manage-error" role="alert"></p>
+      <footer>
+        <button id="project-manage-cancel" class="xj-btn xj-btn-secondary" type="button">取消</button>
+        <button id="project-manage-submit" class="xj-btn xj-btn-primary" type="submit">保存名称</button>
+      </footer>
+    </form>
+  </dialog>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('views.themes', path='js/dojo/learning-common.js') }}"></script>
+<script src="{{ url_for('views.themes', path='js/dojo/core/teaching-job-progress.js', v='frontend-restored-20261001-1') }}"></script>
+<script src="{{ url_for('views.themes_beta', path='js/dojo/core/bulk-selection.js', v='frontend-restored-20261001-1') }}"></script>
+<script src="{{ url_for('views.themes_beta', path='js/dojo/teacher-projects.js', inquiry='20261019-4', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

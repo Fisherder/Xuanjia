@@ -1,0 +1,269 @@
+#!/bin/sh
+
+config_only="${DOJO_INIT_CONFIG_ONLY:-false}"
+
+if [ "$config_only" != "true" ]; then
+    mount --make-shared /
+
+    data_mount_options="$(findmnt -nro OPTIONS -- /data 2>/dev/null)"
+    if [ "$?" -ne 0 ]; then
+        if [ -f /data.img ]; then
+            echo "[+] Using existing data image"
+        else
+            echo "[+] Creating data storage"
+            truncate -s 256G /data.img
+            mkfs.ext4 /data.img
+        fi
+        loop_device=$(losetup -f)
+        if [ ! -e "$loop_device" ]; then
+            mknod $loop_device b 7 $(echo $loop_device | tr -cd '0-9')
+            chmod --reference=/dev/loop0 $loop_device
+            chown --reference=/dev/loop0 $loop_device
+        fi
+        losetup "$loop_device" /data.img
+        mount --options X-mount.mkdir "$loop_device" /data
+    elif printf '%s' "$data_mount_options" | grep -Fqw 'nosuid'; then
+        echo "[+] Remounting /data with suid enabled"
+        mount --options remount,suid /data
+    fi
+    mount --make-shared /data
+fi
+
+>> /data/config.env
+
+> /data/.config.env
+define () {
+    name="$1"
+    default="$2"
+    eval "current=\${${name}-}"
+    defined="$(sed -n "s/^${name}=//p" /data/config.env)"
+    value="${current:-${defined:-$default}}"
+    if [ "${3:-}" = "source-list" ] || [ "${3:-}" = "course-list" ]; then
+        case "$value" in
+            \"*\") value="${value#\"}"; value="${value%\"}" ;;
+        esac
+        # This file is read by both the shell and Compose.
+        if [ "$(printf '%s' "$value" | tr -d '\r\n')" != "$value" ] ||
+            printf '%s' "$value" | grep -q '["\\$`[:cntrl:]]'; then
+            if [ "$3" = "course-list" ]; then
+                value=
+            else
+                printf 'Invalid source-list configuration: %s\n' "$name" >&2
+                exit 1
+            fi
+        fi
+        printf '%s="%s"\n' "$name" "$value" >> /data/.config.env
+    else
+        printf '%s=%s\n' "$name" "$value" >> /data/.config.env
+    fi
+}
+DEFAULT_DOJO_HOST=localhost.pwn.college
+dojo_workspace_from_environment="${DOJO_WORKSPACE+x}"
+
+define DOJO_HOST "${DEFAULT_DOJO_HOST}"
+define WORKSPACE_HOST workspace."${DEFAULT_DOJO_HOST}"
+define WORKSPACE_HTTPS_PORT 443
+define DOJO_IP_MODE false
+define DOJO_HTTP_ENABLED false
+define DOJO_ENV development
+define DOJO_OFFLINE false
+define DOJO_WORKSPACE full
+define WORKSPACE_KEY
+define WORKSPACE_SECRET $(openssl rand -hex 16)
+define WORKSPACE_NODE 0
+define SECRET_KEY $(openssl rand -hex 16)
+define DOJO_SSH_SERVICE_KEY $(openssl rand -hex 16)
+define INTERNET_FOR_ALL False
+define MAIL_SERVER
+define MAIL_PORT
+define MAIL_USERNAME
+define MAIL_PASSWORD
+define MAIL_ADDRESS
+define CORS_ORIGINS
+define DOCKER_USERNAME
+define DOCKER_TOKEN
+define DISCORD_CLIENT_ID
+define DISCORD_CLIENT_SECRET
+define DISCORD_BOT_TOKEN
+define DISCORD_GUILD_ID
+define DB_HOST db
+define DB_NAME ctfd
+define DB_USER ctfd
+define DB_PASS ctfd
+define BACKUP_AES_KEY_FILE
+define S3_BACKUP_BUCKET
+define AWS_DEFAULT_REGION
+define AWS_ACCESS_KEY_ID
+define AWS_SECRET_ACCESS_KEY
+define MAC_HOSTNAME
+define MAC_USERNAME
+define ENABLE_SPLUNK false
+define DOJO_AI_ENABLED auto
+define DOJO_AI_BASE_URL https://api.deepseek.com
+define DEEPSEEK_API_KEY
+define DOJO_AI_API_KEY
+define DOJO_LINUX_RUNTIME_IMAGE pwncollege/challenge-legacy:latest
+define DOJO_WINDOWS_RUNTIME_IMAGE aisecedu/windows-runtime:1
+define DOJO_WINDOWS2000_RUNTIME_IMAGE aisecedu/windows2000-runtime:1
+define DOJO_AI_TUTOR_MODEL deepseek-v4-flash
+define DOJO_AI_GUIDE_MODEL deepseek-v4-flash
+define DOJO_AI_GRADER_MODEL deepseek-v4-flash
+define DOJO_ORDINARY_GRADING_MODE
+define DOJO_ORDINARY_GRADING_COURSE_IDS "" course-list
+define DOJO_ORDINARY_GRADING_HARNESS_URL
+define DOJO_ORDINARY_GRADING_HARNESS_TOKEN
+define DOJO_AI_SOLUTION_MODEL deepseek-v4-flash
+define DOJO_AI_AUTHORING_PLAN_MODEL deepseek-v4-flash
+define DOJO_AI_AUTHORING_BUILD_MODEL deepseek-v4-flash
+define DOJO_AI_AUTHORING_VALIDATE_MODEL deepseek-v4-flash
+define DOJO_AI_AUTHORING_VALIDATION_MAX_ROUNDS 5
+define DOJO_AI_TIMEOUT_SECONDS 120
+define DOJO_AI_MAX_CONTEXT_CHARS 180000
+define DOJO_AI_MAX_FILE_CHARS 32000
+legacy_agent_ticket_secret="$(sed -n 's/^OPENMAIC_TICKET_SECRET=//p' /data/config.env)"
+legacy_agent_service_secret="$(sed -n 's/^OPENMAIC_SERVICE_SECRET=//p' /data/config.env)"
+define GLOBAL_AGENT_RUNTIME_TICKET_SECRET "${legacy_agent_ticket_secret:-$(openssl rand -hex 32)}"
+define GLOBAL_AGENT_RUNTIME_SERVICE_SECRET "${legacy_agent_service_secret:-$(openssl rand -hex 32)}"
+configured_dojo_host="$(sed -n 's/^DOJO_HOST=//p' /data/.config.env)"
+define GLOBAL_AGENT_RUNTIME_PUBLIC_ORIGIN "https://${configured_dojo_host}/agent-runtime"
+define AISECEDU_PUBLIC_ORIGIN "https://${configured_dojo_host}"
+define GLOBAL_AGENT_RUNTIME_FRAME_ANCESTORS "https://${configured_dojo_host} http://${configured_dojo_host}" source-list
+define HARNESS_DEEPSEEK_API_KEY
+define HARNESS_DEEPSEEK_BASE_URL https://api.deepseek.com/anthropic
+define HARNESS_DEEPSEEK_MODEL deepseek-flash
+define HARNESS_DEEPSEEK_IMAGE_INPUT auto
+define HARNESS_ORDINARY_TEACHING_COURSE_IDS
+define HARNESS_SERVICE_SECRET "$(openssl rand -hex 32)"
+define GLOBAL_AGENT_RUNTIME_DATA_VOLUME pwncollege_agent-runtime-data
+
+mv /data/.config.env /data/config.env
+chmod 0600 /data/config.env
+. /data/config.env
+
+if [ -z "$dojo_workspace_from_environment" ] && [ "$DOJO_WORKSPACE" = "core" ]; then
+    DOJO_WORKSPACE=full
+    sed -i 's/^DOJO_WORKSPACE=core$/DOJO_WORKSPACE=full/' /data/config.env
+fi
+
+if [ "$config_only" = "true" ]; then
+    if [ -d /data/openmaic ] && [ ! -e /data/agent-runtime ]; then
+        mv /data/openmaic /data/agent-runtime
+    fi
+    mkdir -p /data/agent-runtime /data/platform-removal /data/ctf-corpus
+    chmod 0700 /data/agent-runtime /data/platform-removal
+    chmod 0755 /data/ctf-corpus
+    exit 0
+fi
+
+# Configure Docker daemon for Splunk logging if enabled
+if [ "${ENABLE_SPLUNK}" = "true" ]; then
+    echo "[+] Configuring Docker daemon for Splunk logging..."
+    if [ "$WORKSPACE_NODE" -eq 0 ]; then
+        echo "127.0.0.1 splunk" >> /etc/hosts
+    else
+        echo "192.168.42.1 splunk" >> /etc/hosts
+    fi
+    if [ -f /tmp/daemon-splunk.json ]; then
+        cp /tmp/daemon-splunk.json /etc/docker/daemon.json
+        echo "[+] Docker daemon configured for Splunk logging"
+    else
+        echo "[!] Warning: Splunk daemon configuration not found"
+    fi
+else
+    # Ensure standard configuration is used
+    if [ -f /tmp/daemon.json ]; then
+        cp /tmp/daemon.json /etc/docker/daemon.json
+    fi
+fi
+
+mkdir -p /data/workspace/nix
+mkdir -p /data/workspacefs/bin
+mkdir -p /data/ctfd-ipython
+mkdir -p /data/coverage
+if [ -d /data/openmaic ] && [ ! -e /data/agent-runtime ]; then
+    mv /data/openmaic /data/agent-runtime
+fi
+mkdir -p /data/agent-runtime
+mkdir -p /data/platform-removal
+mkdir -p /data/ctf-corpus
+chmod 0700 /data/agent-runtime /data/platform-removal
+chmod 0755 /data/ctf-corpus
+
+# Enable systemd journal forwarding to Splunk if configured
+if [ "${ENABLE_SPLUNK}" = "true" ]; then
+    echo "[+] Enabling systemd journal forwarding to Splunk..."
+    systemctl enable journal-to-splunk.service 2>/dev/null || true
+fi
+
+mkdir -p /data/homes
+if [ "$(findmnt -nro FSTYPE -- /data/homes)" != "btrfs" ] && [ "$(findmnt -nro FSTYPE -- /data)" != "btrfs" ]; then
+    if [ ! -f /data/homes/btrfs.img ]; then
+        echo "[+] Creating home storage"
+        truncate -s 256G /data/homes/btrfs.img
+        mkfs.btrfs /data/homes/btrfs.img
+    fi
+    loop_device=$(losetup -f)
+    if [ ! -e "$loop_device" ]; then
+        mknod $loop_device b 7 $(echo $loop_device | tr -cd '0-9')
+        chmod --reference=/dev/loop0 $loop_device
+        chown --reference=/dev/loop0 $loop_device
+    fi
+    losetup "$loop_device" /data/homes/btrfs.img
+    mount "$loop_device" /data/homes
+fi
+btrfs quota enable /data/homes
+
+if [ ! -d /data/ssh_host_keys ]; then
+    mkdir -p /data/ssh_host_keys
+    rm /etc/ssh/ssh_host_*_key*
+    ssh-keygen -A -m PEM
+    for key in $(ls /etc/ssh/ssh_host_*_key*); do
+        cp -a $key /data/ssh_host_keys
+    done
+fi
+if [ "${DOJO_OFFLINE}" != "true" ]; then
+    ssh-keyscan github.com > /data/ssh_host_keys/ssh_known_hosts
+fi
+for file in $(ls /data/ssh_host_keys/*); do
+    cp -a $file /etc/ssh
+done
+
+if [ ! -z ${BACKUP_AES_KEY_FILE+x} ] && [ ! -f ${BACKUP_AES_KEY_FILE} ]
+then
+    openssl rand 214 > "${BACKUP_AES_KEY_FILE}"
+fi
+
+if [ -n "$(cat /proc/net/ip_tables_names)" ]; then
+    echo "[+] Pre-existing iptables-legacy tables detected. Switching to iptables-legacy."
+    update-alternatives --set iptables /usr/sbin/iptables-legacy
+    update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
+else
+    nft list tables > /dev/null 2>&1  # This will load the nf_tables module, if it's not already loaded and is available
+    if [ ! -e /sys/module/nf_tables ]; then
+        echo '[+] Could not load nf_tables module. Switching to iptables-legacy.'
+        update-alternatives --set iptables /usr/sbin/iptables-legacy
+        update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
+    fi
+fi
+
+dojo-node refresh
+
+iptables -F WORKSPACE-NET 2>/dev/null || iptables -N WORKSPACE-NET
+iptables -A WORKSPACE-NET -s 10.0.0.0/24 -m conntrack --ctstate NEW -j RETURN
+iptables -A WORKSPACE-NET -s 192.168.42.0/24 -m conntrack --ctstate NEW -j RETURN
+iptables -A WORKSPACE-NET -s 10.0.0.0/8 -d 192.168.42.1 -p tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+iptables -A WORKSPACE-NET -s 10.0.0.0/8 -d 192.168.42.1 -p tcp --dport 443 -m conntrack --ctstate NEW -j ACCEPT
+iptables -A WORKSPACE-NET -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+if [ "${DOJO_OFFLINE}" != "true" ]; then
+    for host in $(cat /opt/pwn.college/user_firewall.allowed); do
+        iptables -A WORKSPACE-NET -d $(host $host | awk '/has address/ {print $NF}' | sort | head -n1) -j RETURN
+    done
+fi
+iptables -A WORKSPACE-NET -j DROP
+
+iptables -N DOCKER-USER
+iptables -A DOCKER-USER -i workspace_net -j WORKSPACE-NET
+iptables -A DOCKER-USER -o workspace_net -j WORKSPACE-NET
+
+iptables -A INPUT -i workspace_net -j WORKSPACE-NET
+iptables -A OUTPUT -o workspace_net -j WORKSPACE-NET

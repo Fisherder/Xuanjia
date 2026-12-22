@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon, xj_pill %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+{% set is_self_profile = request.path == url_for('pwncollege_users.view_self') %}
+{% set user_badges = badges[user.id] if user.id in badges else [] %}
+{% set profile = profile_overview %}
+{% set is_portfolio_view = request.args.get('view') == 'portfolio' %}
+
+{% block body_class %}profile-page xj-page-portfolio{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}{{ user.name }} · 成长档案{% endblock %}
+
+{% block xj_context_actions %}
+<button type="button" id="xj-copy-portfolio-link" class="xj-btn xj-btn-ghost xj-btn-sm" data-portfolio-url="/hacker/{{ user.name | urlencode }}?view=portfolio">{{ xj_icon('copy', size=14) }}<span>复制作品集</span></button>
+{% if is_self_profile %}
+<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ url_for('views.settings') }}#profile">资料设置</a>
+{% endif %}
+{% endblock %}
+
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/account-settings.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .profile-page-shell {
+    max-width: 1080px;
+    margin-inline: auto;
+    padding: 24px 32px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .profile-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .profile-stat-grid article {
+    padding: 14px 16px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .profile-stat-grid strong {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .profile-stat-grid small,
+  .profile-stat-grid em {
+    font-style: normal;
+    font-size: 12.5px;
+    color: var(--cgpt-text-secondary);
+  }
+  .profile-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.9fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .profile-main-column,
+  .profile-side-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .profile-panel,
+  .profile-side-card {
+    padding: 18px 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .profile-panel-heading,
+  .profile-side-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .profile-panel-heading h2,
+  .profile-side-heading h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .profile-panel-heading p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+  }
+  .profile-next-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+  }
+  .profile-next-copy h3 { margin: 2px 0 4px; font-size: 15.5px; font-weight: 600; }
+  .profile-next-copy p { margin: 0 0 8px; font-size: 13px; color: var(--cgpt-text-secondary); }
+  .profile-progress {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--cgpt-mastery-track, rgba(0,0,0,0.08));
+    overflow: hidden;
+  }
+  .profile-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--cgpt-accent-brand);
+  }
+  .profile-course-list,
+  .profile-completion-list,
+  .profile-focus-list,
+  .profile-recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .profile-course {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--cgpt-border-subtle);
+  }
+  .profile-course-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .profile-course-copy { flex: 1 1 260px; min-width: 0; }
+  .profile-course-copy a { color: var(--cgpt-text-primary); text-decoration: none; }
+  .profile-course-copy p { margin: 4px 0 8px; font-size: 12.5px; color: var(--cgpt-text-secondary); }
+  .profile-completion-list li,
+  .profile-focus-list a,
+  .profile-recent-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+    text-decoration: none;
+    color: var(--cgpt-text-primary);
+  }
+  .profile-completion-list li:last-child,
+  .profile-focus-list a:last-child,
+  .profile-recent-list li:last-child { border-bottom: 0; }
+  .xj-verified-badges,
+  .xj-portfolio-creations {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .xj-verified-badge-card,
+  .xj-portfolio-creation-item {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    text-decoration: none;
+    color: var(--cgpt-text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .xj-verified-tier { font-size: 12px; font-weight: 600; color: var(--cgpt-accent-brand); }
+  .xj-verified-sig { font-family: var(--cgpt-font-mono); font-size: 11.5px; color: var(--cgpt-text-tertiary); word-break: break-all; }
+  .xj-radar-bars { display: flex; flex-direction: column; gap: 10px; }
+  .xj-radar-bar-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: 13px; }
+  .xj-radar-bar-track { height: 6px; border-radius: 9999px; background: var(--cgpt-mastery-track, rgba(0,0,0,0.08)); overflow: hidden; }
+  .xj-radar-bar-track > i { display: block; height: 100%; border-radius: 9999px; background: var(--cgpt-accent-brand); }
+  @media (max-width: 900px) {
+    .profile-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .profile-dashboard { grid-template-columns: 1fr; }
+  }
+  @media print {
+    #xj-left-spine, #xj-sticky-header, #xj-dock, .profile-actions { display: none; }
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-page-shell" data-user-id="{{ user.id }}" data-user-name="{{ user.name | e }}" data-portfolio-mode="{{ 'true' if is_portfolio_view else 'false' }}" data-xj-space="learn" data-xj-scene="account">
+  <header class="xj-page-header is-editorial" aria-labelledby="profile-title">
+    <div class="xj-page-header-copy">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <h1 id="profile-title" style="margin:0;">{{ user.name }}</h1>
+        {{ xj_pill(profile.role, tone='neutral') }}
+        {% if is_self_profile %}
+        {{ xj_pill('仅自己可见' if user.hidden else '公开作品集', tone='neutral') }}
+        {% endif %}
+      </div>
+      {% set meta_parts = [] %}
+      {% if user.affiliation %}{% set _ = meta_parts.append(user.affiliation) %}{% endif %}
+      {% if user.country %}{% set _ = meta_parts.append(lookup_country_code(user.country)) %}{% endif %}
+      {% if profile.last_activity %}{% set _ = meta_parts.append('最近学习 ' ~ profile.last_activity) %}{% endif %}
+      {% if meta_parts %}
+      <p class="xj-page-desc">{{ meta_parts | join(' · ') }}</p>
+      {% endif %}
+    </div>
+    <div class="xj-page-actions profile-actions">
+      <button type="button" id="xj-print-portfolio" class="xj-btn xj-btn-secondary xj-btn-md">导出打印 PDF</button>
+      {% if user.website %}<a class="xj-btn xj-btn-ghost xj-btn-md" href="{{ user.website }}" target="_blank" rel="noopener">个人网站</a>{% endif %}
+    </div>
+  </header>
+
+  {% if profile.solved_count or profile.course_count or profile.active_days or (profile.role == '教师' and profile.teaching_course_count) %}
+  <div class="profile-stat-grid" aria-label="学习概览">
+    <article>
+      <small>已完成题目</small>
+      <strong>{{ profile.solved_count }}</strong>
+      <em>{{ profile.completion_rate }}% 总体进度</em>
+    </article>
+    <article>
+      {% if profile.role == '教师' %}
+      <small>教学课程</small>
+      <strong>{{ profile.teaching_course_count }}</strong>
+      <em>{{ profile.course_count }} 门参与学习</em>
+      {% else %}
+      <small>参与课程</small>
+      <strong>{{ profile.course_count }}</strong>
+      <em>{{ profile.completed_course_count }} 门已完成</em>
+      {% endif %}
+    </article>
+    <article>
+      <small>年度活跃天数</small>
+      <strong id="profile-stat-active-days">{{ profile.active_days }}</strong>
+      <em>过去 12 个月</em>
+    </article>
+    <article>
+      <small>连续学习天数</small>
+      <strong id="profile-stat-streak">{{ profile.current_streak }}</strong>
+      <em>最长 {{ profile.best_streak }} 天</em>
+    </article>
+  </div>
+  {% endif %}
+
+  <div class="profile-dashboard">
+    <div class="profile-main-column">
+      <section id="profile-portfolio-verified" class="profile-panel" aria-labelledby="profile-verified-title">
+        <div class="profile-panel-heading">
+          <div><h2 id="profile-verified-title">安全技能徽章与六维掌握度</h2></div>
+        </div>
+        <div id="xj-portfolio-radar" class="xj-radar-bars" aria-label="六维安全工程能力"></div>
+        {% if user_badges %}
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;" aria-label="获得的成就">
+          {% for badge in user_badges[:8] %}
+          <a class="xj-pill xj-pill-neutral" href="{{ badge.url }}" title="{{ badge.text }}">{{ badge.text }}{% if badge.count and badge.count > 1 %} ×{{ badge.count }}{% endif %}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div id="xj-verified-badges" class="xj-verified-badges" aria-live="polite">
+          <p style="font-size:13.5px;color:var(--cgpt-text-secondary);margin:0;">正在校验安全技能徽章与实训证据…</p>
+        </div>
+        <div id="xj-portfolio-creations-wrap" style="margin-top:8px;" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="font-size:15px;font-weight:600;margin:0;">个人创作作品</h3>
+            {% if is_self_profile %}<a class="xj-btn xj-btn-ghost xj-btn-sm" href="/learning/extend">管理我的创作</a>{% endif %}
+          </div>
+          <div id="xj-portfolio-creations" class="xj-portfolio-creations"></div>
+        </div>
+      </section>
+
+      <section id="profile-activity" class="profile-panel" aria-labelledby="profile-activity-title">
+        <div class="profile-panel-heading">
+          <div><h2 id="profile-activity-title">学习活动</h2></div>
+        </div>
+        <div id="activity-tracker" data-user-id="{{ user.id }}" user-id="{{ user.id }}" aria-live="polite">
+          <div style="font-size:13.5px;color:var(--cgpt-text-secondary);">正在整理学习活动…</div>
+        </div>
+      </section>
+
+      <section id="profile-courses" class="profile-panel" aria-labelledby="profile-course-title">
+        <div class="profile-panel-heading">
+          <div><h2 id="profile-course-title">已参与课程</h2><p>{{ profile.course_count }} 门课程 · {{ profile.solved_count }} 道题目已完成</p></div>
+        </div>
+        <div class="profile-course-list">
+          {% for course in profile.courses %}
+          <article class="profile-course">
+            <div class="profile-course-summary">
+              <div class="profile-course-copy">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <a href="{{ course.url }}"><strong>{{ course.name }}</strong></a>
+                  {{ xj_pill('已完成' if course.completed else ('进行中' if course.solved else '已加入'), tone='success' if course.completed else 'neutral') }}
+                </div>
+                <p>{{ course.module_count }} 个章节 · {{ course.challenge_count }} 道题目 · 最近学习 {{ course.last_activity_label }}</p>
+                <div class="profile-progress" role="progressbar" aria-label="{{ course.name }} 课程进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ course.progress }}">
+                  <span style="width: {{ course.progress }}%"></span>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums;">
+                <strong>{{ course.progress }}%</strong>
+                <a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ course.continue_url }}">进入课程</a>
+              </div>
+            </div>
+          </article>
+          {% else %}
+          <p style="margin:0;font-size:13.5px;color:var(--cgpt-text-secondary);">还没有可展示的课程。加入课程并完成题目后，课程进度会出现在这里。</p>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <aside id="profile-achievements" class="profile-side-column" aria-label="资料与成就">
+      {% if is_self_profile and profile.profile_completion < 100 %}
+      <section class="profile-side-card" aria-labelledby="profile-completion-title">
+        <div class="profile-side-heading"><h2 id="profile-completion-title">档案完整度</h2><strong style="font-variant-numeric:tabular-nums;">{{ profile.profile_completion }}%</strong></div>
+        <div class="profile-progress" role="progressbar" aria-label="个人资料完整度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ profile.profile_completion }}"><span style="width: {{ profile.profile_completion }}%"></span></div>
+        <ul class="profile-completion-list">
+          {% for item in profile.completion_items %}
+          <li class="{{ 'is-complete' if item.complete else '' }}"><span>{{ item.label }}</span><small style="color:var(--cgpt-text-secondary);">{{ '已填写' if item.complete else '待完善' }}</small></li>
+          {% endfor %}
+        </ul>
+        <a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ url_for('views.settings') }}#profile">完善资料与隐私设置</a>
+      </section>
+      {% endif %}
+
+      {% if profile.learning_focus %}
+      <section class="profile-side-card" aria-labelledby="profile-focus-title">
+        <div class="profile-side-heading"><h2 id="profile-focus-title">投入最多的章节</h2></div>
+        <div class="profile-focus-list">
+          {% for focus in profile.learning_focus %}
+          <a href="{{ focus.url }}">
+            <span><strong>{{ focus.module }}</strong><br><small style="color:var(--cgpt-text-secondary);">{{ focus.course }}</small></span>
+            <em style="font-style:normal;font-variant-numeric:tabular-nums;">{{ focus.solved }} / {{ focus.total }}</em>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if profile.recent_activity %}
+      <section class="profile-side-card" aria-labelledby="profile-recent-title">
+        <div class="profile-side-heading"><h2 id="profile-recent-title">最新完成</h2></div>
+        <ol class="profile-recent-list">
+          {% for activity in profile.recent_activity %}
+          <li>
+            <a href="{{ activity.url }}" style="text-decoration:none;color:inherit;"><strong>{{ activity.challenge }}</strong><br><small style="color:var(--cgpt-text-secondary);">{{ activity.course }} · {{ activity.module }}</small></a>
+            <time style="font-size:12px;color:var(--cgpt-text-tertiary);white-space:nowrap;" datetime="{{ activity.date.isoformat() }}">{{ activity.date_label }}</time>
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/activity.js', v='frontend-restored-20261001-1') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var shell = document.querySelector(".profile-page-shell");
+  var copyBtn = document.getElementById("xj-copy-portfolio-link");
+  var printBtn = document.getElementById("xj-print-portfolio");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var rel = copyBtn.getAttribute("data-portfolio-url") || window.location.pathname + "?view=portfolio";
+      var full = window.location.origin + rel;
+      if (navigator.clipboard) navigator.clipboard.writeText(full).catch(function (err) {
+        if (typeof console !== "undefined" && console.debug) console.debug("clipboard write skipped", err);
+      });
+      if (window.XJ_SHELL && typeof window.XJ_SHELL.toast === "function") {
+        window.XJ_SHELL.toast({ message: "已复制作品集链接", variant: "success" });
+      }
+    });
+  }
+  if (printBtn) {
+    printBtn.addEventListener("click", function () { window.print(); });
+  }
+  var uid = shell && shell.getAttribute("data-user-id");
+  var badgesEl = document.getElementById("xj-verified-badges");
+  var radarEl = document.getElementById("xj-portfolio-radar");
+  var creationsWrap = document.getElementById("xj-portfolio-creations-wrap");
+  var creationsEl = document.getElementById("xj-portfolio-creations");
+  if (!uid || !badgesEl) return;
+  fetch("/pwncollege_api/v1/learning/portfolio/" + encodeURIComponent(uid), { credentials: "same-origin" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (payload) {
+      var data = payload && (payload.data || payload);
+      if (!data) {
+        badgesEl.innerHTML = "<p style='font-size:13.5px;color:var(--cgpt-text-secondary);margin:0;'>完成更多攻防实训后将自动签发可验证安全技能徽章。</p>";
+        return;
+      }
+      var skills = data.skills || data.dimensions || [];
+      if (radarEl && skills.length) {
+        radarEl.innerHTML = skills.map(function (s) {
+          var pct = Math.max(0, Math.min(100, Math.round(Number(s.score || s.mastery || 0))));
+          var label = String(s.label || s.name || s.key || "").replace(/</g, "&lt;");
+          return "<div class='xj-radar-bar-row'><span>" + label + "</span><span class='xj-radar-bar-track'><i style='width:" + pct + "%'></i></span><strong style='text-align:right;font-variant-numeric:tabular-nums;'>" + pct + "%</strong></div>";
+        }).join("");
+      }
+      var verified = data.badges || data.verifiedBadges || [];
+      badgesEl.innerHTML = verified.length ? verified.map(function (b) {
+        var tier = String(b.tier || "Bronze").replace(/</g, "&lt;");
+        var title = String(b.title || b.domain || "安全技能徽章").replace(/</g, "&lt;");
+        var count = b.solvedCount != null ? (b.solvedCount + " 项实训验证") : (b.summary || "证据已校验");
+        var sig = b.signature || b.verificationHash || "";
+        return "<article class='xj-verified-badge-card'><span class='xj-verified-tier'>" + tier + " 认证</span><strong style='font-size:14.5px;'>" + title + "</strong><small style='font-size:12.5px;color:var(--cgpt-text-secondary);'>" + String(count).replace(/</g, "&lt;") + "</small>" + (sig ? "<code class='xj-verified-sig'>校验签章 " + String(sig).slice(0, 18).replace(/</g, "&lt;") + "</code>" : "") + "</article>";
+      }).join("") : "<p style='font-size:13.5px;color:var(--cgpt-text-secondary);margin:0;'>完成攻防实训与评估后，将自动签发 Bronze / Silver / Gold 可验证徽章。</p>";
+      var creations = data.creations || data.workspaces || [];
+      if (creationsWrap && creationsEl && creations.length) {
+        creationsWrap.hidden = false;
+        creationsEl.innerHTML = creations.slice(0, 6).map(function (c) {
+          var href = c.url || "/learning/extend";
+          var title = String(c.title || "个人创作").replace(/</g, "&lt;");
+          var kind = String(c.kind || c.type || "作品").replace(/</g, "&lt;");
+          return "<a class='xj-portfolio-creation-item' href='" + String(href).replace(/"/g, "&quot;") + "'><strong>" + title + "</strong><small style='color:var(--cgpt-text-secondary);'>" + kind + "</small></a>";
+        }).join("");
+      }
+    })
+    .catch(function () {
+      badgesEl.innerHTML = "<p style='font-size:13.5px;color:var(--cgpt-text-secondary);margin:0;'>当前暂无法读取验证徽章。</p>";
+    });
+});
+</script>
+{% endblock %}

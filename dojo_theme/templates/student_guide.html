@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+
+{% block body_class %}teacher-agent-page student-agent-page xj-page-guide{% endblock %}
+{% block xj_archetype %}studio{% endblock %}
+{% block xj_context_title %}<span id="teaching-thread-title">AI 学习助手</span>{% endblock %}
+
+{% block xj_context_actions %}
+<button id="teaching-stop" class="xj-btn xj-btn-danger-ghost xj-btn-sm" type="button" hidden>停止生成</button>
+<button id="teaching-drawer-open" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" title="查看执行详情" aria-label="查看执行详情" aria-expanded="false">
+  {{ xj_icon('tasks', size=14) }}
+  <span>任务</span>
+  <span id="teaching-task-count" class="xj-pill xj-pill-neutral" hidden>0</span>
+</button>
+{% endblock %}
+
+{% block xj_s1_spine %}
+<div class="xj-guide-spine">
+  <div class="xj-guide-spine-top">
+    <a class="xj-menu-item xj-spine-back" href="{{ xj_return_href | default('/student') }}">{{ xj_icon('arrow-left', size=14) }}<span>{{ xj_return_label | default('返回今天') }}</span></a>
+    <button id="teaching-new-thread" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" style="width:100%;justify-content:center;">
+      {{ xj_icon('plus', size=14) }}<span>新建对话</span>
+    </button>
+    <label class="xj-guide-search" for="teaching-thread-search">
+      <span class="xj-guide-search-icon">{{ xj_icon('search', size=13) }}</span>
+      <input id="teaching-thread-search" type="search" autocomplete="off" placeholder="搜索对话…" aria-label="搜索对话标题和内容">
+    </label>
+  </div>
+  <div id="teaching-thread-list" class="teaching-thread-list xj-guide-threads" role="listbox" aria-label="学习对话" aria-live="polite"></div>
+  <div class="xj-guide-spine-foot">
+    <button id="student-archived-toggle" class="xj-menu-item" type="button">{{ xj_icon('folder-open', size=14) }}<span>已归档对话</span></button>
+  </div>
+</div>
+{% endblock %}
+
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/student-guide.css', v='student-guide-20261130-1') }}">
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/teaching-job-progress.css', v='cocreation-20261002-v2') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-guide-spine {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    gap: 8px;
+  }
+  .xj-guide-spine-top {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: none;
+  }
+  .xj-guide-search {
+    position: relative;
+    display: block;
+    margin: 0;
+  }
+  .xj-guide-search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--cgpt-text-tertiary);
+    pointer-events: none;
+    display: inline-flex;
+  }
+  .xj-guide-search input {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px 0 30px;
+    border-radius: 8px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    color: var(--cgpt-text-primary);
+    font-size: 13px;
+  }
+  .xj-guide-threads {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .xj-guide-spine-foot {
+    flex: none;
+    padding-top: 8px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-page-guide #teacher-agent.xj-guide-studio {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 52px);
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    background: var(--cgpt-bg-primary);
+    color: var(--cgpt-text-primary);
+    overflow: hidden;
+  }
+  .xj-page-guide .teaching-conversation {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    position: relative;
+    background: var(--cgpt-bg-primary);
+  }
+  .xj-page-guide .teaching-notice {
+    max-width: var(--cgpt-thread-max-width, 768px);
+    width: calc(100% - 48px);
+    margin: 10px auto 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-sidebar);
+    font-size: 13.5px;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-page-guide .teaching-notice[hidden] { display: none; }
+  .xj-page-guide .teaching-messages {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    width: 100%;
+    max-width: var(--cgpt-thread-max-width, 768px);
+    margin: 0 auto;
+    padding: 24px 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .xj-page-guide .teaching-composer {
+    flex: none;
+    width: 100%;
+    max-width: var(--cgpt-thread-max-width, 768px);
+    margin: 0 auto;
+    padding: 8px 24px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .xj-page-guide .teaching-quick-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .xj-page-guide .teaching-quick-prompts button {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    color: var(--cgpt-text-secondary);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .xj-page-guide .teaching-quick-prompts button:hover {
+    background: var(--cgpt-bg-hover);
+    color: var(--cgpt-text-primary);
+  }
+  .xj-page-guide .teaching-composer-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 8px 10px 8px 16px;
+    background: var(--cgpt-bg-composer);
+    border: 1px solid var(--cgpt-border-default);
+    border-radius: 24px;
+    min-height: 52px;
+  }
+  .xj-page-guide #teaching-input {
+    flex: 1 1 0;
+    min-height: 24px;
+    max-height: 180px;
+    border: 0;
+    background: transparent;
+    color: var(--cgpt-text-primary);
+    font-size: 14.5px;
+    line-height: 1.5;
+    resize: none;
+    padding: 6px 0;
+    outline: none;
+  }
+  .xj-page-guide #teaching-send {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 0;
+    background: var(--cgpt-action-invert-bg);
+    color: var(--cgpt-text-on-invert);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    cursor: pointer;
+  }
+  .xj-page-guide #teaching-send:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .xj-page-guide .teaching-composer-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--cgpt-text-tertiary);
+  }
+  .xj-page-guide .teaching-jump-latest {
+    position: absolute;
+    left: 50%;
+    bottom: 132px;
+    transform: translateX(-50%);
+    z-index: 10;
+  }
+  .xj-page-guide .teaching-archived-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    font-size: 13px;
+  }
+  .xj-page-guide .teaching-archived-banner[hidden] { display: none; }
+  .xj-page-guide .student-reference-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .xj-page-guide .student-reference-summary[hidden] { display: none; }
+  .xj-page-guide .teaching-thread-action-menu {
+    position: fixed;
+    min-width: 168px;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-elevated, var(--cgpt-bg-primary));
+    box-shadow: var(--cgpt-shadow-popover, 0 8px 24px rgba(0,0,0,0.14));
+    z-index: var(--cgpt-z-popover, 70);
+    display: flex;
+    flex-direction: column;
+  }
+  .xj-page-guide .teaching-thread-action-menu[hidden] { display: none; }
+  .xj-page-guide .teaching-thread-action-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--cgpt-text-primary);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .xj-page-guide .teaching-thread-action-menu button:hover { background: var(--cgpt-bg-hover); }
+  .xj-page-guide .teaching-thread-action-menu button.is-danger { color: var(--cgpt-status-danger); }
+  .xj-page-guide .student-reference-dialog {
+    width: min(520px, 92vw);
+    padding: 0;
+    border-radius: 14px;
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-primary);
+    color: var(--cgpt-text-primary);
+  }
+  .xj-page-guide .student-reference-dialog header,
+  .xj-page-guide .student-reference-dialog footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-page-guide .student-reference-dialog footer {
+    border-bottom: 0;
+    border-top: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-page-guide .student-reference-body {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 60dvh;
+    overflow-y: auto;
+  }
+  .xj-stream-reasoning {
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+  }
+  .xj-stream-reasoning summary {
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--cgpt-text-primary);
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="sr-only">AI 学习助手</h1>
+<div id="teacher-agent" class="xj-guide-studio" data-role="student" data-owner-id="{{ agent_owner_id | default('') }}" data-stream-enabled="true" data-xj-space="learn" data-xj-scene="global" aria-busy="true">
+  <section class="teaching-conversation" aria-label="AI 学习助手对话">
+    <div id="teaching-notice" class="teaching-notice" role="alert" aria-live="assertive" hidden></div>
+    <div id="teaching-messages" class="teaching-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-busy="false" tabindex="-1"></div>
+    <button id="teaching-jump-latest" class="xj-btn xj-btn-secondary xj-btn-sm teaching-jump-latest" type="button" hidden>
+      {{ xj_icon('chevron-down', size=14) }}<span>回到最新</span>
+    </button>
+
+    <div class="teaching-composer">
+      <div id="teaching-archived-banner" class="teaching-archived-banner" hidden>
+        <span>此对话已归档，恢复后可以继续交流。</span>
+        <button id="teaching-restore-thread" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">恢复对话</button>
+      </div>
+      <div class="teaching-quick-prompts" aria-label="常用任务">
+        <button type="button" data-student-prompt="根据我最近的学习情况，帮我安排下一次 45 分钟练习。">规划下一步</button>
+        <button type="button" data-student-prompt="分析我目前最薄弱的能力，并给出可以立即开始的补强方案。">分析薄弱点</button>
+        <button type="button" data-student-prompt="总结我最近几次练习的进步和重复出现的问题。">复盘学习</button>
+        <button type="button" data-student-prompt="根据我的课程和任务，帮我选择今天最值得完成的一项。">选择今日任务</button>
+      </div>
+      <div id="student-reference-summary" class="student-reference-summary" aria-label="本对话引用题目" hidden></div>
+      <div class="teaching-composer-row">
+        <textarea id="teaching-input" rows="1" placeholder="告诉 AI 学习助手你想学习、分析、复盘或继续什么…" aria-label="向 AI 学习助手发送消息" aria-describedby="teaching-composer-hint"></textarea>
+        <button id="teaching-send" type="button" class="xj-icon-btn" aria-label="发送消息" title="发送消息">
+          <svg class="xj-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+      <div class="teaching-composer-tools">
+        <button id="student-reference-trigger" class="xj-btn xj-btn-ghost xj-btn-sm" type="button" aria-controls="student-reference-dialog" aria-expanded="false">
+          {{ xj_icon('file-text', size=14) }}<span>引用题目</span>
+          <b id="student-reference-count" hidden>0</b>
+        </button>
+        <span id="teaching-composer-hint">Enter 发送 · Shift + Enter 换行</span>
+      </div>
+    </div>
+  </section>
+
+  <dialog id="student-reference-dialog" class="student-reference-dialog" aria-labelledby="student-reference-title">
+    <form method="dialog" novalidate>
+      <header>
+        <div><h2 id="student-reference-title" style="margin:0;font-size:16px;font-weight:600;">引用课程题目</h2></div>
+        <button id="student-reference-close" class="xj-icon-btn xj-icon-btn-sm" type="button" aria-label="关闭题目选择">{{ xj_icon('x', size=15) }}</button>
+      </header>
+      <div class="student-reference-body">
+        <p style="margin:0;font-size:13.5px;color:var(--cgpt-text-secondary);">选中的题目会持续用于当前对话，智能体只读取你自己的学习记录。最多选择 6 道。</p>
+        <label class="xj-guide-search" for="student-reference-search">
+          <span class="xj-guide-search-icon">{{ xj_icon('search', size=13) }}</span>
+          <input id="student-reference-search" type="search" autocomplete="off" placeholder="搜索课程、章节或题目">
+        </label>
+        <div id="student-reference-options" class="student-reference-options" role="listbox" aria-multiselectable="true"></div>
+      </div>
+      <footer>
+        <span id="student-reference-selection" style="font-size:13px;color:var(--cgpt-text-secondary);">尚未选择题目</span>
+        <button id="student-reference-done" type="button" class="xj-btn xj-btn-primary xj-btn-sm">完成</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="teaching-thread-action-menu" class="teaching-thread-action-menu" role="menu" aria-hidden="true" hidden>
+    <button type="button" role="menuitem" data-thread-action="rename">重命名</button>
+    <button type="button" role="menuitem" data-thread-action="fork">从已完成回复创建分支</button>
+    <button type="button" role="menuitem" data-thread-action="pin"><span id="teaching-pin-label">置顶</span></button>
+    <button type="button" role="menuitem" data-thread-action="archive">归档</button>
+    <button type="button" role="menuitem" data-thread-action="restore">恢复</button>
+    <div class="xj-menu-divider" role="separator"></div>
+    <button type="button" role="menuitem" data-thread-action="delete" class="is-danger">删除</button>
+  </div>
+
+  <div hidden aria-hidden="true">
+    <span id="teaching-drawer-title">学习任务与资源</span>
+    <small id="teaching-drawer-subtitle">0 项进行中 · 0 项已完成</small>
+    <div id="teaching-job-list"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/core/teaching-command.js', v='cocreation-20261002-v2') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/core/teaching-job-progress.js', v='cocreation-20261002-v2') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='cocreation-20261002-v2') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-guide.js', v='aisecedu-student-agent-sse-v7') }}"></script>
+{% endblock %}

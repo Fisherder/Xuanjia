@@ -1,0 +1,450 @@
+services:
+  app:
+    image: sha256:a018abdb61fb5a7f09554867cf6b4b19997ea17b173f326ced5caf7c39e364d9
+    entrypoint:
+      - /opt/venv/bin/python
+      - /etc/aisecedu/launch.py
+      - gunicorn
+      - --bind
+      - 0.0.0.0:8000
+      - --workers
+      - "2"
+      - --worker-class
+      - gevent
+      - --worker-connections
+      - "256"
+      - --keep-alive
+      - "65"
+      - --timeout
+      - "120"
+      - --worker-tmp-dir
+      - /dev/shm
+      - aisecedu_develop_wsgi:app
+    command: []
+    environment:
+      AISECEDU_COW_TEACHING_WORKER: "${AISECEDU_COW_TEACHING_WORKER:-0}"
+    shm_size: 128m
+    security_opt:
+      - no-new-privileges:true
+    user: "36591:36591"
+    read_only: true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 1.5
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - private
+      - teaching
+      - model-egress
+    volumes:
+      - /srv/aisecedu-develop-instance/ctfd-framework/CTFd:/opt/CTFd/CTFd:ro
+      - /srv/aisecedu-develop-instance/ctfd-framework/migrations:/opt/CTFd/migrations:ro
+      - /srv/aisecedu-develop-instance/empty.ini:/opt/CTFd/config.ini:ro
+      - /srv/aisecedu-develop-instance/empty.ini:/opt/CTFd/.env:ro
+      - /srv/aisecedu-develop-instance/workspace_nodes.json:/var/workspace_nodes.json:ro
+      - /srv/aisecedu-develop-instance/seccomp.json:/etc/docker/seccomp.json:ro
+      - /srv/aisecedu-develop-instance/source/user_firewall.allowed:/var/user_firewall.allowed:ro
+      - /srv/aisecedu-develop-instance/launch.py:/etc/aisecedu/launch.py:ro
+      - /srv/aisecedu-develop-instance/aisecedu_develop_wsgi.py:/opt/CTFd/aisecedu_develop_wsgi.py:ro
+      - /srv/aisecedu-develop-instance/production-sync-20261118T122255Z/storage/uploads:/var/uploads:rw
+      - /srv/aisecedu-develop-instance/production-sync-20261118T122255Z/storage/dojos:/var/dojos:rw
+      - /srv/aisecedu-develop-instance/app-data:/data:rw
+      - /srv/aisecedu-develop-instance/production-sync-20261118T122255Z/storage/agent-runtime:/var/agent-runtime:rw
+      - /srv/aisecedu-develop-instance/production-sync-20261118T122255Z/storage/ctf-corpus:/var/ctf-corpus:ro
+      - /srv/aisecedu-develop-instance/current/source/dojo_plugin:/opt/CTFd/CTFd/plugins/dojo_plugin:ro
+      - /srv/aisecedu-develop-instance/current/source/dojo_theme:/opt/CTFd/CTFd/themes/dojo_theme:ro
+      - /srv/aisecedu-develop-instance/current/source/agent_skills:/opt/pwn.college/agent_skills:ro
+      - /srv/aisecedu-develop-instance/config/app-env.json:/etc/aisecedu/app-env.json:ro
+      - workspace-docker-sock:/run/workspace-docker:rw
+    working_dir: /opt/CTFd
+    tmpfs:
+      - /tmp:uid=36591,gid=36591,mode=0700,size=192m
+    depends_on:
+      - db
+      - cache
+
+  teaching-worker:
+    image: sha256:a018abdb61fb5a7f09554867cf6b4b19997ea17b173f326ced5caf7c39e364d9
+    init: true
+    stop_grace_period: 110s
+    entrypoint:
+      - /opt/venv/bin/python
+      - /etc/aisecedu/launch.py
+      - /opt/venv/bin/python
+      - -c
+      - from CTFd import create_app; app = create_app(); from CTFd.plugins.dojo_plugin.agent_runtime.jobs import run_teaching_worker; run_teaching_worker(app)
+    command: []
+    security_opt:
+      - no-new-privileges:true
+    user: "36591:36591"
+    read_only: true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    mem_limit: 1536m
+    memswap_limit: 2g
+    cpus: 1.5
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - private
+      - teaching
+      - classroom-render
+      - model-egress
+    volumes:
+      - /srv/aisecedu-develop-instance/ctfd-framework/CTFd:/opt/CTFd/CTFd:ro
+      - /srv/aisecedu-develop-instance/ctfd-framework/migrations:/opt/CTFd/migrations:ro
+      - /srv/aisecedu-develop-instance/empty.ini:/opt/CTFd/config.ini:ro
+      - /srv/aisecedu-develop-instance/empty.ini:/opt/CTFd/.env:ro
+      - /srv/aisecedu-develop-instance/workspace_nodes.json:/var/workspace_nodes.json:ro
+      - /srv/aisecedu-develop-instance/seccomp.json:/etc/docker/seccomp.json:ro
+      - /srv/aisecedu-develop-instance/source/user_firewall.allowed:/var/user_firewall.allowed:ro
+      - /srv/aisecedu-develop-instance/launch.py:/etc/aisecedu/launch.py:ro
+      - /srv/aisecedu-develop-instance/aisecedu_develop_wsgi.py:/opt/CTFd/aisecedu_develop_wsgi.py:ro
+      - /srv/aisecedu-develop-instance/current/source/dojo_plugin:/opt/CTFd/CTFd/plugins/dojo_plugin:ro
+      - /srv/aisecedu-develop-instance/current/source/dojo_theme:/opt/CTFd/CTFd/themes/dojo_theme:ro
+      - /srv/aisecedu-develop-instance/current/source/agent_skills:/opt/pwn.college/agent_skills:ro
+      - /srv/aisecedu-develop-instance/config/worker-env.json:/etc/aisecedu/app-env.json:ro
+      - /srv/aisecedu-develop-instance/production-sync-20261118T122255Z/storage/agent-runtime:/var/agent-runtime:rw
+      - workspace-docker-sock:/run/workspace-docker:rw
+    working_dir: /opt/CTFd
+    tmpfs:
+      - /tmp:uid=36591,gid=36591,mode=0700,size=192m
+      - /data:uid=36591,gid=36591,mode=0700,size=24m
+      - /var/uploads:uid=36591,gid=36591,mode=0700,size=8m
+      - /var/dojos:uid=36591,gid=36591,mode=0700,size=8m
+    depends_on:
+      - db
+      - cache
+
+  db:
+    image: sha256:8b6195ae87c436c3ecc3bccc8b51125f46f00dae6ab2ce7073b4ca3d3f9333fb
+    entrypoint:
+      - /usr/bin/env
+      - -i
+      - PATH=/opt/venv/bin:/usr/lib/postgresql/17/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      - LANG=C.UTF-8
+      - PGDATA=/var/lib/postgresql/data
+      - POSTGRES_USER=aisecedu_develop
+      - POSTGRES_DB=aisecedu_develop
+      - POSTGRES_PASSWORD_FILE=/etc/aisecedu/password
+      - docker-entrypoint.sh
+      - postgres
+      - -c
+      - shared_buffers=192MB
+      - -c
+      - max_connections=60
+      - -c
+      - jit=off
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - wal_compression=zstd
+      - -c
+      - idle_in_transaction_session_timeout=300000
+    command: []
+    security_opt:
+      - no-new-privileges:true
+    user: "36594:36594"
+    read_only: true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    shm_size: 256m
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 0.65
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - private
+    volumes:
+      - /srv/aisecedu-develop-instance/postgres:/var/lib/postgresql/data
+      - /srv/aisecedu-develop-instance/postgres-password:/etc/aisecedu/password:ro
+      - /srv/aisecedu-develop-instance/source/db/init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /tmp:uid=36594,gid=36594,mode=0700,size=32m
+      - /var/run/postgresql:uid=36594,gid=36594,mode=0770,size=4m
+
+  cache:
+    image: sha256:da3958f512eed039170b888ab48a80fa3424482ee50d52a634cf71c7b7b1ca45
+    entrypoint:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 80mb
+      - --maxmemory-policy
+      - volatile-lru
+    command: []
+    security_opt:
+      - no-new-privileges:true
+    user: "36593:36593"
+    read_only: true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.2
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - private
+    volumes: []
+    tmpfs:
+      - /data:uid=36593,gid=36593,mode=0700,size=16m
+
+  edge:
+    image: sha256:5ef79149e0ec84a7a9f9284c3f91aa3c20608f8391f5445eabe92ef07dbda03c
+    entrypoint:
+      - nginx
+      - -g
+      - daemon off;
+    command: []
+    security_opt:
+      - no-new-privileges:true
+    user: "36592:36592"
+    read_only: true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: 0.5
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - private
+      - front
+      - teaching
+    volumes:
+      - /srv/aisecedu-develop-instance/config/edge-nginx.conf:/etc/nginx/nginx.conf:ro
+      - /srv/aisecedu-develop-instance/version.json:/etc/aisecedu/version.json:ro
+      - /srv/aisecedu-develop-instance/config/release-header.js:/etc/aisecedu/release-header.js:ro
+      - /srv/aisecedu-develop-instance/config/dsh-public:/etc/aisecedu/dsh:ro
+      - /srv/aisecedu-develop-instance/current/source/dojo_theme/static:/etc/aisecedu/static/dojo_theme:ro
+      - /srv/aisecedu-develop-instance/ctfd-framework/CTFd/themes/core/static:/etc/aisecedu/static/core:ro
+    ports:
+      - 127.0.0.1:28080:8080
+    depends_on:
+      - app
+    tmpfs:
+      - /tmp:uid=36592,gid=36592,mode=0700,size=80m
+      - /tmp/nginx_cache:uid=36592,gid=36592,mode=0700,size=64m
+
+  deepseek-harness:
+    image: sha256:2b260d22720613d7cd82f0a92a481f80007418820e614a16be03320d3c2b749b
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 96
+    mem_limit: 768m
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m
+    stop_grace_period: 2m
+    env_file:
+      - path: /srv/aisecedu-develop-instance/config/dsh-harness.env
+        format: raw
+    networks:
+      - teaching
+      - model-egress
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'exec 3<>/dev/tcp/127.0.0.1/3081 && printf "GET /health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200 "'
+      interval: 60s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    volumes:
+      - /srv/aisecedu-develop-instance/config/dsh-source/courseware.mjs:/service/courseware.mjs:ro
+      - /srv/aisecedu-develop-instance/config/dsh-source/courseware-compiler.mjs:/service/courseware-compiler.mjs:ro
+      - /srv/aisecedu-develop-instance/config/dsh-source/engine.mjs:/service/engine.mjs:ro
+      - /srv/aisecedu-develop-instance/config/dsh-source/plugin-host.mjs:/service/plugin-host.mjs:ro
+      - /srv/aisecedu-develop-instance/config/dsh-source/server.mjs:/service/server.mjs:ro
+      - /srv/aisecedu-develop-instance/config/dsh-source/teaching-material.mjs:/service/teaching-material.mjs:ro
+      - /srv/aisecedu-develop-instance/config/dsh-source/teaching-workshop.mjs:/service/teaching-workshop.mjs:ro
+    environment:
+      PORT: "3081"
+
+  agent-runtime:
+    image: aisecedu/develop-agent-runtime:slim-stage5
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+    env_file:
+      - path: /srv/aisecedu-develop-instance/config/classroom-auth.env
+        format: raw
+      - path: /srv/aisecedu-develop-instance/config/classroom-base.env
+        format: raw
+      - path: /srv/aisecedu-develop-instance/config/projects.env
+        format: raw
+      - path: /srv/aisecedu-develop-instance/config/agent-runtime-ai.env
+        format: raw
+    volumes:
+      - classroom-data:/app/data
+      - /srv/aisecedu-develop-instance/current/source/agent_skills:/app/agent-skills:ro
+    networks:
+      - teaching
+      - classroom-render
+      - model-egress
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - --timeout=4
+        - http://127.0.0.1:3000/agent-runtime/api/health
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    mem_limit: 1536m
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      NODE_ENV: production
+      AISECEDU_INTEGRATED: "true"
+      NEXT_PUBLIC_AISECEDU_INTEGRATED: "true"
+      NEXT_PUBLIC_BASE_PATH: /agent-runtime
+      AISECEDU_INTERNAL_URL: http://app:8000
+      AISECEDU_PUBLIC_ORIGIN: http://127.0.0.1:28080
+      AISECEDU_AGENT_SKILLS_DIR: /app/agent-skills
+      COURSEWARE_INSPECTOR_URL: http://courseware-inspector:3015
+      HARNESS_INTERNAL_URL: http://deepseek-harness:3081
+      HARNESS_DEEPSEEK_MODEL: deepseek-flash
+      DOJO_AI_ENABLED: "true"
+
+  courseware-inspector:
+    image: sha256:c45fda2f4655c45769af0f978900853993bdc6fef6d25dfe14ab8a96133561ab
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m
+    shm_size: 512m
+    env_file:
+      - path: /srv/aisecedu-develop-instance/config/classroom-auth.env
+        format: raw
+    volumes:
+      - /srv/aisecedu-develop-instance/config/inspector-lazy-browser.mjs:/app/inspector-lazy-browser.mjs:ro
+    command:
+      - node
+      - /app/inspector-lazy-browser.mjs
+    networks:
+      - classroom-render
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -fsS --max-time 4 -H "X-AISecEdu-Service-Token: $$AISECEDU_SERVICE_SECRET" http://127.0.0.1:3015/health >/dev/null'
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 1024m
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3015"
+      COURSEWARE_RENDER_ORIGIN: http://agent-runtime:3000/agent-runtime
+      INSPECTOR_BROWSER_IDLE_MS: "60000"
+
+  workspace-dind:
+    image: pwncollege/dojo:local-b830d743
+    pull_policy: never
+    privileged: true
+    init: true
+    restart: unless-stopped
+    entrypoint:
+      - /bin/bash
+      - /etc/aisecedu/workspace-dind-entrypoint.sh
+    command: []
+    shm_size: 4g
+    mem_limit: 12g
+    cpus: 4.0
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    env_file:
+      - path: /srv/aisecedu-develop-instance/config/workspace-secret.env
+        format: raw
+    volumes:
+      - /srv/aisecedu-develop-workspace-clone/aisecedu-dojo/data/docker:/data/docker:rw
+      - /srv/aisecedu-develop-workspace-clone/dev-homefs:/data/dev-homefs:rw
+      - /srv/aisecedu-dojo/data/workspace/nix:/data/workspace/nix:ro
+      - /srv/aisecedu-develop-instance/config/workspace-dind-entrypoint.sh:/etc/aisecedu/workspace-dind-entrypoint.sh:ro
+      - /srv/aisecedu-develop-instance/config/workspace-proxy.conf.template:/etc/aisecedu/workspace-proxy.conf.template:ro
+      - workspace-docker-sock:/run/workspace-docker:rw
+    networks:
+      - private
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "curl -fsS --max-time 4 http://127.0.0.1:8081/healthz >/dev/null && curl --unix-socket /run/workspace-docker/docker.sock -fsS --max-time 4 http://localhost/_ping | grep -qx OK"
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  classroom-data: {}
+  workspace-docker-sock: {}
+
+networks:
+  private:
+    internal: true
+  front: {}
+  teaching:
+    internal: true
+  model-egress: {}
+  classroom-render:
+    internal: true

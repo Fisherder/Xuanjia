@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon, xj_pill, xj_action_menu %}
+{% set is_preview_student = xj_preview_active | default(false) %}
+{% set is_course_admin = dojo.is_admin(user) and not is_preview_student %}
+{% set current_course_view = active_course_view | default(request.args.get('view', 'overview')) %}
+{% set resources_href = ('/dojo/' ~ dojo.reference_id ~ '/course') if dojo.course else ('/' ~ dojo.reference_id ~ '?view=resources') %}
+{% set activity_href = ('/dojo/' ~ dojo.reference_id ~ '/admin/activity') if is_course_admin else '/feed' %}
+{% set progress = namespace(required=0, visible_modules=0, rows=[]) %}
+{% for module in dojo.modules %}
+  {% if module.visible() or is_course_admin %}
+    {% set module_ctx = student_course_context.byModuleId.get(module.id) if student_course_context and student_course_context.byModuleId else none %}
+    {% set required_count = module_ctx.required if module_ctx is not none else (module.visible_challenges(required_only=True) | length) %}
+    {% set progress.required = progress.required + required_count %}
+    {% set progress.visible_modules = progress.visible_modules + 1 %}
+    {% set _ = progress.rows.append((module, required_count, module_ctx.solved if (user and module_ctx is not none) else 0)) %}
+  {% endif %}
+{% endfor %}
+{% set progress_percent = ((student_course_context.solved / student_course_context.required) * 100) if student_course_context.required else none %}
+
+{% block body_class %}course-detail-page xj-page-course-home{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}{{ dojo.name or dojo.id }}{% endblock %}
+{% block xj_context_actions %}
+{% if is_course_admin %}
+<a class="xj-btn xj-btn-primary xj-btn-sm" href="/teacher?dojo={{ dojo.reference_id | urlencode }}&amp;intent=refine_course&amp;returnTo={{ request.path | urlencode }}">{{ xj_icon('sparkles', size=14) }}<span>AI 共创</span></a>
+{% endif %}
+{% endblock %}
+
+{% block xj_s1_spine %}
+<nav class="xj-spine-nav" aria-label="课程视图脊柱">
+  <a class="xj-menu-item xj-spine-back" href="{{ xj_return_href | default('/dojos?tab=mine') }}">{{ xj_icon('arrow-left', size=14) }}<span>{{ xj_return_label | default('返回课程目录') }}</span></a>
+  <div class="xj-menu-divider"></div>
+  <a class="xj-menu-item {{ 'is-active' if current_course_view != 'resources' else '' }}" href="/{{ dojo.reference_id }}#xj-course-overview"{% if current_course_view != 'resources' %} aria-current="page"{% endif %}>概览与大纲</a>
+  <a class="xj-menu-item" href="/{{ dojo.reference_id }}#xj-syllabus-modules">章节模块</a>
+  {% if user %}<a class="xj-menu-item" href="/dojo/{{ dojo.reference_id }}/learning">成绩掌握度</a>{% endif %}
+  <a class="xj-menu-item {{ 'is-active' if current_course_view == 'resources' else '' }}" href="{{ resources_href }}"{% if current_course_view == 'resources' %} aria-current="page"{% endif %}>资料与说明</a>
+  <a class="xj-menu-item" href="{{ activity_href }}">课程动态</a>
+</nav>
+{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-course-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .xj-course-meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+    margin-top: 8px;
+  }
+  .xj-course-meta-strip strong {
+    color: var(--cgpt-text-primary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .xj-resume-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 18px 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-primary);
+  }
+  .xj-resume-strip-kicker {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--cgpt-accent-brand);
+  }
+  .xj-resume-strip h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 4px 0;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-resume-strip p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--cgpt-text-secondary);
+  }
+  .xj-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .xj-section-head h2 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-accordion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .xj-module-acc {
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    overflow: hidden;
+  }
+  .xj-module-acc > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .xj-module-acc > summary::-webkit-details-marker { display: none; }
+  .xj-module-acc > summary:hover { background: var(--cgpt-bg-hover); }
+  .xj-module-acc-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .xj-module-num {
+    font-family: var(--cgpt-font-mono, ui-monospace, monospace);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--cgpt-text-tertiary);
+    width: 24px;
+    flex: none;
+  }
+  .xj-module-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-module-acc-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .xj-module-acc-body {
+    border-top: 1px solid var(--cgpt-border-subtle);
+    padding: 14px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .xj-module-summary {
+    margin: 0;
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+  }
+  .xj-module-items {
+    display: flex;
+    flex-direction: column;
+  }
+  .xj-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--cgpt-text-primary);
+    font-size: 14px;
+  }
+  .xj-item-row:hover {
+    background: var(--cgpt-bg-hover);
+    color: var(--cgpt-text-primary);
+    text-decoration: none;
+  }
+  .xj-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .xj-item-kind {
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: var(--cgpt-bg-composer);
+    color: var(--cgpt-text-secondary);
+    flex: none;
+  }
+  .xj-item-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--cgpt-text-tertiary);
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .xj-teacher-quick {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-course-card-surface {
+    padding: 18px 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="xj-stage-editorial xj-course-stage course-detail-shell" data-dojo-ref="{{ dojo.reference_id | e }}" data-xj-space="{{ 'teach' if is_course_admin else 'learn' }}" data-xj-scene="course" data-xj-dojo="{{ dojo.reference_id | e }}">
+  {% include "components/errors.html" %}
+
+  <header id="xj-course-overview" class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1>{{ dojo.name or dojo.id }}</h1>
+      {% if dojo.description %}
+      <p class="xj-page-desc">{{ dojo.description | striptags | truncate(160) }}</p>
+      {% endif %}
+      <div class="xj-course-meta-strip" aria-label="课程摘要">
+        <span><strong>{{ progress.visible_modules }}</strong> 章节</span>
+        <span>
+          {% if is_course_admin or not user %}
+            <strong>{{ progress.required }}</strong> 项必修实训
+          {% elif student_course_context.required %}
+            已完成 <strong>{{ student_course_context.solved }} / {{ student_course_context.required }}</strong> 项
+          {% else %}
+            <strong>阅读课程</strong>
+          {% endif %}
+        </span>
+        {% if is_course_admin %}
+        <span><strong>{{ stats.get('users', 0) }}</strong> 名参与学生</span>
+        {% elif user and progress_percent is not none %}
+        <span>总体进度 <strong>{{ progress_percent | round(0, 'floor') | int }}%</strong></span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="xj-page-actions">
+      {% if is_course_admin %}
+      <a class="xj-btn xj-btn-secondary xj-btn-md" href="/teacher/courses?dojo={{ dojo.reference_id | urlencode }}">管理课程</a>
+      {% elif user and not dojo_user %}
+        {% if dojo.password %}
+        <a class="xj-btn xj-btn-primary xj-btn-md" href="/student#join-course">课程码入课</a>
+        {% else %}
+        <form method="post" action="{{ url_for('pwncollege_dojo.join_dojo', dojo=dojo.reference_id) }}">
+          <input type="hidden" name="nonce" value="{{ Session.nonce }}">
+          <button class="xj-btn xj-btn-primary xj-btn-md" type="submit">加入课程</button>
+        </form>
+        {% endif %}
+      {% elif not user %}
+      <a class="xj-btn xj-btn-primary xj-btn-md" href="/login?next={{ request.path | urlencode }}">登录后加入</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if current_course_view == 'resources' %}
+  <section id="xj-course-resources" class="xj-course-card-surface xj-prose" aria-labelledby="xj-resources-heading">
+    <div class="xj-section-head">
+      <h2 id="xj-resources-heading">课程资料与说明</h2>
+      <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/{{ dojo.reference_id }}">返回课程大纲</a>
+    </div>
+    {% if dojo.description %}
+      {{ dojo.description | markdown }}
+    {% else %}
+      <p style="color:var(--cgpt-text-secondary);margin:0;">本课程尚未配置独立资料页，所有互动讲义与课件均已整合至下方各章节学习播放器中。</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if user and student_course_context.next %}
+  <section class="xj-resume-strip" aria-label="继续本课下一项">
+    <div>
+      <span class="xj-resume-strip-kicker">继续本课下一项</span>
+      <h2>{{ student_course_context.next.module.name or student_course_context.next.module.id }}{% if student_course_context.next.nextChallenge %} · {{ student_course_context.next.nextChallenge.name or student_course_context.next.nextChallenge.id }}{% endif %}</h2>
+    </div>
+    <a id="xj-course-resume-btn"
+       class="xj-btn {{ 'xj-btn-secondary' if is_course_admin else 'xj-btn-primary' }} xj-btn-md"
+       href="/{{ dojo.reference_id }}/{{ student_course_context.next.module.id }}{% if student_course_context.next.nextChallenge %}/{{ student_course_context.next.nextChallenge.id }}{% endif %}?returnTo={{ request.full_path | urlencode }}"
+       data-prewarm-dojo="{{ dojo.reference_id | e }}"
+       data-prewarm-module="{{ student_course_context.next.module.id | e }}"
+       data-prewarm-challenge="{{ student_course_context.next.nextChallenge.id | e if student_course_context.next.nextChallenge else '' }}">
+      <span>{{ '继续学习' if student_course_context.required else '开始学习' }}</span>
+      {{ xj_icon('arrow-right', size=15) }}
+    </a>
+  </section>
+  {% endif %}
+
+  {% if dojo.description and (dojo.description | striptags | length > 160) and current_course_view != 'resources' %}
+  <section class="xj-course-card-surface xj-prose">
+    {% if description_edit_url %}<a href="{{ description_edit_url }}" target="_blank" rel="noopener" class="xj-btn xj-btn-ghost xj-btn-sm" title="编辑课程说明">编辑说明</a>{% endif %}
+    {{ dojo.description | markdown }}
+  </section>
+  {% endif %}
+
+  {% if dojo.modules or is_course_admin %}
+  <section id="xj-syllabus-modules" aria-labelledby="xj-modules-heading">
+    <div class="xj-section-head">
+      <h2 id="xj-modules-heading">课程章节大纲</h2>
+      {% if is_course_admin %}
+      <a class="xj-btn xj-btn-secondary xj-btn-sm" href="/teacher/courses/{{ dojo.reference_id | urlencode }}/chapters/new">{{ xj_icon('plus', size=14) }}<span>新建章节</span></a>
+      {% endif %}
+    </div>
+
+    <div class="xj-accordion-list" id="xj-syllabus-accordion">
+      {% set active_mod_id = student_course_context.next.module.id if (student_course_context and student_course_context.next and student_course_context.next.module) else (progress.rows[0][0].id if progress.rows else '') %}
+      {% for module, num_challs, num_solved_required in progress.rows %}
+        {% set is_done = num_challs > 0 and num_solved_required >= num_challs %}
+        {% set is_partial = num_solved_required > 0 and not is_done %}
+        <details class="xj-module-acc" data-module-id="{{ module.id | e }}" data-module-index="{{ module.module_index }}" {% if module.id == active_mod_id %}open{% endif %}>
+          <summary>
+            <span class="xj-module-acc-left">
+              <span class="xj-module-num">{{ '%02d' | format(loop.index) }}</span>
+              <span class="xj-module-title">{{ module.name or module.id }}</span>
+              {% if not module.visible() %}{{ xj_pill('仅教师可见', tone='warning') }}{% endif %}
+            </span>
+            <span class="xj-module-acc-right">
+              <span data-mod-est="{{ module.id | e }}"></span>
+              <span>{% if num_challs %}{{ num_solved_required }} / {{ num_challs }} 项{% else %}阅读章节{% endif %}</span>
+              <span class="xj-status-ring {{ 'is-done' if is_done else ('is-partial' if is_partial else '') }}" aria-label="{{ '已掌握' if is_done else ('进行中' if is_partial else '未开始') }}"></span>
+            </span>
+          </summary>
+          <div class="xj-module-acc-body">
+            {% if module.description %}
+            <p class="xj-module-summary">{{ module.description | striptags | truncate(96) }}</p>
+            {% endif %}
+            <div class="xj-module-items" data-mod-items="{{ module.id | e }}">
+              <a class="xj-item-row" href="{{ url_for('pwncollege_dojo.view_dojo_path', dojo=dojo_id, path=module.id) }}">
+                <span class="xj-item-left"><span class="xj-item-kind">{{ '实训' if num_challs else '讲义' }}</span><strong>进入本章学习播放器</strong></span>
+                <span class="xj-item-right"><span>{% if num_challs %}{{ num_challs }} 项实训{% else %}讲义阅读{% endif %}</span>{{ xj_icon('arrow-right', size=14) }}</span>
+              </a>
+            </div>
+            {% if is_course_admin %}
+            <div class="xj-teacher-quick">
+              <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/teacher/courses?dojo={{ dojo.reference_id | urlencode }}&amp;tab=questions&amp;module={{ module.module_index }}">管理本章</a>
+              {{ xj_action_menu(
+                id='mod-actions-' ~ loop.index,
+                aria_label='章节更多操作',
+                items=[
+                  {'label': 'AI 共创本章', 'href': '/teacher?dojo=' ~ (dojo.reference_id | urlencode) ~ '&module=' ~ module.module_index ~ '&intent=create_lab&returnTo=' ~ (request.path | urlencode), 'icon': 'sparkles'}
+                ]
+              ) }}
+            </div>
+            {% endif %}
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var stage = document.querySelector(".xj-course-stage");
+  var dojoRef = stage && stage.getAttribute("data-dojo-ref");
+  var kindLabels = {
+    resource: "讲义", markdown: "讲义", lecture: "课件", slide: "课件",
+    simulation: "仿真", checkpoint: "测验", assignment: "作业",
+    coding: "编码", challenge: "实训", rainier: "仿真", debate: "辩论"
+  };
+
+  var resumeBtn = document.getElementById("xj-course-resume-btn");
+  if (resumeBtn) {
+    var pt = null;
+    resumeBtn.addEventListener("mouseenter", function () {
+      var ch = resumeBtn.getAttribute("data-prewarm-challenge");
+      var mod = resumeBtn.getAttribute("data-prewarm-module");
+      if (!ch || !mod || !dojoRef) return;
+      pt = window.setTimeout(function () {
+        var csrf = (window.init && window.init.csrfNonce) || "";
+        fetch("/pwncollege_api/v1/workspace/prewarm", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: Object.assign({ "Content-Type": "application/json" }, csrf ? { "CSRF-Token": csrf } : {}),
+          body: JSON.stringify({ dojo: dojoRef, module: mod, challenge: ch })
+        }).catch(function (err) {
+          if (typeof console !== "undefined" && console.debug) console.debug("prewarm skipped", err);
+        });
+      }, 300);
+    });
+    resumeBtn.addEventListener("mouseleave", function () { window.clearTimeout(pt); });
+  }
+
+  if (!dojoRef) return;
+  fetch("/pwncollege_api/v1/learning/syllabus-progress/" + encodeURIComponent(dojoRef), { credentials: "same-origin" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (payload) {
+      var data = payload && (payload.data || payload);
+      var mods = data && Array.isArray(data.modules) ? data.modules : [];
+      mods.forEach(function (m) {
+        var modKey = String(m.id || m.moduleId || "");
+        var estEl = document.querySelector('[data-mod-est="' + CSS.escape(modKey) + '"]');
+        if (estEl && m.estMinutes) estEl.textContent = "约 " + m.estMinutes + " 分钟";
+        var itemsEl = document.querySelector('[data-mod-items="' + CSS.escape(modKey) + '"]');
+        if (!itemsEl || !Array.isArray(m.items) || !m.items.length) return;
+        itemsEl.innerHTML = m.items.map(function (it) {
+          var kind = String(it.itemType || "resource").toLowerCase();
+          var tag = kindLabels[kind] || "学习";
+          var st = String(it.status || "NOT_STARTED").toUpperCase();
+          var ringCls = (st === "COMPLETED" || st === "MASTERED") ? "is-done" : (st === "IN_PROGRESS" ? "is-partial" : "");
+          var title = String(it.title || it.itemId || "学习项").replace(/</g, "&lt;");
+          var mins = it.estMinutes ? (it.estMinutes + " min") : "";
+          var href = it.href || ("/" + encodeURIComponent(dojoRef) + "/" + encodeURIComponent(modKey) + (it.itemId ? ("/" + encodeURIComponent(it.itemId)) : ""));
+          return "<a class='xj-item-row' href='" + String(href).replace(/"/g, "&quot;") + "'><span class='xj-item-left'><span class='xj-item-kind'>" + tag + "</span><span>" + title + "</span></span><span class='xj-item-right'>" + (mins ? ("<span>" + mins + "</span>") : "") + "<span class='xj-status-ring " + ringCls + "'></span></span></a>";
+        }).join("");
+      });
+    }).catch(function (err) {
+      if (typeof console !== "undefined" && console.debug) console.debug("syllabus progress unavailable", err);
+    });
+});
+</script>
+{% endblock %}

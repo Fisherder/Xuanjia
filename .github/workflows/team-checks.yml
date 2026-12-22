@@ -1,0 +1,170 @@
+name: Team quick checks
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  push:
+    branches:
+      - develop
+      - main
+      - master
+      - 'team/**'
+permissions:
+  contents: read
+jobs:
+  harness-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify pinned runtime and build the teaching image
+        run: |
+          docker build -f services/deepseek-harness/Dockerfile --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" -t aisecedu-harness-test .
+          test "$(docker run --rm --network none --read-only --tmpfs /tmp -e DSH_HOME=/tmp/dsh aisecedu-harness-test dsh --version)" = "0.2.2-rc.4"
+      - name: Exercise the official agent loop with the local model fixture
+        run: docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges aisecedu-harness-test node --test
+      - name: Verify the unmodified official Web UI in an offline container
+        run: >
+          docker run --rm -i --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m
+          --tmpfs /home/node:rw,nosuid,nodev,uid=1000,gid=1000,mode=0700,size=64m
+          --pids-limit 128 --cap-drop ALL --security-opt no-new-privileges -w /tmp -e DSH_HOME=/tmp/dsh
+          aisecedu-harness-test node --input-type=module < test/harness_release_ui.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Send a teaching request across the real Python and Node clients
+        run: |
+          npm ci --prefix services/deepseek-harness --ignore-scripts --omit=dev --no-audit --no-fund
+          docker run --rm --entrypoint cat aisecedu-harness-test /service/courseware-compiler.mjs > services/deepseek-harness/courseware-compiler.mjs
+          python -m pip install -r ops/team/requirements.txt
+          python test/harness_client_contract.py
+      - name: Package the verified teaching image
+        id: teaching-image
+        if: >-
+          (github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+          contains(fromJSON('["opened", "reopened", "synchronize", "ready_for_review"]'), github.event.action)) ||
+          (github.event_name == 'push' && !github.event.deleted &&
+          (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/team/teaching-harness-')))
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          tested_commit=$(git rev-parse HEAD)
+          test "$tested_commit" = "$GITHUB_SHA"
+          test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' aisecedu-harness-test)" = "$tested_commit"
+          case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
+            pull_request:*) artifact="teaching-image-$PR_HEAD_SHA" ;;
+            push:refs/heads/develop) artifact="teaching-image-develop-$tested_commit" ;;
+            push:refs/heads/team/teaching-harness-*) artifact="teaching-image-candidate-$tested_commit" ;;
+            *) exit 1 ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/teaching-image"
+          image="aisecedu/harness-acceptance:$tested_commit"
+          docker tag aisecedu-harness-test "$image"
+          docker save "$image" | gzip -1 > "$RUNNER_TEMP/teaching-image/harness.tar.gz"
+          printf '%s\n' "$tested_commit" > "$RUNNER_TEMP/teaching-image/tested-commit"
+          cd "$RUNNER_TEMP/teaching-image"
+          sha256sum harness.tar.gz tested-commit > SHA256SUMS
+          printf 'artifact=%s\n' "$artifact" >> "$GITHUB_OUTPUT"
+      - name: Keep the image for the development acceptance window
+        if: steps.teaching-image.outputs.artifact != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.teaching-image.outputs.artifact }}
+          path: ${{ runner.temp }}/teaching-image
+          compression-level: 0
+          retention-days: 2
+  classroom-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: services/agent-runtime
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: services/agent-runtime/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: services/agent-runtime/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Type-check the entire runtime and show all historical diagnostics
+        run: python3 ../../ops/team/check_agent_runtime_types.py
+      - name: Exercise teaching contracts with synthetic data
+        run: >
+          pnpm exec vitest run tests/lib/chat tests/chat tests/pbl/question-turn.test.ts
+          tests/pbl/v2/instructor-harness-route.test.ts tests/pbl/v2/evaluator.test.ts tests/pbl/v2/runtime-model-pin.test.ts tests/pbl/v2/runtime-llm-entry.test.ts
+          tests/lib/server/debate-harness-route.test.ts tests/lib/server/student-teaching-routes.test.ts
+          tests/lib/server/student-agent.test.ts tests/lib/server/self-study-generation.test.ts
+          tests/lib/orchestration/state-context.test.ts tests/integration/harness-courseware-job.test.ts
+          tests/integration/ordinary-*.test.ts tests/quiz
+          tests/ai/provider-transport-journal.test.ts tests/security/integrated-middleware-policy.test.ts
+      - name: Cache the pinned Playwright Chromium binary
+        id: tutor-chromium-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: tutor-chromium-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('services/agent-runtime/pnpm-lock.yaml') }}
+      - name: Install Linux dependencies for Tutor Chromium
+        run: pnpm exec playwright install-deps chromium
+      - name: Install the pinned Tutor Chromium binary
+        if: steps.tutor-chromium-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium
+      - name: Verify the teacher classroom selector and approval flow in Chromium
+        run: node ../../test/browser/teacher-classroom-preparation.cjs --chromium
+      - name: Verify Tutor illustration selection, consent and fallback in Chromium
+        run: node ../../test/browser/tutor-teaching-image.cjs
+      - name: Verify the immutable teacher workbench and classroom preparation in Chromium
+        run: |
+          python3 ../../ops/publish_workbench_assets.py --check
+          npm --prefix ../cocreation-workbench ci --no-audit --no-fund
+          npm --prefix ../cocreation-workbench run typecheck
+          npm --prefix ../cocreation-workbench test
+          npm --prefix ../cocreation-workbench run build
+          node ../cocreation-workbench/tests/classroom-preparation-browser.cjs --match-rebuild
+          node ../cocreation-workbench/tests/ordinary-debate-candidate-browser.cjs --shipped
+  contributor-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: make dev-check
+      - name: Test the teaching client, durable jobs and course catalogue
+        run: |
+          python -m pip install -r ops/team/requirements.txt
+          # requirements.txt pins SQLAlchemy for the SQLite resolver and preparation suites.
+          python -m pytest -q \
+            test/test_upstream_teaching_turn_unit.py test/test_teaching_image_auth_unit.py test/test_teacher_harness_model_pin_unit.py \
+            test/test_agent_harness_unit.py test/test_tutor_teaching_turn_unit.py test/test_tutor_illustrations_unit.py \
+            test/test_guide_teaching_turn_unit.py test/test_student_personal_study_package_unit.py \
+            test/test_course_catalog_unit.py test/test_ordinary_*_unit.py \
+            test/test_studio_agent_policy_unit.py
+      - name: Verify the offline development Compose rehearsal
+        run: python3 -m unittest discover -s test -p test_teaching_rehearsal_unit.py -v
+      - name: Verify cross-course navigation in desktop and mobile viewports
+        run: CHROME_BIN="$(command -v google-chrome)" node test/browser/teacher-course-navigation.mjs
+      - name: Courseware editor browser component checks
+        if: hashFiles('test/browser/courseware-quiz-editor.cjs') != ''
+        env:
+          NODE_PATH: ${{ runner.temp }}/aisecedu-browser/node_modules
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aisecedu-browser" --no-audit --no-fund playwright@1.65.0
+          "$RUNNER_TEMP/aisecedu-browser/node_modules/.bin/playwright" install --with-deps chromium
+          node --test test/browser/courseware-quiz-editor.cjs

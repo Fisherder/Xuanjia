@@ -1,0 +1,16 @@
+**
+!services/
+!services/deepseek-harness/
+!services/deepseek-harness/**
+services/deepseek-harness/courseware-compiler.mjs
+!services/agent-runtime/tsconfig.json
+!services/agent-runtime/lib/
+!services/agent-runtime/lib/**
+!services/agent-runtime/packages/@openmaic/dsl/src/
+!services/agent-runtime/packages/@openmaic/dsl/src/**
+!services/agent-runtime/public/vendor/
+!services/agent-runtime/public/vendor/**
+**/.git
+**/node_modules
+**/.env
+**/__pycache__

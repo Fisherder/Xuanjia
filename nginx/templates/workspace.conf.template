@@ -1,0 +1,485 @@
+server_name $WORKSPACE_HOST;
+
+resolver 127.0.0.11 valid=30s ipv6=off;
+resolver_timeout 1s;
+
+location ~ "^/w/(?P<container_id>[0-9a-f]{12})/auth/(?P<sig>[^/]+)/(?P<port>\d+)(?:/(?P<path>.*))?$" {
+    secure_link_hmac "$sig";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    add_header Set-Cookie "aisecedu_workspace_cap=$sig; Path=/w/$container_id/; Max-Age=43200$aisecedu_workspace_cookie_secure; HttpOnly; SameSite=Lax" always;
+    return 302 /w/$container_id/$port/$path$is_args$args;
+}
+
+location ~ "^/w/(?P<container_id>[0-9a-f]{12})/6085(?:/(?P<path>.*))?$" {
+    secure_link_hmac "$cookie_aisecedu_workspace_cap";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    set $ws_container_id $container_id;
+    set $ws_port "6085";
+    set $ws_path $path;
+    set $ws_proxy_target "http://$container_id:6085/$path$is_args$args";
+
+    # Outer-gateway exam DLP gate prevents blocked filebridge traffic from reaching the container.
+    auth_request /_internal/workspace_filebridge_auth;
+    error_page 403 = @workspace_filebridge_blocked;
+
+    client_max_body_size 50m;
+    proxy_http_version 1.1;
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $workspace_cookie;
+    proxy_set_header Authorization "";
+
+    proxy_intercept_errors on;
+    error_page 502 = @workspace_restarting;
+
+    proxy_pass $ws_proxy_target;
+}
+
+location ~ "^/w/(?P<container_id>[0-9a-f]{12})/6086(?:/(?P<path>.*))?$" {
+    secure_link_hmac "$cookie_aisecedu_workspace_cap";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    set $ws_container_id $container_id;
+    set $ws_port "6086";
+    set $ws_path $path;
+    set $ws_proxy_target "http://$container_id:6086/$path$is_args$args";
+
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+
+    add_header X-Accel-Buffering no always;
+    add_header Cache-Control "no-cache, no-store" always;
+
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $workspace_cookie;
+    proxy_set_header Authorization "";
+
+    proxy_intercept_errors on;
+    error_page 502 = @workspace_restarting;
+
+    proxy_pass $ws_proxy_target;
+}
+
+location ~ "^/w/(?P<container_id>[0-9a-f]{12})/(?P<port>\d+)(?:/(?P<path>.*))?$" {
+    secure_link_hmac "$cookie_aisecedu_workspace_cap";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    error_page 418 = @workspace_console_bootstrap;
+    error_page 419 = @workspace_console_code;
+    if ($path = "app/native-keyboard.js") { return 418; }
+    if ($path = "console-compat.js") { return 419; }
+
+    set $ws_container_id $container_id;
+    set $ws_port $port;
+    set $ws_path $path;
+    set $ws_proxy_target "http://$container_id:$port/$path$is_args$args";
+    set $ws_cookie_path "/w/$container_id/$port/";
+
+    root /run/nginx-trusted-ide;
+    gzip_static on;
+    etag on;
+    add_header Cache-Control "public, max-age=3600" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    try_files $ws_trusted_ide_file @workspace_container_upstream;
+}
+
+location ~ ^/workspace/(?P<container_id>[^/:]+)/(?P<sig>[^/]+)/6085(?:/(?P<path>.*))?$ {
+    secure_link_hmac "$sig";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    set $ws_container_id $container_id;
+    set $ws_port "6085";
+    set $ws_path $path;
+    set $ws_proxy_target "http://$container_id:6085/$path$is_args$args";
+
+    auth_request /_internal/workspace_filebridge_auth;
+    error_page 403 = @workspace_filebridge_blocked;
+
+    client_max_body_size 50m;
+    proxy_http_version 1.1;
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $workspace_cookie;
+    proxy_set_header Authorization "";
+
+    proxy_intercept_errors on;
+    error_page 502 = @workspace_restarting;
+
+    proxy_pass $ws_proxy_target;
+}
+
+location ~ ^/workspace/(?P<container_id>[^/:]+)/(?P<sig>[^/]+)/6086(?:/(?P<path>.*))?$ {
+    secure_link_hmac "$sig";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    set $ws_container_id $container_id;
+    set $ws_port "6086";
+    set $ws_path $path;
+    set $ws_proxy_target "http://$container_id:6086/$path$is_args$args";
+
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+
+    add_header X-Accel-Buffering no always;
+    add_header Cache-Control "no-cache, no-store" always;
+
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $workspace_cookie;
+    proxy_set_header Authorization "";
+
+    proxy_intercept_errors on;
+    error_page 502 = @workspace_restarting;
+
+    proxy_pass $ws_proxy_target;
+}
+
+location ~ ^/workspace/(?P<container_id>[^/:]+)/(?P<sig>[^/]+)/(?P<port>\d+)(?:/(?P<path>.*))?$ {
+    secure_link_hmac "$sig";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    error_page 418 = @workspace_console_bootstrap;
+    error_page 419 = @workspace_console_code;
+    if ($path = "app/native-keyboard.js") { return 418; }
+    if ($path = "console-compat.js") { return 419; }
+
+    set $ws_container_id $container_id;
+    set $ws_port $port;
+    set $ws_path $path;
+    set $ws_proxy_target "http://$container_id:$port/$path$is_args$args";
+    set $ws_cookie_path "/workspace/$container_id/$sig/$port/";
+
+    root /run/nginx-trusted-ide;
+    gzip_static on;
+    etag on;
+    add_header Cache-Control "public, max-age=3600" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    try_files $ws_trusted_ide_file @workspace_container_upstream;
+}
+
+location ~ ^/workspace/(?P<container_id>[^/]+):(?P<target_host>[^/]+)/(?P<sig>[^/]+)/6085(?:/(?P<path>.*))?$ {
+    secure_link_hmac "$sig";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id:$target_host";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    set $ws_container_id "$container_id:$target_host";
+    set $ws_port "6085";
+    set $ws_path $path;
+    set $ws_proxy_target "http://$target_host:8888/workspace/$container_id:$target_host/$sig/6085/$path$is_args$args";
+
+    auth_request /_internal/workspace_filebridge_auth;
+    error_page 403 = @workspace_filebridge_blocked;
+
+    client_max_body_size 50m;
+    proxy_http_version 1.1;
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $workspace_cookie;
+    proxy_set_header Authorization "";
+
+    proxy_intercept_errors on;
+    error_page 502 = @workspace_restarting;
+
+    proxy_pass $ws_proxy_target;
+}
+
+location ~ ^/workspace/(?P<container_id>[^/]+):(?P<target_host>[^/]+)/(?P<sig>[^/]+)/6086(?:/(?P<path>.*))?$ {
+    secure_link_hmac "$sig";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id:$target_host";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    set $ws_container_id "$container_id:$target_host";
+    set $ws_port "6086";
+    set $ws_path $path;
+    set $ws_proxy_target "http://$target_host:8888/workspace/$container_id:$target_host/$sig/6086/$path$is_args$args";
+
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+
+    add_header X-Accel-Buffering no always;
+    add_header Cache-Control "no-cache, no-store" always;
+
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $workspace_cookie;
+    proxy_set_header Authorization "";
+
+    proxy_intercept_errors on;
+    error_page 502 = @workspace_restarting;
+
+    proxy_pass $ws_proxy_target;
+}
+
+location ~ ^/workspace/(?P<container_id>[^/]+):(?P<target_host>[^/]+)/(?P<sig>[^/]+)/(?P<port>\d+)(?:/(?P<path>.*))?$ {
+    secure_link_hmac "$sig";
+    secure_link_hmac_secret "$WORKSPACE_SECRET";
+    secure_link_hmac_message "$container_id:$target_host";
+    secure_link_hmac_algorithm sha256;
+
+    if ($secure_link_hmac != "1") {
+        error_page 404 = @workspace_not_found;
+        return 404;
+    }
+
+    error_page 418 = @workspace_console_bootstrap;
+    error_page 419 = @workspace_console_code;
+    if ($path = "app/native-keyboard.js") { return 418; }
+    if ($path = "console-compat.js") { return 419; }
+
+    set $ws_container_id "$container_id:$target_host";
+    set $ws_port $port;
+    set $ws_path $path;
+    set $ws_proxy_target "http://$target_host:8888/workspace/$container_id:$target_host/$sig/$port/$path$is_args$args";
+    set $ws_cookie_path "/workspace/$container_id:$target_host/$sig/$port/";
+
+    root /run/nginx-trusted-ide;
+    gzip_static on;
+    etag on;
+    add_header Cache-Control "public, max-age=3600" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    try_files $ws_trusted_ide_file @workspace_container_upstream;
+}
+
+location = /_internal/workspace_filebridge_auth {
+    internal;
+    proxy_pass http://ctfd_upstream/pwncollege_api/v1/workspace/policy/filebridge-auth?container_id=$ws_container_id;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Original-URI $request_uri;
+    proxy_set_header X-Workspace-Container-Id $ws_container_id;
+    proxy_set_header Cookie $http_cookie;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 3s;
+}
+
+location @workspace_filebridge_blocked {
+    internal;
+    default_type application/json;
+    add_header Content-Type "application/json; charset=utf-8" always;
+    add_header Cache-Control "no-store" always;
+    return 403 '{"error":"FILE_BRIDGE_BLOCKED_BY_EXAM_POLICY","message":"File transfer is disabled by exam policy"}';
+}
+
+location @workspace_restarting {
+    internal;
+    default_type application/json;
+    add_header Content-Type "application/json; charset=utf-8" always;
+    add_header Retry-After "2" always;
+    add_header Cache-Control "no-store" always;
+    return 503 '{"error":"workspace_restarting","retryAfter":2}';
+}
+
+location @workspace_container_upstream {
+    error_page 421 = @workspace_container_cached;
+    if ($ws_cacheable_static = "1") { return 421; }
+
+    proxy_set_header Accept-Encoding "";
+    sub_filter_once on;
+    sub_filter '<!-- Startup (do not modify order of script tags!) -->' '<script src="console-compat.js"></script><!-- Startup (do not modify order of script tags!) -->';
+    sub_filter '</head>' '<script id="aisecedu-terminal-keyboard-guard">(function(){if(location.pathname.indexOf("/7681/")===-1)return;var NativeWebSocket=window.WebSocket;var terminalSocket=null;window.WebSocket=new Proxy(NativeWebSocket,{construct:function(Target,args){var socket=new Target(...args);var protocols=args[1];if(protocols==="tty"||(Array.isArray(protocols)&&protocols.indexOf("tty")!==-1))terminalSocket=socket;return socket;}});function guardEscape(event){var target=event.target;if(event.key!=="Escape"||!target||!target.classList||!target.classList.contains("xterm-helper-textarea"))return;event.preventDefault();event.stopImmediatePropagation();if(event.type==="keydown"&&!event.repeat&&terminalSocket&&terminalSocket.readyState===NativeWebSocket.OPEN)terminalSocket.send(new Uint8Array([48,27]));setTimeout(function(){target.focus({preventScroll:true});},0);}window.addEventListener("keydown",guardEscape,true);window.addEventListener("keyup",guardEscape,true);})();</script></head>';
+
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $proxy_connection;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $workspace_cookie;
+    proxy_set_header Authorization "";
+    proxy_cookie_path ~^.*$ $ws_cookie_path;
+
+    proxy_intercept_errors on;
+    error_page 502 = @workspace_restarting;
+
+    proxy_pass $ws_proxy_target;
+}
+
+location @workspace_container_cached {
+    proxy_http_version 1.1;
+    proxy_buffering on;
+    proxy_cache workspace_ide_cache;
+    # Mandatory per-container key prevents cross-tenant cache poisoning XSS.
+    proxy_cache_key "$ws_container_id:$ws_port:$uri$is_args$args";
+    proxy_cache_lock on;
+    proxy_cache_lock_timeout 5s;
+    proxy_cache_valid 200 10m;
+    proxy_cache_use_stale updating error timeout http_500 http_502 http_503 http_504;
+    proxy_ignore_headers Set-Cookie;
+    proxy_hide_header Set-Cookie;
+    proxy_read_timeout 60s;
+    proxy_send_timeout 60s;
+
+    proxy_set_header Accept-Encoding "";
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $workspace_cookie;
+    proxy_set_header Authorization "";
+
+    proxy_intercept_errors on;
+    error_page 502 = @workspace_restarting;
+
+    proxy_pass $ws_proxy_target;
+}
+
+location @workspace_not_found {
+    internal;
+    default_type text/plain;
+    add_header Content-Type text/plain;
+    return 404 "Workspace not found\n";
+}
+
+location @workspace_console_bootstrap {
+    rewrite ^ /workspace/console-bootstrap.js break;
+    include /etc/nginx/conf.d/proxy-headers.conf;
+    proxy_cache static_edge_cache;
+    proxy_cache_key "console_bootstrap:v1";
+    proxy_cache_lock on;
+    proxy_cache_valid 200 10m;
+    proxy_ignore_headers Cache-Control Set-Cookie;
+    proxy_hide_header Set-Cookie;
+    add_header Cache-Control "public, max-age=300, stale-while-revalidate=3600" always;
+    proxy_pass http://ctfd_upstream;
+}
+
+location @workspace_console_code {
+    rewrite ^ /workspace/console-code.js break;
+    include /etc/nginx/conf.d/proxy-headers.conf;
+    proxy_cache static_edge_cache;
+    proxy_cache_key "console_code:v1";
+    proxy_cache_lock on;
+    proxy_cache_valid 200 10m;
+    proxy_ignore_headers Cache-Control Set-Cookie;
+    proxy_hide_header Set-Cookie;
+    add_header Cache-Control "public, max-age=300, stale-while-revalidate=3600" always;
+    proxy_pass http://ctfd_upstream;
+}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block body_class %}xj-page-prose{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}{{ title }}{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-legal-stage {
+    max-width: var(--cgpt-thread-max-width, 768px);
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+  .xj-legal-body {
+    font-size: 15.5px;
+    line-height: 1.7;
+    color: var(--cgpt-text-primary);
+    margin-top: 20px;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<article class="xj-legal-stage xj-prose" data-xj-space="portal" data-xj-scene="portal">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1>{{ title }}</h1>
+      <p class="xj-page-desc">平台条款与隐私说明</p>
+    </div>
+  </header>
+  <div class="xj-legal-body">
+    {{ content | markdown }}
+  </div>
+</article>
+{% endblock %}

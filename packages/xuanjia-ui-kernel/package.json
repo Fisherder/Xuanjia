@@ -1,0 +1,12 @@
+{
+  "name": "@aisecedu/xuanjia-ui-kernel",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./styles/tokens.css": "./styles/tokens.css",
+    "./styles/shell.css": "./styles/shell.css",
+    "./styles/primitives.css": "./styles/primitives.css"
+  }
+}

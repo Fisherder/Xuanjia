@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_segmented %}
+
+{% block body_class %}admin-product-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}课程治理{% endblock %}
+{% block xj_context_meta %}<span class="xj-pill" data-kind="neutral"><strong data-admin-summary-total>{{ catalog.total }}</strong> 门</span>{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/admin-product.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="admin-product xj-stage-workspace" aria-labelledby="admin-dojos-title" data-xj-space="govern" data-xj-scene="governance">
+  <h1 id="admin-dojos-title" class="sr-only">课程治理</h1>
+
+  <form class="xj-filter-bar is-sticky" method="get" action="/admin/dojos" role="search">
+    <label class="xj-search-field">{{ icon('search') }}<input name="q" value="{{ catalog.query }}" placeholder="搜索课程名称或标识" aria-label="搜索课程"></label>
+    {{ xj_segmented(
+      name='source',
+      selected=catalog.source,
+      aria_label='课程来源',
+      auto_submit=true,
+      options=[
+        ('all', '全部来源'),
+        ('database', '平台创建'),
+        ('repository', 'Git 仓库')
+      ]
+    ) }}
+    {% if catalog.query or (catalog.source and catalog.source != 'all') %}
+    <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/admin/dojos">重置</a>
+    {% endif %}
+  </form>
+
+  {% if course_rows %}
+  <div class="xj-table-wrap">
+    <table class="xj-table is-borderless">
+      <thead><tr><th scope="col">课程</th><th scope="col">状态与来源</th><th scope="col">负责人</th><th scope="col">规模</th><th scope="col">健康</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+      <tbody>
+      {% for course in course_rows %}
+        {% set course_href = course.href ~ ('&' if '?' in course.href else '?') ~ 'from=/admin/dojos' %}
+        {% set manage_href = course.manageHref ~ ('&' if '?' in course.manageHref else '?') ~ 'from=/admin/dojos' %}
+        {% set drawer_payload = {
+          'sheetId': 'course-govern',
+          'sheetKey': course.id | string,
+          'title': course.name,
+          'summary': course.id ~ ' · ' ~ course.sourceLabel,
+          'fields': [
+            ['发布状态', course.workflowLabel],
+            ['负责人', (course.teacherNames | join('、')) if course.teacherNames else '尚未指定'],
+            ['课程规模', (course.studentCount | string) ~ ' 名学生 · ' ~ (course.moduleCount | string) ~ ' 章节 · ' ~ (course.itemCount | string) ~ ' 题目'],
+            ['结构健康', (course.issues | join('；')) if course.issues else '未发现结构异常']
+          ],
+          'actions': [
+            {'label': '打开课程主页', 'href': course_href, 'primary': false},
+            {'label': '管理课程', 'href': manage_href, 'primary': true}
+          ]
+        } %}
+        <tr data-xj-drawer-row data-xj-drawer-payload='{{ drawer_payload | tojson }}'>
+          <td data-label="课程"><a class="xj-table-title" href="{{ course_href }}">{{ course.name }}</a><small class="xj-table-sub">{{ course.id }}</small></td>
+          <td data-label="状态与来源"><span class="xj-pill" data-kind="{{ 'success' if course.workflow == 'published' else 'warning' if course.workflow in ['needs_review', 'unknown'] else 'neutral' }}">{{ course.workflowLabel }}</span><small class="xj-table-sub">{{ course.sourceLabel }}</small></td>
+          <td data-label="负责人">{{ course.teacherNames | join('、') if course.teacherNames else '尚未指定' }}</td>
+          <td data-label="规模" class="is-num">{{ course.studentCount }} 人 · {{ course.moduleCount }} 章 · {{ course.itemCount }} 题</td>
+          <td data-label="健康">{% if course.issues %}<span class="xj-pill" data-kind="warning">{{ course.issues | join('；') }}</span>{% else %}<span class="xj-pill" data-kind="success">正常</span>{% endif %}</td>
+          <td data-label="操作" class="is-actions"><div class="xj-row-actions"><a class="xj-btn xj-btn-ghost xj-btn-sm" href="{{ manage_href }}">详情</a></div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <section class="xj-empty-state"><h2>没有符合条件的课程</h2><p>调整搜索或来源筛选后重试。</p><a class="xj-btn xj-btn-secondary" href="/admin/dojos">重置</a></section>
+  {% endif %}
+
+  {% if (catalog.totalPages or 1) > 1 %}
+  <nav class="xj-pagination" aria-label="课程分页">
+    {% if catalog.previousUrl %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ catalog.previousUrl }}" rel="prev">上一页</a>{% else %}<span aria-disabled="true">上一页</span>{% endif %}
+    <span>第 {{ catalog.page }} / {{ catalog.totalPages }} 页</span>
+    {% if catalog.nextUrl %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ catalog.nextUrl }}" rel="next">下一页</a>{% else %}<span aria-disabled="true">下一页</span>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

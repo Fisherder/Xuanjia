@@ -1,0 +1,62 @@
+{% if user %}
+<aside class="learning-tutor-panel xj-tutor-drawer is-collapsed" data-learning-tutor>
+  <button type="button" class="learning-tutor-toggle xj-icon-btn" aria-expanded="false" aria-label="打开 AI 学习助手" title="打开 AI 学习助手">
+    <i class="fas fa-user-ninja" data-tutor-toggle-icon aria-hidden="true"></i>
+    <span class="sr-only">展开或收起 AI 学习助手</span>
+  </button>
+  <div class="learning-tutor-content">
+    <header class="learning-tutor-header">
+      <div>
+        <h4>AI 学习助手</h4>
+        <span class="learning-tutor-status is-checking" data-tutor-status role="status" hidden>
+          <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
+          <span>正在检查 AI 学习助手</span>
+        </span>
+      </div>
+      <div class="xj-tutor-hint-bar" role="group" aria-label="提示深度阶梯 H0-H4" data-tutor-hint-group>
+        <button type="button" class="xj-pill" data-tutor-hint-level="0" title="H0 概念追问">H0</button>
+        <button type="button" class="xj-pill" data-tutor-hint-level="1" data-active="true" title="H1 定位方向">H1</button>
+        <button type="button" class="xj-pill" data-tutor-hint-level="2" title="H2 原理提示">H2</button>
+        <button type="button" class="xj-pill" data-tutor-hint-level="3" title="H3 诊断步骤">H3</button>
+        <button type="button" class="xj-pill" data-tutor-hint-level="4" title="H4 复盘解释">H4</button>
+      </div>
+    </header>
+    <div class="learning-tutor-messages" data-tutor-messages aria-live="polite"></div>
+    <div class="learning-tutor-thinking" data-tutor-thinking hidden>
+      <span></span><span></span><span></span>
+      <small>正在流式结合本题教学资料和学习证据分析…</small>
+    </div>
+    <label class="learning-tutor-field learning-tutor-question">
+      <span>问题</span>
+      <textarea class="xj-input" rows="3" data-tutor-question placeholder="你下一步想理解或验证什么？"></textarea>
+    </label>
+    <div data-tutor-image-options hidden>
+      <label class="learning-tutor-field">
+        <span>附加已发布的课堂插图（可选）</span>
+        <select class="xj-sr-native" data-tutor-illustration disabled hidden tabindex="-1" aria-hidden="true">
+          <option value="">仅发送文字</option>
+        </select>
+      </label>
+      <label data-tutor-image-confirmation hidden>
+        <input type="checkbox" data-tutor-image-consent disabled>
+        同意将本轮选中的课堂插图发送给外部模型。
+      </label>
+    </div>
+    <p data-tutor-image-notice role="status" hidden></p>
+    <div class="xj-tutor-submit-row" style="display:flex;gap:8px;align-items:center;">
+      <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" style="flex:1;" data-tutor-send><span>询问 AI 学习助手</span></button>
+      <button type="button" class="xj-btn xj-btn-danger-ghost xj-btn-sm" data-tutor-stop hidden>停止</button>
+    </div>
+    <div class="xj-tutor-footer-links" style="display:flex;gap:12px;flex-wrap:wrap;">
+      <a class="learning-tutor-analysis-link" href="/guide" data-tutor-full-link>
+        <i class="fas fa-expand-alt" aria-hidden="true"></i>
+        <span>在完整助手中继续</span>
+      </a>
+      <a class="learning-tutor-analysis-link" href="/dojo/{{ dojo.reference_id }}/learning">
+        <i class="fas fa-chart-line" aria-hidden="true"></i>
+        <span>查看学习分析</span>
+      </a>
+    </div>
+  </div>
+</aside>
+{% endif %}

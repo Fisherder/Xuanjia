@@ -1,0 +1,19 @@
+services:
+  xuanjia-demo:
+    build:
+      context: .
+      dockerfile: Dockerfile.demo
+    container_name: xuanjia-demo
+    restart: unless-stopped
+    ports:
+      - "${DEMO_BIND_HOST:-127.0.0.1}:${DEMO_PORT:-8088}:8088"
+    environment:
+      - DEMO_PUBLIC_URL=${DEMO_PUBLIC_URL:-https://xuanjia.fisherder.top}
+      - GITHUB_REPO_URL=https://github.com/Fisherder/Xuanjia
+    mem_limit: 512m
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true

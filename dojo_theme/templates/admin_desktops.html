@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_segmented %}
+
+{% block body_class %}admin-product-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}运行环境{% endblock %}
+{% block xj_context_meta %}<span class="xj-pill" data-kind="neutral"><strong data-admin-summary-total>{{ runtime_catalog.total }}</strong> 个实例</span>{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<button type="button" class="xj-icon-btn xj-icon-btn-sm" data-admin-runtimes-refresh aria-label="刷新节点" title="刷新节点">{{ icon('refresh') }}</button>
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/admin-product.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="admin-product xj-stage-workspace" aria-labelledby="admin-desktops-title" data-xj-space="govern" data-xj-scene="governance">
+  <h1 id="admin-desktops-title" class="sr-only">运行环境</h1>
+
+  {% if runtime_catalog.degraded %}
+  <section class="xj-alert xj-alert-danger" role="alert">
+    <div>
+      <strong>暂时无法读取运行节点</strong>
+      <p>课程与用户数据仍然安全，请检查 Docker 节点连接后重试。{% if runtime_catalog.requestId %}请求编号：{{ runtime_catalog.requestId }}{% endif %}</p>
+    </div>
+    <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-admin-runtimes-refresh>重新加载</button>
+  </section>
+  {% endif %}
+
+  <form class="xj-filter-bar is-sticky" method="get" action="/admin/desktops" role="search">
+    <label class="xj-search-field">{{ icon('search') }}<input name="q" value="{{ runtime_catalog.query }}" placeholder="搜索用户、课程或题目标识" aria-label="搜索运行环境"></label>
+    {{ xj_segmented(
+      name='status',
+      selected=runtime_catalog.status,
+      aria_label='运行状态',
+      auto_submit=true,
+      options=[
+        ('all', '全部状态'),
+        ('running', '运行中'),
+        ('expired', '已过期')
+      ]
+    ) }}
+    {% if runtime_catalog.query or (runtime_catalog.status and runtime_catalog.status != 'all') %}
+    <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/admin/desktops">重置</a>
+    {% endif %}
+  </form>
+
+  <p class="admin-runtime-live-status sr-only" role="status" aria-live="polite"></p>
+
+  <div data-admin-runtimes-region>
+  {% if runtime_rows %}
+  <div class="xj-table-wrap">
+    <table class="xj-table is-borderless">
+      <thead><tr><th scope="col">学习者</th><th scope="col">状态</th><th scope="col">课程与题目</th><th scope="col">到期时间</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+      <tbody>
+      {% for runtime in runtime_rows %}
+        {% set drawer_payload = {
+          'sheetId': 'runtime-detail',
+          'sheetKey': runtime.userId | string,
+          'title': runtime.userName ~ ' · 运行容器',
+          'summary': (runtime.courseId or '课程信息不可用') ~ ' / ' ~ (runtime.challengeId or '未知题目'),
+          'fields': [
+            ['学习者', runtime.userName ~ '（用户 ' ~ runtime.userId ~ '）'],
+            ['运行状态', runtime.statusLabel],
+            ['所属课程', runtime.courseId or '课程信息不可用'],
+            ['章节与题目', (runtime.moduleId or '未知章节') ~ ' · ' ~ (runtime.challengeId or '未知题目')],
+            ['到期时间', runtime.expiresAt.strftime('%Y-%m-%d %H:%M') if runtime.expiresAt else '未提供']
+          ],
+          'actions': [
+            {'label': '进入容器桌面', 'href': runtime.desktopHref, 'primary': true}
+          ]
+        } %}
+        <tr data-xj-drawer-row data-xj-drawer-payload='{{ drawer_payload | tojson }}'>
+          <td data-label="学习者"><strong class="xj-table-title">{{ runtime.userName }}</strong><small class="xj-table-sub">#{{ runtime.userId }}</small></td>
+          <td data-label="状态"><span class="xj-pill" data-kind="{{ 'warning' if runtime.status == 'expired' else 'success' }}">{{ runtime.statusLabel }}</span></td>
+          <td data-label="课程与题目"><strong>{{ runtime.courseId or '课程信息不可用' }}</strong><small class="xj-table-sub">{{ runtime.moduleId or '未知章节' }} · {{ runtime.challengeId or '未知题目' }}</small></td>
+          <td data-label="到期时间" class="is-date">{{ runtime.expiresAt.strftime('%Y-%m-%d %H:%M') if runtime.expiresAt else '—' }}</td>
+          <td data-label="操作" class="is-actions">
+            <div class="xj-row-actions">
+              <a class="xj-btn xj-btn-ghost xj-btn-sm" href="{{ runtime.desktopHref }}">查看</a>
+              <button
+                type="button"
+                class="xj-btn xj-btn-danger-ghost xj-btn-sm"
+                data-admin-runtime-stop
+                data-user-id="{{ runtime.userId }}"
+                data-user-name="{{ runtime.userName }}"
+                data-stop-endpoint="/pwncollege_api/v1/workspace/admin/runtimes/{{ runtime.userId }}/stop"
+                aria-label="停止 {{ runtime.userName }} 的运行环境"
+              >停止</button>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif not runtime_catalog.degraded %}
+  <section class="xj-empty-state"><h2>当前没有符合条件的运行环境</h2><p>目前没有活动容器，历史学习尝试未被删除。</p>{% if runtime_catalog.query or runtime_catalog.status != 'all' %}<a class="xj-btn xj-btn-secondary" href="/admin/desktops">重置</a>{% endif %}</section>
+  {% endif %}
+
+  {% if (runtime_catalog.totalPages or 1) > 1 %}
+  <nav class="xj-pagination" aria-label="环境分页">
+    {% if runtime_catalog.previousUrl %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ runtime_catalog.previousUrl }}" rel="prev">上一页</a>{% else %}<span aria-disabled="true">上一页</span>{% endif %}
+    <span>第 {{ runtime_catalog.page }} / {{ runtime_catalog.totalPages }} 页</span>
+    {% if runtime_catalog.nextUrl %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ runtime_catalog.nextUrl }}" rel="next">下一页</a>{% else %}<span aria-disabled="true">下一页</span>{% endif %}
+  </nav>
+  {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/admin-runtimes.js', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

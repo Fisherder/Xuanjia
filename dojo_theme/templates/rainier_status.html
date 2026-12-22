@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block body_class %}xj-page-rainier{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}实验平台回传{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-rainier-stage {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+  }
+  .xj-rainier-card {
+    padding: 24px 26px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .xj-rainier-card h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-rainier-card p {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-rainier-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    background: var(--cgpt-bg-composer);
+    color: var(--cgpt-text-primary);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .xj-rainier-status-pill[data-state="SENT"] { color: var(--cgpt-accent-brand); }
+  .xj-rainier-status-pill[data-state="REJECTED"],
+  .xj-rainier-status-pill[data-state="UNCERTAIN"] { color: var(--cgpt-status-danger); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="xj-stage-form xj-rainier-stage" aria-labelledby="rainier-status-title" data-xj-space="learn" data-xj-scene="player">
+  <div class="xj-rainier-card">
+    <span style="font-size:12px;font-weight:500;color:var(--cgpt-accent-brand);">虚拟仿真回传状态</span>
+    <h1 id="rainier-status-title">实验平台回传</h1>
+    {% if error %}<p role="status" style="padding:10px 12px;border-radius:10px;background:var(--cgpt-bg-sidebar);color:var(--cgpt-text-primary);">{{ error }}</p>{% endif %}
+
+    {% if run %}
+    <p>当前预约：<strong style="color:var(--cgpt-text-primary);">{{ run.exp_id }}</strong>。仅关联从该预约进入后新启动的本题作答。</p>
+
+    {% if record %}
+    {% set states = {'QUEUED':'已排队', 'SENDING':'正在回传', 'SENT':'平台已确认保存', 'REJECTED':'平台未接受数据', 'UNCERTAIN':'回传结果待核对', 'SUPERSEDED':'已有更新评测'} %}
+    <span class="xj-rainier-status-pill" data-state="{{ record.status }}" role="status">
+      回传状态：{{ states.get(record.status, record.status) }}{% if record.response_code %}（平台响应码 {{ record.response_code }}）{% endif %}
+    </span>
+    {% if record.status in ['UNCERTAIN', 'REJECTED', 'SENDING'] %}
+    <p>请联系管理员核对平台记录，确认后处理；刷新本页不会重复提交。</p>
+    {% endif %}
+    {% endif %}
+
+    {% if preview %}
+    <div style="padding:14px 16px;border-radius:10px;background:var(--cgpt-bg-sidebar);border:1px solid var(--cgpt-border-subtle);display:flex;flex-direction:column;gap:8px;">
+      <p><strong style="color:var(--cgpt-text-primary);">正式成绩：{{ assessment.total_score }} / 100</strong> · 回传 {{ preview.expScoreDetails | length }} 个过程与成绩步骤。</p>
+      {% if preview.ai_data %}
+      <p>本次已记录 {{ preview.ai_data.ai_call_count }} 次模型请求，覆盖：{{ preview.ai_data.ai_usage_scenarios | join('、') }}。</p>
+      {% else %}
+      <p>本次没有关联的 AI 调用记录，将省略 AI 数据字段。</p>
+      {% endif %}
+      <p style="font-size:13px;">回传内容包含正式成绩、实际活动步骤和 AI 使用统计，不包含完整对话或私有解法。</p>
+    </div>
+    {% if not send_enabled %}
+    <p>当前为联调预览，管理员尚未启用正式发送。</p>
+    {% elif not record %}
+    <form method="post" action="/integrations/rainier/status">
+      <input type="hidden" name="nonce" value="{{ Session.nonce }}">
+      <input type="hidden" name="assessmentId" value="{{ assessment.id }}">
+      <button class="xj-btn xj-btn-primary xj-btn-md" type="submit">提交本次实验数据</button>
+    </form>
+    {% endif %}
+    {% endif %}
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+      <a class="xj-btn xj-btn-secondary xj-btn-md" href="/integrations/rainier/status">刷新回传状态</a>
+      <a class="xj-btn xj-btn-ghost xj-btn-md" href="/dojos">返回课程目录</a>
+    </div>
+    {% else %}
+    <div>
+      <a class="xj-btn xj-btn-secondary xj-btn-md" href="/dojos">返回课程目录</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

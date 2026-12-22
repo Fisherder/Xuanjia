@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_select, xj_segmented %}
+
+{% block body_class %}admin-product-page{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}新建题目{% endblock %}
+{% block xj_stage_class %}xj-stage-form{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-ghost xj-btn-sm" href="/admin/challenges">{{ icon('arrow-left') }}返回题目列表</a>
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<section class="admin-product admin-form-shell xj-stage-form" aria-labelledby="admin-challenge-new-title" data-xj-space="govern" data-xj-scene="governance">
+  <h1 id="admin-challenge-new-title" class="sr-only">新建题目</h1>
+
+  <form id="admin-challenge-create-form" class="xj-surface admin-form-card" novalidate>
+    <div id="admin-challenge-create-status" class="hub-notice" role="status" aria-live="polite" hidden></div>
+
+    <div class="admin-form-grid">
+      <label class="xj-field">
+        <span class="xj-label">题目名称 <em class="admin-required">*</em></span>
+        <input class="xj-input" type="text" name="name" required maxlength="80" placeholder="输入题目名称">
+      </label>
+
+      <label class="xj-field">
+        <span class="xj-label">题目分类 <em class="admin-required">*</em></span>
+        <input class="xj-input" type="text" name="category" required maxlength="80" placeholder="例如：Web / Pwn / Reverse">
+      </label>
+
+      <div class="xj-field">
+        <span class="xj-label">题目类型</span>
+        {{ xj_select(
+          id='admin-new-challenge-type',
+          name='type',
+          selected='standard',
+          aria_label='题目类型',
+          options=challenge_types
+        ) }}
+      </div>
+
+      <label class="xj-field">
+        <span class="xj-label">分值</span>
+        <input class="xj-input" type="number" name="value" value="100" min="0" max="100000" step="1">
+      </label>
+    </div>
+
+    <div class="xj-field">
+      <span class="xj-label">可见状态</span>
+      {{ xj_segmented(
+        id='admin-new-challenge-state',
+        name='state',
+        selected='hidden',
+        aria_label='可见状态',
+        options=[
+          ('hidden', '已隐藏'),
+          ('visible', '公开可见')
+        ]
+      ) }}
+    </div>
+
+    <label class="xj-field">
+      <span class="xj-label">题目描述</span>
+      <textarea class="xj-input" name="description" rows="6" placeholder="支持 Markdown 格式，描述实验背景、目标与提交要求"></textarea>
+    </label>
+
+    <footer class="admin-form-actions">
+      <a class="xj-btn xj-btn-ghost" href="/admin/challenges">取消</a>
+      <button id="admin-challenge-create-submit" class="xj-btn xj-btn-primary" type="submit">{{ icon('plus') }}<span>创建题目</span></button>
+    </footer>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("admin-challenge-create-form");
+  var statusEl = document.getElementById("admin-challenge-create-status");
+  var submitBtn = document.getElementById("admin-challenge-create-submit");
+  if (!form) return;
+
+  function showStatus(message, tone) {
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.dataset.tone = tone || "info";
+    statusEl.hidden = !message;
+  }
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var name = String(form.elements.name.value || "").trim();
+    var category = String(form.elements.category.value || "").trim();
+    if (!name || !category) {
+      showStatus("请完整填写题目名称与题目分类。", "danger");
+      return;
+    }
+    var payload = {
+      name: name,
+      category: category,
+      type: String(form.elements.type.value || "standard"),
+      value: Number(form.elements.value.value || 0),
+      state: String(form.elements.state.value || "hidden"),
+      description: String(form.elements.description.value || "")
+    };
+    submitBtn.disabled = true;
+    showStatus("正在创建题目…", "info");
+    try {
+      var csrf = (window.init && window.init.csrfNonce) || "";
+      var response = await fetch("/api/v1/challenges", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: Object.assign(
+          { "Content-Type": "application/json", Accept: "application/json" },
+          csrf ? { "CSRF-Token": csrf } : {}
+        ),
+        body: JSON.stringify(payload)
+      });
+      var data = await response.json().catch(function () { return {}; });
+      if (!response.ok || data.success === false) {
+        var errors = data.errors && typeof data.errors === "object"
+          ? Object.values(data.errors).flat().join("；")
+          : "";
+        throw new Error(errors || data.message || "创建题目失败，请检查输入信息。");
+      }
+      var createdId = data.data && data.data.id;
+      showStatus("题目创建成功，正在跳转…", "success");
+      window.location.href = createdId ? ("/admin/challenges/" + encodeURIComponent(createdId)) : "/admin/challenges";
+    } catch (err) {
+      showStatus(err && err.message ? err.message : "创建题目失败。", "danger");
+      submitBtn.disabled = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

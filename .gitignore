@@ -1,0 +1,75 @@
+# Operating systems and editors
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Python caches, coverage and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+
+# JavaScript dependencies and generated output
+node_modules/
+.next/
+.next-*/
+dist/
+!dojo_theme/static/dist/
+!dojo_theme/static/dist/*
+dojo_theme/static/dist/.manifest-history.json
+services/cocreation-workbench/build-meta.json
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+services/deepseek-harness/courseware-compiler.mjs
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!*.env.example
+ops/deployment.env
+
+# Runtime state, build caches and verification artifacts
+/data/
+/cache/
+/output/
+/opt/
+/sensai/
+/ai_secedu_dev.db
+/*.sqlite
+/*.sqlite3
+
+ops/deployment.env.bak-*
+
+dojo/dojo-init.bak-*
+
+# Local deployment workspaces and backups
+/.cache/
+/.codex-backups/
+/.codex-stage/
+/.deploy-backups/
+/.release-stages/
+/.local-state/
+/.tmp-exp*/
+/core
+/workspace/*-20*/
+/windows2000-*-20*/
+**/.codegraph/
+._*
+*.bak*
+*.orig
+*.before-*
+
+/.impeccable/review/
+
+/docker-compose.staging.yml

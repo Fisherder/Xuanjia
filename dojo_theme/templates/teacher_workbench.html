@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% set workbench_ver = (workbench_ui_version | default('v4')) | lower %}
+{% block body_class %}cocreation-workbench-page{% if workbench_ver == 'v3' %} is-legacy-v3{% endif %}{% endblock %}
+{% block navigation %}
+{% if workbench_ver == 'v3' %}
+{% set active_navigation = namespace(items=[]) %}
+{% for item in product_context.navigation %}
+{% set active_navigation.items = active_navigation.items + [dict(item, current=item.href == '/teacher?view=conversation')] %}
+{% endfor %}
+{% set product_context = dict(product_context, navigation=active_navigation.items) %}
+{% include "components/navbar.html" %}
+{% endif %}
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='vendor/katex/katex.min.css', v='0.16.9-local') }}">
+{% if workbench_ver != 'v3' %}
+<script>document.documentElement.classList.add('is-cocreation-workbench');</script>
+<style>
+  html:has(body.cocreation-workbench-page:not(.is-legacy-v3)),
+  html.is-cocreation-workbench {
+    font-size: 16px !important;
+    height: 100dvh !important;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+    scroll-padding-top: 0 !important;
+  }
+  body.cocreation-workbench-page:not(.is-legacy-v3) {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100vw;
+    height: 100dvh !important;
+    overflow: hidden !important;
+    background: var(--cgpt-shell-bg, #ffffff) !important;
+    background-image: none !important;
+  }
+  :root[data-aisecedu-theme="dark"] body.cocreation-workbench-page:not(.is-legacy-v3) {
+    --cgpt-shell-bg: #212121;
+  }
+  body.cocreation-workbench-page:not(.is-legacy-v3) > .product-skip-link:not(:focus) {
+    position: fixed;
+    top: -100px;
+  }
+  body.cocreation-workbench-page:not(.is-legacy-v3) > main#main-content {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100vw;
+    height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  #cocreation-workbench {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 100;
+    contain: strict;
+    background: var(--cgpt-shell-bg, #ffffff);
+  }
+</style>
+{% else %}
+<style>
+  #cocreation-workbench {
+    position: fixed;
+    inset: var(--product-nav-height, 60px) 0 0;
+    z-index: 100;
+    contain: layout;
+    background: var(--theme-bg);
+    color: var(--theme-text);
+  }
+</style>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div
+  id="cocreation-workbench"
+  data-role="{{ agent_role | default('teacher') }}"
+  data-owner-id="{{ agent_owner_id }}"
+  data-ui-version="{{ workbench_ver }}"
+  data-katex-css="{{ url_for('views.themes_beta', path='vendor/katex/katex.min.css', v='0.16.9-local') }}"
+  {% if scoped_teaching_agent %}data-scoped-teaching="true"{% endif %}
+>
+  <noscript>
+    <div style="display:grid;place-items:center;height:100dvh;font-family:system-ui,sans-serif">
+      <p>AI 共创需要启用 JavaScript。<a href="/teacher/courses">返回课程中心</a></p>
+    </div>
+  </noscript>
+</div>
+{% endblock %}
+{% block scripts %}
+<script defer src="{{ url_for('views.themes_beta', path='vendor/katex/katex.min.js', v='0.16.9-local') }}"></script>
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/workbench-v3/app-8f1962e4d08e.js', v='8f1962e4d08e') }}"></script>
+{% endblock %}

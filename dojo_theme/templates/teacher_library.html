@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_select, xj_segmented %}
+
+{% block body_class %}course-system-page teacher-library-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}教学素材库{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<button id="library-save-open" type="button" class="xj-btn xj-btn-sm xj-btn-primary" data-library-open-save>{{ icon('plus') }}收入素材</button>
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/teacher-library.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .library-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .library-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .library-top-row > .xj-segmented {
+    width: fit-content;
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
+  .library-toolbar {
+    min-height: 40px;
+    padding: 4px 0;
+  }
+  .library-main {
+    min-width: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .library-collection-popover-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .library-collection-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 40;
+    min-width: 220px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .library-collection-menu .xj-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+  .library-collection-menu .xj-menu-item.is-active {
+    font-weight: 600;
+    background: var(--cgpt-bg-hover);
+  }
+  .library-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .library-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+  }
+  .library-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .library-card-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .library-pick {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .library-card:hover .library-pick,
+  .library-card:focus-within .library-pick,
+  .library-card.is-selected .library-pick,
+  #teacher-library.has-selection .library-pick {
+    opacity: 1;
+  }
+  .library-card-more {
+    position: relative;
+    opacity: 0.4;
+    transition: opacity 0.15s ease;
+  }
+  .library-card:hover .library-card-more,
+  .library-card:focus-within .library-card-more,
+  .library-card-more[open] {
+    opacity: 1;
+  }
+  .library-card-more > summary {
+    list-style: none;
+  }
+  .library-card-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .library-card h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--cgpt-text-primary);
+  }
+  .library-card p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--cgpt-text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .library-card-meta {
+    font-size: 12px;
+    color: var(--cgpt-text-tertiary);
+    margin-top: auto;
+  }
+  .library-card footer {
+    padding-top: 8px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section id="teacher-library" class="library-shell xj-stage-workspace" aria-labelledby="teacher-library-title" data-xj-space="teach" data-xj-scene="library">
+  <h1 id="teacher-library-title" class="sr-only">教学素材库</h1>
+  <input type="hidden" id="library-type" value="">
+
+  <div class="library-top-row">
+    <div class="xj-segmented" role="group" aria-label="素材类型快速筛选" data-xj-library-pills>
+      <button type="button" class="xj-segmented-item is-active" data-library-pill="" aria-pressed="true">全部素材</button>
+      <button type="button" class="xj-segmented-item" data-library-pill="slide-deck" aria-pressed="false">课件</button>
+      <button type="button" class="xj-segmented-item" data-library-pill="assignment" aria-pressed="false">测验与作业</button>
+      <button type="button" class="xj-segmented-item" data-library-pill="simulation" aria-pressed="false">交互演示</button>
+      <button type="button" class="xj-segmented-item" data-library-pill="practice" aria-pressed="false">实践题</button>
+      <button type="button" class="xj-segmented-item" data-library-pill="debate" aria-pressed="false">AI 辩论</button>
+    </div>
+    <span id="library-notice" class="xj-pill" data-kind="neutral" role="status" aria-live="polite">0 项</span>
+  </div>
+
+  <section class="library-main" aria-label="素材列表">
+    <div class="xj-filter-bar is-sticky library-toolbar">
+      <label class="xj-search-field library-search">{{ icon('search') }}<input id="library-search" type="search" maxlength="240" placeholder="搜索素材名称或说明" aria-label="搜索素材"></label>
+      <div class="library-collection-popover-wrap" id="library-collection-popover">
+        <button id="library-collection-trigger" type="button" class="xj-btn xj-btn-secondary xj-btn-sm" aria-haspopup="menu" aria-expanded="false" aria-controls="library-collection-menu">
+          <span id="library-collection-label">全部分类</span>{{ icon('chevron-down', '', 14) }}
+        </button>
+        <div id="library-collection-menu" class="xj-popover library-collection-menu" role="menu" hidden>
+          <button id="library-all-collections" class="xj-menu-item is-active" type="button" role="menuitemradio" aria-checked="true"><span>全部分类</span></button>
+          <div id="library-collections" role="group" aria-label="课程分类"></div>
+          <div class="xj-menu-divider" role="separator"></div>
+          <button id="library-collection-open" class="xj-menu-item" type="button" role="menuitem">{{ icon('plus', '', 14) }}<span>新建分类</span></button>
+        </div>
+      </div>
+      {{ xj_segmented(
+        id='library-scope',
+        selected='all',
+        aria_label='素材范围',
+        options=[
+          ('all', '全部可用'),
+          ('mine', '我的素材'),
+          ('shared', '教师共享'),
+          ('archived', '我的归档')
+        ]
+      ) }}
+    </div>
+    <div id="library-selection-bar" class="xj-bulk-bar library-selection" hidden>
+      <span id="library-selected-count"></span>
+      <div class="xj-cta-row">
+        <button id="library-selection-clear" class="xj-btn xj-btn-ghost xj-btn-sm" type="button">取消选择</button>
+        <button id="library-import-open" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">加入我的课程</button>
+      </div>
+    </div>
+    <div id="library-items" class="library-grid xj-card-grid" aria-busy="true"></div>
+    <div id="library-empty" class="xj-empty-state library-empty" hidden>
+      <h2>这里还没有素材</h2>
+      <p>点击右上角“收入素材”，或调整分类和搜索条件。</p>
+    </div>
+    <nav id="library-pagination" class="xj-pagination library-pagination" aria-label="素材分页" hidden>
+      <button id="library-prev" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">上一页</button>
+      <span id="library-page"></span>
+      <button id="library-next" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">下一页</button>
+    </nav>
+    <section id="library-result" class="library-result xj-surface" aria-label="选用结果" hidden></section>
+  </section>
+
+  <dialog id="library-save-dialog" aria-labelledby="library-save-heading">
+    <form id="library-save-form">
+      <header><h2 id="library-save-heading">保存已有内容</h2><button type="button" class="xj-icon-btn xj-icon-btn-sm" data-library-close aria-label="关闭">{{ icon('close') }}</button></header>
+      <p>保存完整版本到素材库，不移动原内容，也不会发布给学生。</p>
+      <div id="library-source-picker">
+        <div class="xj-filter-bar library-toolbar">
+          {{ xj_select(
+            id='library-source-kind',
+            selected='artifact',
+            aria_label='来源类型',
+            options=[
+              ('artifact', '课件与演示项目'),
+              ('assignment', '测验与作业'),
+              ('practice', '实践题草稿'),
+              ('challenge', '已发布实践题')
+            ]
+          ) }}
+          {{ xj_select(
+            id='library-source-course',
+            selected='',
+            aria_label='来源课程',
+            options=[('', '全部课程与独立项目')]
+          ) }}
+          <label class="xj-search-field">{{ icon('search') }}<input id="library-source-search" type="search" placeholder="按名称查找" maxlength="240" aria-label="查找内容"></label>
+        </div>
+        <div id="library-sources" class="library-source-list" role="group" aria-label="选择已有内容"></div>
+        <div class="xj-pagination library-pagination"><button id="library-source-prev" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">上一页</button><span id="library-source-page"></span><button id="library-source-next" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">下一页</button></div>
+      </div>
+      <p id="library-source-chosen" role="status"></p>
+      <label class="xj-field"><span class="xj-label">素材名称</span><input class="xj-input" id="library-title" required maxlength="240"></label>
+      <label class="xj-field"><span class="xj-label">素材说明</span><textarea class="xj-input" id="library-description" maxlength="2000" rows="3" placeholder="适合什么课、怎么用，可以简短说明"></textarea></label>
+      <fieldset><legend>放入课程分类（可多选）</legend><div id="library-save-collections" class="library-checkboxes"></div></fieldset>
+      <div>
+        <span class="xj-eyebrow">谁可以选用</span>
+        {{ xj_segmented(
+          id='library-visibility',
+          selected='private',
+          aria_label='谁可以选用',
+          options=[('private', '仅自己'), ('teachers', '共享给本平台教师')]
+        ) }}
+      </div>
+      <p class="library-help">教师共享包括教学内容及配套答案、运行文件；学生不能访问素材库。</p>
+      <p id="library-save-error" role="alert"></p>
+      <footer><button class="xj-btn xj-btn-secondary" type="button" data-library-close>取消</button><button id="library-save-submit" type="submit" class="xj-btn xj-btn-primary">保存到素材库</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="library-collection-dialog" aria-labelledby="library-collection-heading">
+    <form id="library-collection-form">
+      <header><h2 id="library-collection-heading">新建课程分类</h2><button type="button" class="xj-icon-btn xj-icon-btn-sm" data-library-close aria-label="关闭">{{ icon('close') }}</button></header>
+      <div><span class="xj-eyebrow">参考已有课程（可选）</span>{{ xj_select(id='library-collection-course', selected='', aria_label='参考已有课程', options=[('', '自定义分类')]) }}</div>
+      <label class="xj-field"><span class="xj-label">分类名称</span><input class="xj-input" id="library-collection-name" required maxlength="128" placeholder="如：软件安全、密码学"></label>
+      <p id="library-collection-error" role="alert"></p>
+      <footer><button class="xj-btn xj-btn-secondary" type="button" data-library-close>取消</button><button type="submit" class="xj-btn xj-btn-primary">创建分类</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="library-import-dialog" aria-labelledby="library-import-heading">
+    <form id="library-import-form">
+      <header><h2 id="library-import-heading">加入我的课程</h2><button type="button" class="xj-icon-btn xj-icon-btn-sm" data-library-close aria-label="关闭">{{ icon('close') }}</button></header>
+      <div id="library-import-items"></div>
+      <div><span class="xj-eyebrow">目标课程</span>{{ xj_select(id='library-target-course', required=true, aria_label='目标课程', options=[('', '请选择课程')]) }}</div>
+      <div><span class="xj-eyebrow">目标章节</span>{{ xj_select(id='library-target-module', required=true, aria_label='目标章节', options=[('', '请选择章节')]) }}</div>
+      <p>将创建可独立修改的草稿，保留素材来源版本。测验不复制学生成绩或截止时间；实践题仍须通过原有发布检查。</p>
+      <p id="library-import-error" role="alert"></p>
+      <footer><button class="xj-btn xj-btn-secondary" type="button" data-library-close>取消</button><button type="submit" class="xj-btn xj-btn-primary">确认加入课程</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="library-archive-dialog" aria-labelledby="library-archive-heading">
+    <form id="library-archive-form">
+      <header><h2 id="library-archive-heading">归档素材</h2><button type="button" class="xj-icon-btn xj-icon-btn-sm" data-library-close aria-label="关闭">{{ icon('close') }}</button></header>
+      <p id="library-archive-description"></p>
+      <p id="library-archive-error" role="alert"></p>
+      <footer><button class="xj-btn xj-btn-secondary" type="button" data-library-close>取消</button><button id="library-archive-submit" type="submit" class="xj-btn xj-btn-primary">确认归档</button></footer>
+    </form>
+  </dialog>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('views.themes', path='js/dojo/learning-common.js') }}"></script>
+<script src="{{ url_for('views.themes_beta', path='js/dojo/teacher-library.js', v='library-minimal-20261221-1') }}"></script>
+{% endblock %}

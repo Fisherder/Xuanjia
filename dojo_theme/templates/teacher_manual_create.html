@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_select %}
+
+{% set is_course = create_kind == 'course' %}
+{% set is_chapter = create_kind == 'chapter' %}
+{% set is_practice = create_kind == 'practice' %}
+{% set course_reference = dojo.reference_id if dojo else '' %}
+{% set course_name = dojo.name if dojo else '' %}
+{% set ai_assist_href = ('/teacher?intent=create_course&returnTo=' ~ (request.full_path | urlencode)) if is_course else (('/teacher?dojo=' ~ (course_reference | urlencode) ~ '&intent=create_chapter&returnTo=' ~ (request.full_path | urlencode)) if is_chapter else ('/teacher?dojo=' ~ (course_reference | urlencode) ~ '&intent=create_lab&returnTo=' ~ (request.full_path | urlencode) ~ '&prompt=' ~ (('为课程「' ~ course_name ~ '」共创一道可验证的 CTF 实训题并配置判题条件') | urlencode))) %}
+
+{% block body_class %}course-system-page teacher-manual-create-page{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}{{ '新建课程' if is_course else ('新建章节' if is_chapter else '新建实践题') }}{% endblock %}
+{% block xj_stage_class %}xj-stage-form{% endblock %}
+{% block xj_context_actions %}
+{% if not is_course %}
+<span class="xj-pill" data-kind="neutral">{{ course_name }}{% if is_practice %} · <span id="manual-autosave-state" role="status" aria-live="polite">尚未修改</span>{% endif %}</span>
+{% endif %}
+{% endblock %}
+
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/course-hub.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div id="teacher-manual-create" class="manual-create-shell xj-stage-form"
+      data-create-kind="{{ create_kind }}"
+      data-dojo-id="{{ course_reference }}"
+      data-dojo-name="{{ course_name }}"
+      data-xj-space="teach"
+      data-xj-scene="course-admin">
+  <div id="manual-notice" class="hub-notice" role="status" hidden></div>
+
+  <h1 class="sr-only">{{ '新建课程' if is_course else ('新建章节' if is_chapter else '新建实践题') }}</h1>
+
+  {% if is_practice %}
+  <nav class="manual-section-nav xj-filter-bar is-sticky" aria-label="题目表单分区">
+    <a class="xj-btn xj-btn-ghost xj-btn-sm" href="#manual-section-content">题目与目标</a>
+    <a class="xj-btn xj-btn-ghost xj-btn-sm" href="#manual-section-validation">验证与解法</a>
+    <a class="xj-btn xj-btn-ghost xj-btn-sm" href="#manual-section-runtime">运行环境</a>
+  </nav>
+  {% endif %}
+
+  <div class="manual-create-layout" style="grid-template-columns:minmax(0,1fr);max-width:860px;margin-inline:auto;">
+    <form id="manual-create-form" class="manual-form-card xj-surface" novalidate>
+      {% if is_course %}
+      <section id="manual-section-content" class="manual-form-section">
+        <div class="manual-section-heading"><h2>课程基本信息</h2><p>展示在教师课程中心和学习者目录。</p></div>
+        <div class="manual-field-grid">
+          <label class="xj-field manual-field is-wide"><span class="xj-label">课程名称 <em>必填</em></span><input class="xj-input" id="manual-name" name="name" type="text" maxlength="128" autocomplete="off" placeholder="例如：软件安全" required></label>
+          <label class="xj-field manual-field is-wide"><span class="xj-label">课程简介</span><textarea class="xj-input" id="manual-description" name="description" rows="4" maxlength="24000" placeholder="用一两句话说明课程面向谁、学习什么。"></textarea></label>
+          <fieldset class="manual-field manual-choice-group is-wide"><legend>谁可以看到课程</legend><label><input type="radio" name="access" value="private" checked><span><strong>仅课程成员</strong><small>适合备课和内部教学</small></span></label><label><input type="radio" name="access" value="public"><span><strong>所有登录用户</strong><small>可在公开课程中访问</small></span></label></fieldset>
+        </div>
+      </section>
+
+      <section class="manual-form-section is-optional">
+        <label class="manual-section-toggle"><input class="xj-checkbox" id="manual-initial-enabled" type="checkbox"><span><strong>同时创建第一章</strong><small>推荐：课程创建后可以直接添加实践题。</small></span></label>
+        <div id="manual-initial-fields" class="manual-field-grid" hidden>
+          <label class="xj-field manual-field is-wide"><span class="xj-label">章节名称 <em>必填</em></span><input class="xj-input" id="manual-initial-name" type="text" maxlength="128" placeholder="例如：缓冲区溢出基础"></label>
+          <label class="xj-field manual-field is-wide"><span class="xj-label">章节简介</span><textarea class="xj-input" id="manual-initial-description" rows="3" maxlength="24000" placeholder="说明本章的学习目标和内容范围。"></textarea></label>
+        </div>
+      </section>
+      {% elif is_chapter %}
+      <section class="manual-form-section">
+        <div class="manual-section-heading"><h2>章节基本信息</h2><p>建立清晰的章节边界，后续课件、实践题与学情归属本章。</p></div>
+        <div class="manual-field-grid">
+          <label class="xj-field manual-field is-wide"><span class="xj-label">章节名称 <em>必填</em></span><input class="xj-input" id="manual-name" name="name" type="text" maxlength="128" autocomplete="off" placeholder="例如：栈溢出原理与利用" required></label>
+          <label class="xj-field manual-field is-wide"><span class="xj-label">章节简介</span><textarea class="xj-input" id="manual-description" name="description" rows="5" maxlength="24000" placeholder="说明学习目标、先修知识和内容范围。"></textarea></label>
+        </div>
+      </section>
+      {% else %}
+      {% if not dojo.modules %}
+      <div class="manual-blocking-state xj-alert" role="alert"><span>{{ icon('layer-group') }}</span><div><strong>请先创建章节</strong><p>实践题必须归属一个章节，创建章节后再回来填写题目。</p></div><a class="xj-btn xj-btn-secondary xj-btn-sm" href="/teacher/courses/{{ course_reference | urlencode }}/chapters/new">新建章节</a></div>
+      {% endif %}
+      <section id="manual-section-content" class="manual-form-section">
+        <div class="manual-section-heading"><h2>题目与学习目标</h2><p>学生会直接看到题目名称、说明和学习目标。</p></div>
+        <div class="manual-field-grid">
+          {% set module_opts = namespace(items=[{'value': '', 'label': '请选择章节', 'attrs': {}}]) %}
+          {% for module in dojo.modules %}
+            {% set module_opts.items = module_opts.items + [{'value': module.id, 'label': module.name or '未命名章节', 'attrs': {'module-index': module.module_index}}] %}
+          {% endfor %}
+          <div class="xj-field manual-field">
+            <span class="xj-label">所属章节 <em>必填</em></span>
+            {{ xj_select(
+              id='manual-module',
+              name='moduleId',
+              selected=selected_module_id or '',
+              aria_label='所属章节',
+              required=true,
+              disabled=(not dojo.modules),
+              options=module_opts.items
+            ) }}
+          </div>
+          <label class="xj-field manual-field"><span class="xj-label">题目名称 <em>必填</em><a class="manual-field-ai" href="/teacher" target="_blank" rel="noopener" data-ai-field="title">{{ icon('sparkles') }}协助拟题</a></span><input class="xj-input" id="manual-name" name="title" type="text" maxlength="128" autocomplete="off" placeholder="例如：经典栈溢出入门" required {% if not dojo.modules %}disabled{% endif %}></label>
+          <div class="xj-field manual-field">
+            <span class="xj-label">类型</span>
+            {{ xj_select(
+              id='manual-category',
+              name='category',
+              selected='GENERAL',
+              aria_label='题目类型',
+              disabled=(not dojo.modules),
+              options=[
+                ('GENERAL', '综合'),
+                ('WEB', 'Web 安全'),
+                ('PWN', '二进制安全'),
+                ('REV', '逆向工程'),
+                ('CRYPTO', '密码学'),
+                ('FORENSICS', '数字取证')
+              ]
+            ) }}
+          </div>
+          <div class="xj-field manual-field">
+            <span class="xj-label">难度</span>
+            {{ xj_select(
+              id='manual-difficulty',
+              name='difficulty',
+              selected='2',
+              aria_label='题目难度',
+              disabled=(not dojo.modules),
+              options=[
+                ('1', '入门'),
+                ('2', '基础'),
+                ('3', '进阶'),
+                ('4', '困难'),
+                ('5', '挑战')
+              ]
+            ) }}
+          </div>
+          <label class="manual-check-field is-wide"><input class="xj-checkbox" id="manual-required" type="checkbox" checked {% if not dojo.modules %}disabled{% endif %}><span><strong>设为必修题</strong><small>计入本章节完成进度</small></span></label>
+          <label class="xj-field manual-field is-wide"><span class="xj-label">题目说明 <em>必填</em><a class="manual-field-ai" href="/teacher" target="_blank" rel="noopener" data-ai-field="description">{{ icon('sparkles') }}协助完善</a></span><textarea class="xj-input" id="manual-description" name="description" rows="8" minlength="40" maxlength="24000" placeholder="说明背景、任务目标、可用环境以及取得 Flag 的条件。至少 40 个字符。" required {% if not dojo.modules %}disabled{% endif %}></textarea><small><b id="manual-description-count">0</b> / 40 个最少字符</small></label>
+          <label class="xj-field manual-field is-wide"><span class="xj-label">学习目标 <em>必填</em><a class="manual-field-ai" href="/teacher" target="_blank" rel="noopener" data-ai-field="objectives">{{ icon('sparkles') }}基于题面生成</a></span><textarea class="xj-input" id="manual-objectives" rows="4" placeholder="每行一项目标，例如：&#10;理解栈帧的基本结构&#10;能够定位覆盖返回地址所需的偏移" required {% if not dojo.modules %}disabled{% endif %}></textarea><small>每行一项，填写 1–12 项。</small></label>
+          <label class="xj-field manual-field is-wide"><span class="xj-label">标签</span><input class="xj-input" id="manual-tags" type="text" maxlength="500" placeholder="例如：栈溢出, x86-64, 入门" {% if not dojo.modules %}disabled{% endif %}><small>用逗号分隔，便于后续筛选。</small></label>
+        </div>
+      </section>
+
+      <section id="manual-section-validation" class="manual-form-section">
+        <div class="manual-section-heading"><h2>Flag 验证与教师解法</h2><p>验证答案只用于私有门禁，不会显示在学生题面中。</p></div>
+        <div class="manual-field-grid">
+          <label class="xj-field manual-field is-wide"><span class="xj-label">验证答案 <em>必填</em></span><span class="manual-secret-input"><input class="xj-input" id="manual-expected-answer" type="password" maxlength="512" autocomplete="new-password" placeholder="填写用于私有检查的唯一答案" required {% if not dojo.modules %}disabled{% endif %}><button id="manual-answer-toggle" class="xj-icon-btn xj-icon-btn-sm" type="button" aria-label="显示答案" {% if not dojo.modules %}disabled{% endif %}>{{ icon('eye') }}</button></span><small>学生用它通过私有检查获取动态 Flag，请勿在题面或起始文件中泄露。</small></label>
+          <label class="xj-field manual-field is-wide"><span class="xj-label">教师解法</span><textarea class="xj-input" id="manual-teacher-solution" rows="6" maxlength="24000" placeholder="记录关键思路、操作步骤和取得 Flag 的依据，仅教师可见。" {% if not dojo.modules %}disabled{% endif %}></textarea></label>
+        </div>
+      </section>
+
+      {% set env_opts = namespace(items=[], selected_env=(runtime_environments[0].id if runtime_environments else '')) %}
+      {% for environment in runtime_environments %}
+        {% if environment.isDefault %}{% set env_opts.selected_env = environment.id %}{% endif %}
+        {% set env_opts.items = env_opts.items + [{'value': environment.id, 'label': environment.name, 'attrs': {'family': environment.family, 'description': environment.description}}] %}
+      {% endfor %}
+      <div class="xj-field manual-field is-wide">
+        <span class="xj-label">运行环境</span>
+        {{ xj_select(
+          id='manual-runtime-environment',
+          name='runtimeEnvironment',
+          selected=env_opts.selected_env,
+          aria_label='运行环境',
+          options=env_opts.items
+        ) }}
+        <small id="manual-runtime-description">{{ runtime_environments[0].description if runtime_environments else '' }}</small>
+      </div>
+
+      <details id="manual-section-runtime" class="manual-advanced" {% if not dojo.modules %}hidden{% endif %}>
+        <summary><span><strong>运行环境高级选项</strong><small>选择学生操作方式与起始文件</small></span>{{ icon('chevron-down') }}</summary>
+        <div class="manual-form-section">
+          <div class="manual-field-grid">
+            <fieldset class="manual-field manual-choice-group is-wide"><legend>学生如何操作</legend><label><input type="radio" name="runtimeMode" value="terminal" checked><span><strong id="manual-native-label">终端环境</strong><small id="manual-native-help">学生在隔离终端中完成目标并获取 Flag</small></span></label><label><input type="radio" name="runtimeMode" value="web"><span><strong>Web 服务</strong><small>启动一个带网页入口的隔离服务</small></span></label></fieldset>
+            <label class="xj-field manual-field is-wide"><span class="xj-label">运行镜像</span><input class="xj-input" id="manual-image" type="text" maxlength="255" placeholder="自动使用所选环境的课程镜像"><small>留空即可使用所选运行环境。</small></label>
+            <label class="xj-field manual-field"><span class="xj-label">起始文件路径</span><input class="xj-input" id="manual-starter-path" type="text" maxlength="240" placeholder="例如：challenge/app.py"></label>
+            <label id="manual-port-field" class="xj-field manual-field" hidden><span class="xj-label">Web 服务端口</span><input class="xj-input" id="manual-port" type="number" min="1024" max="65535" value="8000"></label>
+            <label class="xj-field manual-field is-wide"><span class="xj-label">起始文件内容</span><textarea class="xj-input is-code" id="manual-starter-content" rows="10" maxlength="100000" placeholder="可选。为学生准备源代码、数据或 Web 服务入口。"></textarea><small id="manual-runtime-hint">终端题可以不填写；如填写，路径和内容必须同时提供。</small></label>
+          </div>
+        </div>
+      </details>
+      {% endif %}
+
+      <div id="manual-progress" class="manual-progress" hidden aria-live="polite">
+        <header><span class="manual-progress-spinner"></span><div><strong id="manual-progress-title">正在保存内容</strong><p id="manual-progress-copy">请稍候，不需要停留在底层处理页面。</p></div><b id="manual-progress-percent" hidden>10%</b></header>
+        <div class="manual-progress-track" hidden><span id="manual-progress-bar"></span></div>
+        <ol><li id="manual-progress-save" class="is-active">{{ icon('check') }}<span>保存题目</span></li><li id="manual-progress-check">{{ icon('shield-alt') }}<span>安全检查</span></li><li id="manual-progress-ready">{{ icon('sparkles') }}<span>准备发布</span></li></ol>
+      </div>
+
+      <section id="manual-result" class="manual-result" hidden aria-live="polite">
+        <span id="manual-result-icon">{{ icon('check') }}</span>
+        <div><small id="manual-result-kicker">创建成功</small><h2 id="manual-result-title">内容已保存</h2><p id="manual-result-copy"></p><div id="manual-result-actions" class="manual-result-actions xj-cta-row"></div></div>
+      </section>
+
+      <footer id="manual-form-actions" class="manual-form-actions xj-cta-row">
+        {% if is_practice %}<p class="manual-action-note"><span>非敏感字段会自动保存在本浏览器；答案与教师解法不会缓存。</span></p>{% endif %}
+        <a class="xj-btn xj-btn-secondary" href="{{ '/teacher/courses' if is_course else '/teacher/courses?dojo=' ~ (course_reference | urlencode) }}">取消</a>
+        {% if is_practice %}<button class="xj-btn xj-btn-secondary" type="submit" name="submitMode" value="draft" {% if not dojo.modules %}disabled{% endif %}>仅保存草稿</button>{% endif %}
+        <button id="manual-primary-submit" class="xj-btn xj-btn-primary" type="submit" name="submitMode" value="{{ 'validate' if is_practice else 'create' }}" {% if is_practice and not dojo.modules %}disabled{% endif %}>{{ icon('shield-alt' if is_practice else 'plus') }}{{ '保存并检查' if is_practice else ('创建课程' if is_course else '创建章节') }}</button>
+      </footer>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='frontend-restored-20261001-1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/teacher-manual-create.js', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

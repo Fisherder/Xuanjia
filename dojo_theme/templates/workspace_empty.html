@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block body_class %}xj-page-workspace-empty{% endblock %}
+{% block xj_archetype %}player{% endblock %}
+{% block xj_context_title %}实训工作区{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-ws-empty-stage {
+    min-height: calc(100dvh - 52px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 20px;
+  }
+  .xj-ws-empty-card {
+    width: 100%;
+    max-width: 560px;
+    padding: 28px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .xj-ws-empty-card h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-ws-empty-card p {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-ws-recent-list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    border-top: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-ws-recent-list li a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 6px;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+    text-decoration: none;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-ws-recent-list li a:hover {
+    background: var(--cgpt-bg-hover);
+  }
+  .xj-ws-recent-list small {
+    display: block;
+    font-size: 12.5px;
+    color: var(--cgpt-text-secondary);
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="xj-ws-empty-stage workspace-empty-page" data-xj-space="learn" data-xj-scene="global">
+  <section class="xj-ws-empty-card workspace-empty-card" aria-labelledby="workspace-empty-title">
+    <h1 id="workspace-empty-title">{{ title }}</h1>
+    <p>{{ description }}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a class="xj-btn xj-btn-primary xj-btn-md" href="{{ primary_href }}">{{ primary_label }}</a>
+      <a class="xj-btn xj-btn-secondary xj-btn-md" href="{{ secondary_href }}">{{ secondary_label }}</a>
+    </div>
+    {% if recent_sessions %}
+    <section aria-labelledby="workspace-recent-heading" style="margin-top:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 id="workspace-recent-heading" style="font-size:15px;font-weight:600;margin:0;">最近实验</h2>
+      </div>
+      <ul class="xj-ws-recent-list">
+        {% for session in recent_sessions %}
+        <li>
+          <a href="{{ session.href }}">
+            <span><strong>{{ session.title }}</strong><small>{{ session.context }} · {{ session.updated.strftime('%m 月 %d 日 %H:%M') }}</small></span>
+            <span class="xj-pill xj-pill-neutral">{{ session.status }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}

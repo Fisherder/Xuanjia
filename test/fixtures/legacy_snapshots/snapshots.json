@@ -1,0 +1,3436 @@
+{
+  "artifacts": [
+    {
+      "id": "snap-attack-defense-scene-archived",
+      "owner_id": 1001,
+      "dojo_id": 1757748045,
+      "module_index": null,
+      "artifact_type": "attack-defense-scene",
+      "title": "震网病毒攻击链：从一枚U盘到HMI说谎（90秒三维概念启动演示）",
+      "status": "ARCHIVED",
+      "current_revision": 1,
+      "created": "2026-09-15 02:09:41.908539",
+      "updated": "2026-09-15 09:32:54.797332",
+      "rev_id": "snap-attack-defense-scene-archived-r1",
+      "revision": 1,
+      "parent_revision": null,
+      "instruction": "从候选方案物化",
+      "content": {
+        "type": "attack-defense-scene",
+        "outline": [
+          {
+            "time": "0—15秒",
+            "caption": "先看清谁在哪里——隔离网络把工控内网和互联网隔开，但移动介质可以跨过这道墙。",
+            "chapter": "整体视角：隔离网络内外与现场设备地图",
+            "question": "画面里哪一部分属于隔离网络内部，哪一部分在外部？"
+          },
+          {
+            "time": "15—32秒",
+            "caption": "U盘接入工程师电脑后，病毒文件从介质复制到主机；随后这台主机被带入隔离网络内部。",
+            "chapter": "第1站：被感染介质进入隔离网络",
+            "question": "病毒是从介质复制到电脑，还是从电脑复制到介质？"
+          },
+          {
+            "time": "32—48秒",
+            "caption": "感染沿网络连接逐台扩展到其他Windows主机；一枚伪装成厂商正常签名的数字证书让沿途检查没有拦下它。",
+            "chapter": "第2站：内网横向传播与签名伪装",
+            "question": "到现在为止，有多少台主机被标为已感染？"
+          },
+          {
+            "time": "48—62秒",
+            "caption": "病毒找到Step7工程站，读取上面的PLC项目配置来确认目标——这是读取，不是执行工艺控制。",
+            "chapter": "第3站：潜伏定位——从工程站读取项目配置",
+            "question": "这一阶段病毒在工程站上做的是读取还是控制？"
+          },
+          {
+            "time": "62—76秒",
+            "caption": "PLC里的控制逻辑被改写；同时工程站上显示的程序保持原样——设备变了，而人看到的没变。",
+            "chapter": "第4站：改写PLC控制逻辑并隐藏改动",
+            "question": "PLC的逻辑变了吗？工程站显示的程序变了吗？"
+          },
+          {
+            "time": "76—90秒",
+            "caption": "被改写的逻辑让变频器输出周期性改变，离心机转速反复偏离正常区间；HMI上显示的仍是之前录制的正常读数。",
+            "chapter": "第5站：离心机异常与监控欺骗",
+            "question": "把离心机实际转速和HMI读数放在一起看，操作员为什么没有从画面上发现问题？"
+          }
+        ],
+        "activities": [
+          {
+            "name": "播放与逐段讲解",
+            "description": "按教师原要求以时间轴连续播放90秒五阶段演示，教师可在任意位置暂停讲解当前画面中真实可见的对象与动作；动画在暂停时停在当前帧，继续播放后从该帧接续。"
+          },
+          {
+            "name": "自由观察与缩放",
+            "description": "学生在任意时刻拖动旋转现场设备与网络连接、用滚轮或双指缩放从任意角度观察；播放状态保持不变，动画沿时间轴继续推进。"
+          },
+          {
+            "name": "逐段回看",
+            "description": "使用播放器内置时间轴回拖或上一章/下一章跳转，重新观察介质文件复制、感染状态改变、工程站读取、PLC逻辑改写、离心机与HMI对照五个证据节点。"
+          },
+          {
+            "name": "开放讨论",
+            "description": "在第5阶段阶段说明中呈现开放讨论题——比较离心机实际转速波动与HMI平稳读数，解释操作员为何未从画面发现问题；由教师引导口头作答，不作自动评分。"
+          }
+        ],
+        "assessment": [
+          "口头提问：画面里哪一部分属于隔离网络内部，哪一部分在外部？感染是靠什么从外部进入内部的？",
+          "口头提问：第2章结束时，请数一数有多少台主机被标为已感染，并说出病毒靠什么让沿途检查没有拦下它。",
+          "口头提问：第3章病毒在工程站上做的是读取还是控制？你能不能从画面上指出它取走的是什么？",
+          "口头提问：第4章中PLC的逻辑内容变了，工程站显示的程序变了吗？请分别指出来。",
+          "开放讨论（阶段说明中呈现，不作自动评分）：把离心机的实际转速和监控屏的读数放在一起看，操作员为什么没有从画面上发现问题？如果只允许看一个画面，你会选择看哪一个，为什么？"
+        ],
+        "experience": {
+          "mode": "cinematic-v1",
+          "notes": "学生说明中的数值与状态变化指向当前画面真实可见对象与动作，不编造案例数据、时间、地点或研究结论；承认这是教学示意，不是某一现场的真实测量数据。",
+          "delivery": "attack-defense-scene",
+          "duration": 90,
+          "teacherUse": "课堂投影逐段讲解，可在任意位置暂停并回拖重看证据节点；拖动旋转与缩放不中断动画与章节推进，动画在自由观察时继续按播放状态推进。",
+          "studentControls": [
+            "play",
+            "pause",
+            "step",
+            "seek",
+            "reset",
+            "rotate-drag"
+          ]
+        },
+        "objectives": [
+          "能指认图中隔离网络内外的位置关系，并说出隔离网络为什么通常被认为能挡住来自互联网的攻击。",
+          "能按顺序复述震网从被感染U盘进入工程师电脑、再到进入工控内网的路径，指出介质上文件被复制到主机这一可见动作。",
+          "能说明横向传播中利用系统漏洞与伪装成正常厂商签名的数字证书各自起什么作用，并在画面上指认被感染主机状态改变的位置。",
+          "能区分“读取工程站项目配置以定位目标”与“执行工艺控制”两件事，指出病毒在工程站上只做读取。",
+          "能比较PLC中被改写的控制逻辑与工程站上仍显示的原程序，说出隐藏修改造成的证据落差。",
+          "能对照离心机组的转速波动与HMI读数平稳这两条信息，用画面证据解释操作员为何没有从监控画面发现问题。"
+        ],
+        "sourceGrounding": [
+          {
+            "surface": "attack-defense-scene-source",
+            "description": "震网为特定工业设备定制的恶意软件，经由移动介质进入隔离网络、横向传播、伪装签名、读取工程站配置、改写PLC逻辑、隐藏修改、欺骗HMI显示正常读数；教师原文明确给出五阶段教学顺序、实体清单、镜头路径与开放讨论题。"
+          },
+          {
+            "surface": "curriculum-constraints",
+            "description": "教师原文要求约90秒、5个连续教学阶段、各阶段时间连续且不超出总时长，每阶段至少有一个真实可见的状态变化，被感染对象状态改变在画面上可辨认。"
+          },
+          {
+            "surface": "interaction-requirements",
+            "description": "教师原文要求学生在时间轴播放中可暂停、逐段回看、拖动旋转与缩放从任意角度观察，动画在自由观察时继续按播放状态推进；学生问题用画面即可回答，不做自动评分。"
+          }
+        ]
+      },
+      "source_refs": [],
+      "validation": {
+        "status": "PENDING"
+      }
+    },
+    {
+      "id": "snap-debate-ready",
+      "owner_id": 1001,
+      "dojo_id": 1757748045,
+      "module_index": null,
+      "artifact_type": "debate",
+      "title": "概念辨析·三轮对辩：易混概念、边界反例与迁移",
+      "status": "READY",
+      "current_revision": 2,
+      "created": "2026-09-30 11:39:01.729152",
+      "updated": "2026-09-30 11:39:34.421651",
+      "rev_id": "snap-debate-ready-r2",
+      "revision": 2,
+      "parent_revision": 1,
+      "instruction": "global agent materialization job job_d4ed5c20b0a841aa94c56603275ffcc0",
+      "content": {
+        "plan": {
+          "type": "debate",
+          "outline": [
+            {
+              "stage": "开场：亮出初始命题",
+              "student": "用一句话给出初始命题。",
+              "teacher": "教师给出本次要辨析的一对易混概念（如‘事实与观点’‘规则与规律’‘原因与条件’），说明本轮不判胜负。",
+              "duration": "约40秒",
+              "aiFollowUp": "只做一次澄清确认，例如复述学生命题中的关键词并问‘我理解得对吗’，不展开、不追加问题。",
+              "aiQuestion": "你认为这两个概念最关键的区分点是什么？请用一句话把它说成一个可以被反驳的命题。"
+            },
+            {
+              "stage": "第一轮：一个具体案例，检验定义是否可用",
+              "student": "做出归类判断，并指出案例中哪一条特征最关键。",
+              "teacher": "观察学生是否真的用自己的命题来判断，而非凭直觉归类。",
+              "duration": "约50秒",
+              "aiFollowUp": "只追问一个点：如果按你的标准，这个案例的哪一条特征最关键？目的是暴露定义中模糊或循环的部分，不是否定学生。",
+              "aiQuestion": "这里有一个案例（贴近日常或学科的具体情境），按你刚才的命题，它属于哪一类？"
+            },
+            {
+              "stage": "第二轮：一个反例，逼出概念的边界条件",
+              "student": "做出选择——加一条新的限定条件修改定义，或说明这个反例为什么其实不适用。",
+              "teacher": "提示学生本轮的两种合格应答：修改定义，或说明反例为何不适用。",
+              "duration": "约60秒",
+              "aiFollowUp": "AI不立即给结论，只把学生的修改原样复述一遍，让学生看到自己改了什么。",
+              "aiQuestion": "我构造了这样一个案例：它同时满足你刚才列出的全部特征，但直觉上它更像另一类。你怎么处理？"
+            },
+            {
+              "stage": "第三轮：迁移到新情境",
+              "student": "用修正后的概念做出判断，并说明限定条件在新情境中是否成立。",
+              "teacher": "关注学生是否使用修正后的概念，而不是退回最初的模糊表述。",
+              "duration": "约50秒",
+              "aiFollowUp": "可再问一句：如果这条条件在新情境里失效，说明它原本的适用范围是什么？",
+              "aiQuestion": "换一个新情境（换学科场景、换主体或换尺度），你刚才补的那条限定条件还能用吗？"
+            },
+            {
+              "stage": "复盘：我的理解发生了什么变化",
+              "student": "完成三到五句的结构化复盘。",
+              "teacher": "在学生复盘后补充学科上的准确表述，对共识与争议点做小结，并可直接终止该轮。",
+              "duration": "约60秒",
+              "aiFollowUp": "AI仅记录并复述学生列出的‘仍需查证的问题’，不补充答案。",
+              "aiQuestion": "请用三到五句话复盘：最初的定义是什么、哪一句反例造成了动摇、最终保留了哪些判据、改掉了哪些判据、还有什么问题需要查证。"
+            }
+          ],
+          "activities": [
+            {
+              "name": "开场定题",
+              "type": "教师导入",
+              "detail": "教师说出一对易混概念，声明本轮不判胜负、只辩概念边界，随后交由AI问第一个也是本轮唯一的问题。"
+            },
+            {
+              "name": "学生立论",
+              "type": "学生陈述",
+              "detail": "学生用一句话把当前区分标准表述为一个可被反驳的命题，全场第一个问题仅此一个。"
+            },
+            {
+              "name": "案例归类",
+              "type": "师生对辩",
+              "detail": "AI给出一个贴近日常或学科的具体边界案例，学生归类并指出最关键的特征，AI只就‘哪一条特征最关键’追问一次。"
+            },
+            {
+              "name": "反例应对",
+              "type": "师生对辩",
+              "detail": "AI依据学生的判据构造反例，学生需明确选择‘修改定义’或‘说明反例不适用’，二者都算合格但不能回避；AI复述学生的修改而不给结论。"
+            },
+            {
+              "name": "概念迁移",
+              "type": "学生迁移",
+              "detail": "AI给出此前未讨论过的新情境，学生用修正后的概念判断，并检验新增的限定条件是否仍然成立。"
+            },
+            {
+              "name": "结构化复盘",
+              "type": "学生反思",
+              "detail": "学生用三到五句话完成复盘，覆盖原判据、动摇点、保留项、修改项与待查问题五项内容。"
+            }
+          ],
+          "assessment": [
+            "每轮学生是否给出可被检验的判断依据，而不是‘感觉上应该是’。",
+            "第二轮是否明确处理了反例：修改定义或说明不适用的理由，二者都算合格，但不能回避。",
+            "第三轮是否使用了修正后的概念，而非回到最初的模糊表述。",
+            "复盘是否具体到‘哪一句追问让我改了哪个判据’，而不是笼统地说‘我学到了很多’。",
+            "完成标准：学生全程至少完成3次实质作答、1次概念修正确认、1段包含变化前后对比的复盘，且能指出一条仍需查证的问题。"
+          ],
+          "experience": {
+            "aiRole": "锁定单轮单问题节奏，依据学生上一轮判据构造反例与迁移情境，拒绝在正辩环节给标准答案",
+            "format": "学生与AI一对一短对辩，3轮主辩＋1轮复盘",
+            "scoring": "不设胜负，按五条评价要点核验：可否证伪、是否处理反例、是否使用修正后概念、复盘是否具体到判据变化、是否给出待查问题",
+            "duration": "全场约3至5分钟，单轮只问一个问题",
+            "assumptions": [
+              "概念对由教师在开场指定；若教师未指定，AI默认从课程当讲内容中选取一对常被混用的概念。",
+              "活动默认口头或对话形式进行，不依赖特定平台功能。",
+              "3至5分钟为常规设计时长；若学生发言较长，教师可随时中止并进入复盘。"
+            ],
+            "interaction": "学生以口头或书面方式逐轮作答；AI按脚本每轮只抛一个问题，并落在学生上一句的具体用词或判据上；AI在三轮中不给结论，只复述学生修改，标准表述留到教师复盘",
+            "teacherRole": "开场给出概念对并声明不判胜负；全程观察学生是否使用自己的命题判断；复盘时补充学科准确表述并做小结；可随时中止并进入复盘",
+            "turnStructure": "开场定题→案例归类→反例应对→概念迁移→结构化复盘，共5个教学环节",
+            "sourceGrounding": [
+              {
+                "type": "teacher-request",
+                "content": "教师原始要求：辩论流程比较冗长，应该做成比较简单的，单次不要太多问题。"
+              },
+              {
+                "type": "teacher-request",
+                "content": "教师采用方案：‘概念辨析与迁移挑战’：学生亲自参与的概念辨析辩论，使用3至5轮递进追问和反例，最终由学生说明概念边界、迁移条件与仍需查证的问题。"
+              },
+              {
+                "type": "teacher-request",
+                "content": "必须落实：围绕易混概念建立命题；让学生回应具体边界案例；复盘概念理解如何发生变化；产物含完整内容、清晰教学顺序、教师可直接使用的说明与可核验的完成标准。"
+              },
+              {
+                "type": "design-assumption",
+                "content": "缺失的非关键细节（具体概念对、作答形式）按合理教学假设处理，已在 experience.assumptions 中明确。"
+              }
+            ]
+          },
+          "objectives": [
+            "能用自己的话给出一个可被检验的概念定义，而不是复述教材原句。",
+            "能针对一个具体边界案例判断它是否落在概念范围内，并说明判断依据。",
+            "能在AI提出反例后，区分‘我的定义需要修正’与‘这个案例其实不适用我的定义’两种情况。",
+            "能把修正后的概念迁移到一个新的、未被讨论过的情境中。",
+            "能复盘自己理解的变化过程：原来的判据是什么，哪一句反例让它动摇，最终保留或改掉了什么。"
+          ]
+        },
+        "lesson": {
+          "id": "artifact_b9d8eaf1ad0b4ec28491fda8b334a785",
+          "title": "事实与观点：概念边界短辩论",
+          "artifacts": [
+            {
+              "id": "debate-activity",
+              "type": "debate",
+              "order": 1,
+              "title": "事实与观点：概念边界短辩论",
+              "content": {
+                "html": "",
+                "debate": {
+                  "title": "事实与观点：概念边界短辩论",
+                  "motion": "区分‘事实’与‘观点’的关键判据是‘能否被独立核实’，而不是表达者的态度或信念强度。",
+                  "rounds": [
+                    {
+                      "id": "opening",
+                      "task": "用一句话给出你的区分命题，至少包含‘事实’‘观点’和一个判断判据；说完即停，等AI确认。",
+                      "title": "立论"
+                    },
+                    {
+                      "id": "rebuttal",
+                      "task": "针对AI给出的边界案例，先判断它属于事实还是观点，再指出最关键的一条特征；若AI追问反例，明确选择‘修改定义’或‘说明该反例不适用’，并给出理由。",
+                      "title": "回应边界案例与反例"
+                    },
+                    {
+                      "id": "weighing",
+                      "task": "在新情境中用修正后的概念做判断；说出你新增的限定条件是否仍成立，并比较‘可核实’与‘语境/意图’两个判据哪个更关键。",
+                      "title": "权衡与迁移"
+                    },
+                    {
+                      "id": "conclusion",
+                      "task": "用3至5句话复盘：原来的判据是什么、哪一句反例造成动摇、最终保留和改掉了什么、在什么条件下你的结论成立、还有什么需要查证。",
+                      "title": "有条件总结"
+                    }
+                  ],
+                  "rubric": [
+                    {
+                      "id": "concept-definition",
+                      "title": "概念界定",
+                      "description": "能用自己的话给出‘事实/观点’的区分判据，并说明该判据能被什么证据检验。"
+                    },
+                    {
+                      "id": "case-reasoning",
+                      "title": "案例推理",
+                      "description": "对边界案例做出归类并指出最关键特征，归类与判据一致，而不是凭直觉。"
+                    },
+                    {
+                      "id": "rebuttal-response",
+                      "title": "回应反方",
+                      "description": "面对反例时明确选择修改定义或说明不适用，并给出可检验的理由；不回避、不偷换概念。"
+                    },
+                    {
+                      "id": "transfer",
+                      "title": "迁移与条件",
+                      "description": "在新情境中使用修正后的概念，说明新增限定条件是否成立，指出结论的适用范围。"
+                    },
+                    {
+                      "id": "completion",
+                      "title": "完成标准",
+                      "description": "至少完成3次实质作答、1次概念修正或确认、1段包含变化前后的复盘，并指出1条仍需查证的问题。"
+                    }
+                  ],
+                  "schema": "debate-v1",
+                  "evidence": [
+                    {
+                      "id": "e1",
+                      "kind": "hypothetical",
+                      "title": "校园调查中的四句话",
+                      "source": "教学假设，非真实统计",
+                      "content": "校刊调查稿初稿含四句：①‘本学期食堂午餐价格上调了1元’；②‘大多数同学认为午餐变贵了’；③‘午餐涨价不合理’；④‘如果继续涨价，会有更多同学自带午饭’。请判断哪些更接近事实、哪些更接近观点。"
+                    },
+                    {
+                      "id": "e2",
+                      "kind": "hypothetical",
+                      "title": "带引号的数据句",
+                      "source": "教学假设，非真实统计",
+                      "content": "报道写：‘教务处表示，本学期缺勤率下降。但该数据来自任课教师自行登记，未经过独立复核。’这句话同时含有可核实的数据来源和未核实的转述。"
+                    },
+                    {
+                      "id": "e3",
+                      "kind": "hypothetical",
+                      "title": "多数人相信但可核实为假",
+                      "source": "教学假设，非真实统计（仅作概念辨析用）",
+                      "content": "‘地球是平的’曾被很多人相信，但它可被观测与测量核实为假。按‘可独立核实’标准，它属于事实类陈述还是观点类陈述？"
+                    },
+                    {
+                      "id": "e4",
+                      "kind": "hypothetical",
+                      "title": "换到实验室记录",
+                      "source": "教学假设，非真实数据",
+                      "content": "实验室记录写：‘本次实验三次测量平均值为5.2 cm，但第三次读数明显偏离前两次。’请判断这属于事实、观点还是混合陈述，并说明你的限定条件是否仍适用。"
+                    }
+                  ],
+                  "scenario": "校刊评论版要在校园调查稿中给每句话标注‘事实’或‘观点’。教师指定辨析‘事实与观点’这对易混概念，声明本轮不判胜负，只检验概念边界。约束：全程约4分钟，每轮学生先发言，AI只回应一次、只追问一个问题；教师可在复盘后补充学科表述。若教师未指定概念对，默认使用本对概念（教学假设）。",
+                  "positions": {
+                    "con": "反对或替代：单独‘可核实’不足以区分事实与观点；语境、共识、说话者意图和可争辩程度也参与判断，事实陈述也可能含有选择与解释。",
+                    "pro": "支持：判断一句话是否为‘事实’，关键看它能否被独立核实；表达者的态度、信念强度或语气不改变其事实地位。"
+                  },
+                  "objectives": [
+                    "能用自己的话给出一个可被检验的‘事实/观点’区分判据，而不是复述教材原句。",
+                    "能针对具体边界案例判断归类，并指出最关键的一条判断特征。",
+                    "能在AI提出反例后，区分‘我的定义需要修正’与‘这个反例其实不适用我的定义’两种情况。",
+                    "能把修正后的概念迁移到一个新的、未被讨论过的情境中。",
+                    "能复盘自己理解的变化：原来的判据是什么，哪一句反例让它动摇，最终保留或改掉了什么。"
+                  ],
+                  "studentRole": "你是校刊学生编辑，需要用一句话提出可被反驳的区分命题，回应AI给出的边界案例与反例，并把修正后的概念迁移到新情境，最后复盘自己的判据变化。",
+                  "reflectionPrompts": [
+                    "你最初的区分标准是什么？哪一句反例或追问让你开始怀疑它？",
+                    "你最终保留了哪条判据、修改或删掉了哪条判据？为什么？",
+                    "在新情境中，你的结论需要加什么条件才成立？",
+                    "还有哪个案例或说法你目前无法判断？需要查什么资料？"
+                  ]
+                },
+                "widgetType": "simulation",
+                "debateArtifactId": "artifact_b9d8eaf1ad0b4ec28491fda8b334a785"
+              },
+              "outline": {
+                "id": "debate-activity",
+                "type": "interactive",
+                "order": 1,
+                "title": "事实与观点：概念边界短辩论",
+                "keyPoints": [
+                  "能用自己的话给出一个可被检验的‘事实/观点’区分判据，而不是复述教材原句。",
+                  "能针对具体边界案例判断归类，并指出最关键的一条判断特征。",
+                  "能在AI提出反例后，区分‘我的定义需要修正’与‘这个反例其实不适用我的定义’两种情况。",
+                  "能把修正后的概念迁移到一个新的、未被讨论过的情境中。",
+                  "能复盘自己理解的变化：原来的判据是什么，哪一句反例让它动摇，最终保留或改掉了什么。"
+                ],
+                "widgetType": "simulation",
+                "description": "校刊评论版要在校园调查稿中给每句话标注‘事实’或‘观点’。教师指定辨析‘事实与观点’这对易混概念，声明本轮不判胜负，只检验概念边界。约束：全程约4分钟，每轮学生先发言，AI只回应一次、只追问一个问题；教师可在复盘后补充学科表述。若教师未指定概念对，默认使用本对概念（教学假设）。"
+              },
+              "createdAt": 1790768374359
+            }
+          ],
+          "createdAt": 1790768374359,
+          "updatedAt": 1790768374359,
+          "description": "区分‘事实’与‘观点’的关键判据是‘能否被独立核实’，而不是表达者的态度或信念强度。"
+        },
+        "schema": "aisecedu.global-agent.artifact.v1",
+        "renderer": "agent-runtime-stage",
+        "artifactType": "debate"
+      },
+      "source_refs": [],
+      "validation": {
+        "status": "GENERATED",
+        "quality": {
+          "rounds": 4,
+          "schema": "debate-v1",
+          "interactive": true
+        },
+        "degraded": false,
+        "renderer": "agent-runtime-stage",
+        "modelRoute": "deepseek-v4-flash",
+        "actualModel": "deepseek-v4.1-flash",
+        "artifactCount": 1,
+        "fallbackCount": 0
+      }
+    },
+    {
+      "id": "snap-interactive-lesson-draft",
+      "owner_id": 1001,
+      "dojo_id": 1757748045,
+      "module_index": null,
+      "artifact_type": "interactive-lesson",
+      "title": "课件工作室验收 · 非对称加密（测试草稿）",
+      "status": "DRAFT",
+      "current_revision": 3,
+      "created": "2026-10-02 18:40:36.871007",
+      "updated": "2026-10-03 02:22:39.010161",
+      "rev_id": "snap-interactive-lesson-draft-r3",
+      "revision": 3,
+      "parent_revision": 2,
+      "instruction": "课件工作室：手动编辑",
+      "content": {
+        "id": "artifact_fe2c5d20d8b9451aafeeac1d6d1ff863",
+        "title": "课件工作室验收 · 非对称加密（测试草稿）",
+        "artifacts": [
+          {
+            "id": "studio_k76YiSLeNqxrIiJZnQpYB",
+            "type": "slide",
+            "order": 1,
+            "title": "公钥与私钥：公开与私有的边界",
+            "content": {
+              "layout": "opening",
+              "remark": "同学们好。先看画面上这两把钥匙。今天这节课我们要弄清楚一个乍看很不合理的问题：为什么有一种加密方式，它的钥匙可以公开给任何人，可它照样能保护你的消息？请先看左边这把，我们叫它公钥，意思是它可以交给任何人，放在网站上、贴在名片上都行。再看右边这把，我们叫它私钥，它只有你自己保存。两把钥匙是由同一个确定关系成对生成的，所以它们各管一头，用途不能对调。\n\n现在请你想一个具体场景：你要和一位从没见过面、事先也没有任何约定的远方同学通信，如果双方必须共用同一把钥匙，你怎么把这把钥匙安全地交到对方手上？先在心里想一个办法，不用说出来。我们下一页就会看到，我们最熟悉的那种加密方式，恰恰卡在“把钥匙交出去”这一步上。\n\n这一页有一个容易犯的错：看到“公开”两个字，就以为两把钥匙都能公开。不是的。只有公钥能公开，私钥必须自己保存，它一旦泄露，用对应公钥加密的内容就失去保护。\n\n接下来我们进入第二页，看看对称加密为什么会在共享密钥这一步上卡住。",
+              "studio": {
+                "page": {
+                  "id": "p01",
+                  "role": "opening",
+                  "beats": [
+                    {
+                      "id": "b1",
+                      "title": "先看公开的那把",
+                      "focusIds": [
+                        "leftRing",
+                        "leftShaft",
+                        "leftTooth1",
+                        "leftTooth2",
+                        "labelPub",
+                        "hintPub"
+                      ],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "左边这把是公钥，它可以交给任何人，放在网站上、贴在名片上都不怕别人知道。",
+                      "objectStates": [],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": []
+                    },
+                    {
+                      "id": "b2",
+                      "title": "另一把留在自己手里",
+                      "focusIds": [
+                        "rightRing",
+                        "rightShaft",
+                        "rightTooth1",
+                        "rightTooth2",
+                        "labelPriv",
+                        "hintPriv"
+                      ],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "右边这把是私钥，只有自己保存。它一旦泄露，用对应公钥加密的内容就失去保护。",
+                      "objectStates": [
+                        {
+                          "id": "rightRing",
+                          "visible": true
+                        },
+                        {
+                          "id": "rightShaft",
+                          "visible": true
+                        },
+                        {
+                          "id": "rightTooth1",
+                          "visible": true
+                        },
+                        {
+                          "id": "rightTooth2",
+                          "visible": true
+                        },
+                        {
+                          "id": "labelPriv",
+                          "visible": true
+                        },
+                        {
+                          "id": "hintPriv",
+                          "visible": true
+                        }
+                      ],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": []
+                    },
+                    {
+                      "id": "b3",
+                      "title": "它们成对，用途不能对调",
+                      "focusIds": [
+                        "pairLink",
+                        "pairLabel"
+                      ],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "两把钥匙由同一个确定关系成对生成，一把管加密、另一把管解密，用途不能互换。",
+                      "objectStates": [],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": []
+                    }
+                  ],
+                  "title": "公钥与私钥：公开与私有的边界",
+                  "layout": {
+                    "title": {
+                      "box": {
+                        "top": 22,
+                        "left": 40,
+                        "width": 920,
+                        "height": 50
+                      },
+                      "align": "center",
+                      "fontSize": 38
+                    },
+                    "visual": {
+                      "top": 112,
+                      "left": 60,
+                      "width": 880,
+                      "height": 300
+                    },
+                    "takeaway": {
+                      "box": {
+                        "top": 78,
+                        "left": 60,
+                        "width": 880,
+                        "height": 26
+                      },
+                      "align": "center",
+                      "fontSize": 20
+                    },
+                    "supporting": [
+                      {
+                        "box": {
+                          "top": 428,
+                          "left": 60,
+                          "width": 430,
+                          "height": 24
+                        },
+                        "align": "left",
+                        "fontSize": 18
+                      },
+                      {
+                        "box": {
+                          "top": 428,
+                          "left": 510,
+                          "width": 430,
+                          "height": 24
+                        },
+                        "align": "left",
+                        "fontSize": 18
+                      },
+                      {
+                        "box": {
+                          "top": 492,
+                          "left": 60,
+                          "width": 880,
+                          "height": 28
+                        },
+                        "align": "left",
+                        "fontSize": 20
+                      }
+                    ]
+                  },
+                  "schema": "courseware-page-v2",
+                  "visual": {
+                    "kind": "scene",
+                    "objects": [
+                      {
+                        "id": "leftRing",
+                        "box": {
+                          "top": 60,
+                          "left": 60,
+                          "width": 130,
+                          "height": 130
+                        },
+                        "fill": "none",
+                        "font": "sans",
+                        "kind": "ellipse",
+                        "align": "left",
+                        "label": "公钥钥匙环",
+                        "stroke": "#146B5F",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 7
+                      },
+                      {
+                        "id": "leftShaft",
+                        "box": {
+                          "top": 111,
+                          "left": 180,
+                          "width": 175,
+                          "height": 28
+                        },
+                        "fill": "#146B5F",
+                        "font": "sans",
+                        "kind": "rect",
+                        "align": "left",
+                        "label": "公钥钥匙杆",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 2
+                      },
+                      {
+                        "id": "leftTooth1",
+                        "box": {
+                          "top": 139,
+                          "left": 296,
+                          "width": 20,
+                          "height": 36
+                        },
+                        "fill": "#146B5F",
+                        "font": "sans",
+                        "kind": "rect",
+                        "align": "left",
+                        "label": "公钥齿一",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 2
+                      },
+                      {
+                        "id": "leftTooth2",
+                        "box": {
+                          "top": 139,
+                          "left": 330,
+                          "width": 20,
+                          "height": 24
+                        },
+                        "fill": "#146B5F",
+                        "font": "sans",
+                        "kind": "rect",
+                        "align": "left",
+                        "label": "公钥齿二",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 2
+                      },
+                      {
+                        "id": "labelPub",
+                        "box": {
+                          "top": 206,
+                          "left": 117,
+                          "width": 180,
+                          "height": 34
+                        },
+                        "fill": "#146B5F",
+                        "font": "sans",
+                        "kind": "text",
+                        "text": "公钥",
+                        "align": "center",
+                        "label": "公钥标签",
+                        "weight": "bold",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 26,
+                        "strokeWidth": 2
+                      },
+                      {
+                        "id": "hintPub",
+                        "box": {
+                          "top": 250,
+                          "left": 97,
+                          "width": 220,
+                          "height": 24
+                        },
+                        "fill": "#506762",
+                        "font": "sans",
+                        "kind": "text",
+                        "text": "可以公开给任何人",
+                        "align": "center",
+                        "label": "公钥说明",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 18,
+                        "strokeWidth": 2
+                      }
+                    ],
+                    "description": "画面把一对密钥并排放在一起。左侧是一把绿色描边的公钥，钥匙环与钥匙齿完整可见，下方标着“可以公开给任何人”；右侧是一把橙红色描边的私钥，下方标着“只有自己保存”。两把钥匙之间用一条短横线相接，上方写着“成对生成，不能对调”，表示它们由同一个确定关系成对导出。"
+                  },
+                  "evidence": [
+                    {
+                      "claim": "课程主题为非对称加密（公钥密码），受众为初次接触该主题的学习者。",
+                      "sourceId": "teacher-request"
+                    },
+                    {
+                      "claim": "公钥密码中，公钥可以公开，私钥必须自己保存；公钥只用于加密，私钥只用于解密。",
+                      "sourceId": "general-knowledge"
+                    },
+                    {
+                      "claim": "开场问题：要与一位从没见过面的人通信，怎么把钥匙安全地交到对方手上。",
+                      "sourceId": "illustrative-example"
+                    }
+                  ],
+                  "takeaway": "加密—解密链路中，公开的用于加密、私有的用于解密；签名方向相反，后面会讲。",
+                  "objective": "学生能说出公钥可以公开用于加密、私钥必须自己保存用于解密，并带着“怎么把钥匙安全交给对方”这个问题进入本课。",
+                  "supporting": [
+                    "公钥可以公开给任何人，私钥只有自己保存。",
+                    "加密—解密中，公钥加密、私钥解密，不能对调。",
+                    "开场问题：要和一位从没见过面的人通信，你怎么把钥匙安全地交给他？"
+                  ],
+                  "composition": "centerpiece",
+                  "speakerNotes": "同学们好。先看画面上这两把钥匙。今天这节课我们要弄清楚一个乍看很不合理的问题：为什么有一种加密方式，它的钥匙可以公开给任何人，可它照样能保护你的消息？请先看左边这把，我们叫它公钥，意思是它可以交给任何人，放在网站上、贴在名片上都行。再看右边这把，我们叫它私钥，它只有你自己保存。两把钥匙是由同一个确定关系成对生成的，所以它们各管一头，用途不能对调。\n\n现在请你想一个具体场景：你要和一位从没见过面、事先也没有任何约定的远方同学通信，如果双方必须共用同一把钥匙，你怎么把这把钥匙安全地交到对方手上？先在心里想一个办法，不用说出来。我们下一页就会看到，我们最熟悉的那种加密方式，恰恰卡在“把钥匙交出去”这一步上。\n\n这一页有一个容易犯的错：看到“公开”两个字，就以为两把钥匙都能公开。不是的。只有公钥能公开，私钥必须自己保存，它一旦泄露，用对应公钥加密的内容就失去保护。\n\n接下来我们进入第二页，看看对称加密为什么会在共享密钥这一步上卡住。",
+                  "durationSeconds": 120
+                },
+                "theme": {
+                  "name": "纸白课堂",
+                  "muted": "#506762",
+                  "accent": "#146B5F",
+                  "surface": "#E6ECE6",
+                  "secondary": "#B44E29",
+                  "background": "#F7F4ED",
+                  "foreground": "#172C2A"
+                },
+                "assets": []
+              },
+              "elements": [
+                {
+                  "id": "page-title",
+                  "top": 22,
+                  "left": 40,
+                  "type": "text",
+                  "width": 920,
+                  "height": 50,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:38px;font-weight:750;color:#172C2A;line-height:1.2;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere\">公钥与私钥：公开与私有的边界</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#172C2A",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "page-promise",
+                  "top": 78,
+                  "left": 60,
+                  "type": "text",
+                  "width": 880,
+                  "height": 26,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:20px;font-weight:600;color:#172C2A;line-height:1.2;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere\">加密—解密链路中，公开的用于加密、私有的用于解密；签名方向相反，后面会讲。</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#172C2A",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "support-0",
+                  "top": 428,
+                  "left": 60,
+                  "type": "text",
+                  "width": 430,
+                  "height": 24,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:18px;font-weight:400;color:#506762;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">公钥可以公开给任何人，私钥只有自己保存。</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#506762",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "support-1",
+                  "top": 428,
+                  "left": 510,
+                  "type": "text",
+                  "width": 430,
+                  "height": 24,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:18px;font-weight:400;color:#506762;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">加密—解密中，公钥加密、私钥解密，不能对调。</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#506762",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "support-2",
+                  "top": 492,
+                  "left": 60,
+                  "type": "text",
+                  "width": 880,
+                  "height": 28,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:20px;font-weight:400;color:#506762;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">开场问题：要和一位从没见过面的人通信，你怎么把钥匙安全地交给他？</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#506762",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "scene-leftRing",
+                  "top": 172,
+                  "fill": "",
+                  "left": 120,
+                  "path": "M1 .5A.5 .5 0 1 1 0 .5A.5 .5 0 1 1 1 .5Z",
+                  "type": "shape",
+                  "width": 130,
+                  "height": 130,
+                  "rotate": 0,
+                  "opacity": 1,
+                  "outline": {
+                    "color": "#146B5F",
+                    "style": "solid",
+                    "width": 7
+                  },
+                  "viewBox": [
+                    1,
+                    1
+                  ],
+                  "fixedRatio": false
+                }
+              ],
+              "background": {
+                "type": "solid",
+                "color": "#F7F4ED"
+              },
+              "speakerNotes": "同学们好。先看画面上这两把钥匙。今天这节课我们要弄清楚一个乍看很不合理的问题：为什么有一种加密方式，它的钥匙可以公开给任何人，可它照样能保护你的消息？请先看左边这把，我们叫它公钥，意思是它可以交给任何人，放在网站上、贴在名片上都行。再看右边这把，我们叫它私钥，它只有你自己保存。两把钥匙是由同一个确定关系成对生成的，所以它们各管一头，用途不能对调。\n\n现在请你想一个具体场景：你要和一位从没见过面、事先也没有任何约定的远方同学通信，如果双方必须共用同一把钥匙，你怎么把这把钥匙安全地交到对方手上？先在心里想一个办法，不用说出来。我们下一页就会看到，我们最熟悉的那种加密方式，恰恰卡在“把钥匙交出去”这一步上。\n\n这一页有一个容易犯的错：看到“公开”两个字，就以为两把钥匙都能公开。不是的。只有公钥能公开，私钥必须自己保存，它一旦泄露，用对应公钥加密的内容就失去保护。\n\n接下来我们进入第二页，看看对称加密为什么会在共享密钥这一步上卡住。"
+            },
+            "outline": {
+              "id": "p01",
+              "type": "slide",
+              "order": 1,
+              "title": "非对称加密：为什么一把钥匙可以公开",
+              "keyPoints": [
+                "加密—解密链路中，公开的用于加密、私有的用于解密；签名方向相反，后面会讲。",
+                "公钥可以公开给任何人，私钥只有自己保存。",
+                "加密—解密中，公钥加密、私钥解密，不能对调。",
+                "开场问题：要和一位从没见过面的人通信，你怎么把钥匙安全地交给他？"
+              ],
+              "description": "学生能说出公钥可以公开用于加密、私钥必须自己保存用于解密，并带着“怎么把钥匙安全交给对方”这个问题进入本课。"
+            },
+            "createdAt": 1789563744509
+          },
+          {
+            "id": "studio_OcoG1SUqbwVVOZ7FIh3V6",
+            "type": "slide",
+            "order": 2,
+            "title": "对称加密的共享困境：同一把钥匙锁，也用同一把钥匙开",
+            "content": {
+              "layout": "explanation",
+              "remark": "上一页我们抛出了一个问题：如果你要和一位从没见过面的人通信，怎么把钥匙安全地交给他？这一页我们先看看最常见的那种加密方式，为什么会在这一步卡住。\n\n请看画面中间上方的那把钥匙。它只有一把。左边这位发送方用它把内容锁上，右边这位接收方用同一把钥匙把内容打开——加密和解密用的不是两把钥匙，而是同一把。这就是对称加密：加密和解密共用同一个密钥。\n\n现在请大家注意画面下方那条箭头。既然两边都要用到这把钥匙，那它就必须从一方传递到另一方。这一步本身没有问题，但它把风险摆到了明面上。请看箭头中间这个橙色的点，我们标它叫泄露风险点。如果这把钥匙在传递途中被人截住，拿到它的人以后就能解开所有用这把密钥保护的内容，之前做的保密工作就都白费了。\n\n这里我要咬住一个措辞：我们说的是“一旦泄露就失去保护”，不是“一定会泄露”。风险在于这把钥匙必须经过传递环节、绕不开；但具体会不会被人截住，取决于那条路上有没有人动手，这是“可能”，不是“一定”。\n\n互动一下：请一位同学看着画面回答我，这把钥匙一共要出现在几个人手里？预期回答是两个人——发送方和接收方。再追问一句：能不能只让一方拿到？不行，因为另一方要用同一把钥匙打开。\n\n顺便指出一个常见错误理解：有同学会说，那把钥匙在传的时候再加密一下不就行了？可你加密它又需要另一把钥匙，问题就回到了原点。所以我们需要的不是再套一层，而是换一种根本不同的分工方式。下一页我们就把这个新分工摆出来：不再共享同一把钥匙，而是把密钥拆成一对，各管一头。",
+              "studio": {
+                "page": {
+                  "id": "p02",
+                  "role": "explanation",
+                  "beats": [
+                    {
+                      "id": "b1",
+                      "title": "同一把钥匙，两端都要用",
+                      "focusIds": [
+                        "keyRing",
+                        "keyShaft",
+                        "keyTooth1",
+                        "keyTooth2",
+                        "linkLeft",
+                        "linkRight"
+                      ],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "发送方用它把内容锁上，接收方用同一把钥匙把内容打开。加密和解密没有分工，用的是同一把。",
+                      "objectStates": [],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": []
+                    },
+                    {
+                      "id": "b2",
+                      "title": "钥匙必须先交给对方",
+                      "focusIds": [
+                        "sharedArrow",
+                        "arrowHead",
+                        "arrowLabel"
+                      ],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "既然两边都要用，这把钥匙就必须从一方传递到另一方。传递这一步本身，就带来了新的暴露面。",
+                      "objectStates": [],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": []
+                    },
+                    {
+                      "id": "b3",
+                      "title": "风险点：传递途中可能被截住",
+                      "focusIds": [
+                        "riskMark",
+                        "riskLabel"
+                      ],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "如果有人在传递途中截住这把钥匙，拿到它的人以后就能解开用同一把密钥保护的内容。注意这里说的是“可能”，不是“一定”。",
+                      "objectStates": [
+                        {
+                          "id": "riskMark",
+                          "visible": true
+                        },
+                        {
+                          "id": "riskLabel",
+                          "visible": true
+                        }
+                      ],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": []
+                    }
+                  ],
+                  "title": "对称加密的共享困境：同一把钥匙锁，也用同一把钥匙开",
+                  "layout": {
+                    "title": {
+                      "box": {
+                        "top": 22,
+                        "left": 40,
+                        "width": 820,
+                        "height": 46
+                      },
+                      "align": "left",
+                      "fontSize": 30
+                    },
+                    "visual": {
+                      "top": 88,
+                      "left": 40,
+                      "width": 920,
+                      "height": 330
+                    },
+                    "takeaway": {
+                      "box": {
+                        "top": 434,
+                        "left": 40,
+                        "width": 550,
+                        "height": 60
+                      },
+                      "align": "left",
+                      "fontSize": 20
+                    },
+                    "supporting": [
+                      {
+                        "box": {
+                          "top": 434,
+                          "left": 610,
+                          "width": 340,
+                          "height": 28
+                        },
+                        "align": "left",
+                        "fontSize": 18
+                      },
+                      {
+                        "box": {
+                          "top": 466,
+                          "left": 610,
+                          "width": 340,
+                          "height": 28
+                        },
+                        "align": "left",
+                        "fontSize": 18
+                      }
+                    ]
+                  },
+                  "schema": "courseware-page-v2",
+                  "visual": {
+                    "kind": "scene",
+                    "objects": [
+                      {
+                        "id": "keyRing",
+                        "box": {
+                          "top": 24,
+                          "left": 366,
+                          "width": 52,
+                          "height": 52
+                        },
+                        "fill": "none",
+                        "font": "sans",
+                        "kind": "ellipse",
+                        "align": "left",
+                        "label": "钥匙环",
+                        "stroke": "#146B5F",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 7
+                      },
+                      {
+                        "id": "keyShaft",
+                        "box": {
+                          "top": 40,
+                          "left": 410,
+                          "width": 140,
+                          "height": 20
+                        },
+                        "fill": "#146B5F",
+                        "font": "sans",
+                        "kind": "rect",
+                        "align": "left",
+                        "label": "钥匙身",
+                        "detail": "画面上的钥匙只有一把。发送方用它加密，接收方也用同一把解密——加密和解密没有各用一把，这就是对称加密。",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 2
+                      },
+                      {
+                        "id": "keyTooth1",
+                        "box": {
+                          "top": 60,
+                          "left": 518,
+                          "width": 14,
+                          "height": 20
+                        },
+                        "fill": "#146B5F",
+                        "font": "sans",
+                        "kind": "rect",
+                        "align": "left",
+                        "label": "钥匙齿",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 2
+                      },
+                      {
+                        "id": "keyTooth2",
+                        "box": {
+                          "top": 60,
+                          "left": 540,
+                          "width": 14,
+                          "height": 14
+                        },
+                        "fill": "#146B5F",
+                        "font": "sans",
+                        "kind": "rect",
+                        "align": "left",
+                        "label": "钥匙齿",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 2
+                      },
+                      {
+                        "id": "linkLeft",
+                        "box": {
+                          "top": 76,
+                          "left": 170,
+                          "width": 222,
+                          "height": 64
+                        },
+                        "fill": "none",
+                        "font": "sans",
+                        "kind": "path",
+                        "path": "M1,0 L1,0.5 L0,0.5 L0,1",
+                        "align": "left",
+                        "label": "连到锁上",
+                        "stroke": "#506762",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 2
+                      },
+                      {
+                        "id": "linkRight",
+                        "box": {
+                          "top": 76,
+                          "left": 528,
+                          "width": 222,
+                          "height": 64
+                        },
+                        "fill": "none",
+                        "font": "sans",
+                        "kind": "path",
+                        "path": "M0,0 L0,0.5 L1,0.5 L1,1",
+                        "align": "left",
+                        "label": "连到打开",
+                        "stroke": "#506762",
+                        "weight": "normal",
+                        "opacity": 1,
+                        "visible": true,
+                        "fontSize": 20,
+                        "strokeWidth": 2
+                      }
+                    ],
+                    "description": "画面中央上方是一把钥匙，两条连线分别向下连到左侧“发送方·锁上”和右侧“接收方·打开”两个方框，表示同一把钥匙同时用于加密和解密。下方一条从发送方指向接收方的箭头表示这把钥匙必须在两方之间传递，箭头中段标出“泄露风险点”。"
+                  },
+                  "evidence": [
+                    {
+                      "claim": "本页对应教师给定顺序中的第2页：说明对称加密双方必须共享同一把密钥，密钥一旦在传输中泄露，内容就失去保护。",
+                      "sourceId": "teacher-request"
+                    },
+                    {
+                      "claim": "对称加密中加密与解密使用同一密钥，密钥分发环节因此成为需要保护的关键环节。",
+                      "sourceId": "general-knowledge"
+                    }
+                  ],
+                  "takeaway": "同一把密钥既锁上又打开；它在传递途中一旦泄露，内容就失去保护。",
+                  "objective": "理解对称加密中加密与解密共用同一把密钥，并说出这把密钥在双方之间传递时面临的风险。",
+                  "supporting": [
+                    "密钥只有一把，两边都要拿到。",
+                    "泄露是可能发生的，不是一定会发生。"
+                  ],
+                  "composition": "wide",
+                  "speakerNotes": "上一页我们抛出了一个问题：如果你要和一位从没见过面的人通信，怎么把钥匙安全地交给他？这一页我们先看看最常见的那种加密方式，为什么会在这一步卡住。\n\n请看画面中间上方的那把钥匙。它只有一把。左边这位发送方用它把内容锁上，右边这位接收方用同一把钥匙把内容打开——加密和解密用的不是两把钥匙，而是同一把。这就是对称加密：加密和解密共用同一个密钥。\n\n现在请大家注意画面下方那条箭头。既然两边都要用到这把钥匙，那它就必须从一方传递到另一方。这一步本身没有问题，但它把风险摆到了明面上。请看箭头中间这个橙色的点，我们标它叫泄露风险点。如果这把钥匙在传递途中被人截住，拿到它的人以后就能解开所有用这把密钥保护的内容，之前做的保密工作就都白费了。\n\n这里我要咬住一个措辞：我们说的是“一旦泄露就失去保护”，不是“一定会泄露”。风险在于这把钥匙必须经过传递环节、绕不开；但具体会不会被人截住，取决于那条路上有没有人动手，这是“可能”，不是“一定”。\n\n互动一下：请一位同学看着画面回答我，这把钥匙一共要出现在几个人手里？预期回答是两个人——发送方和接收方。再追问一句：能不能只让一方拿到？不行，因为另一方要用同一把钥匙打开。\n\n顺便指出一个常见错误理解：有同学会说，那把钥匙在传的时候再加密一下不就行了？可你加密它又需要另一把钥匙，问题就回到了原点。所以我们需要的不是再套一层，而是换一种根本不同的分工方式。下一页我们就把这个新分工摆出来：不再共享同一把钥匙，而是把密钥拆成一对，各管一头。",
+                  "durationSeconds": 180
+                },
+                "theme": {
+                  "name": "纸白课堂",
+                  "muted": "#506762",
+                  "accent": "#146B5F",
+                  "surface": "#E6ECE6",
+                  "secondary": "#B44E29",
+                  "background": "#F7F4ED",
+                  "foreground": "#172C2A"
+                },
+                "assets": []
+              },
+              "elements": [
+                {
+                  "id": "page-title",
+                  "top": 22,
+                  "left": 40,
+                  "type": "text",
+                  "width": 820,
+                  "height": 46,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:30px;font-weight:750;color:#172C2A;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">对称加密的共享困境：同一把钥匙锁，也用同一把钥匙开</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#172C2A",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "page-promise",
+                  "top": 434,
+                  "left": 40,
+                  "type": "text",
+                  "width": 550,
+                  "height": 60,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:20px;font-weight:600;color:#172C2A;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">同一把密钥既锁上又打开；它在传递途中一旦泄露，内容就失去保护。</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#172C2A",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "support-0",
+                  "top": 434,
+                  "left": 610,
+                  "type": "text",
+                  "width": 340,
+                  "height": 28,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:18px;font-weight:400;color:#506762;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">密钥只有一把，两边都要拿到。</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#506762",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "support-1",
+                  "top": 466,
+                  "left": 610,
+                  "type": "text",
+                  "width": 340,
+                  "height": 28,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:18px;font-weight:400;color:#506762;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">泄露是可能发生的，不是一定会发生。</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#506762",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "scene-keyRing",
+                  "top": 112,
+                  "fill": "",
+                  "left": 406,
+                  "path": "M1 .5A.5 .5 0 1 1 0 .5A.5 .5 0 1 1 1 .5Z",
+                  "type": "shape",
+                  "width": 52,
+                  "height": 52,
+                  "rotate": 0,
+                  "opacity": 1,
+                  "outline": {
+                    "color": "#146B5F",
+                    "style": "solid",
+                    "width": 7
+                  },
+                  "viewBox": [
+                    1,
+                    1
+                  ],
+                  "fixedRatio": false
+                },
+                {
+                  "id": "scene-keyShaft",
+                  "top": 128,
+                  "fill": "#146B5F",
+                  "left": 450,
+                  "path": "M0 0H1V1H0Z",
+                  "type": "shape",
+                  "width": 140,
+                  "height": 20,
+                  "rotate": 0,
+                  "opacity": 1,
+                  "viewBox": [
+                    1,
+                    1
+                  ],
+                  "fixedRatio": false
+                }
+              ],
+              "background": {
+                "type": "solid",
+                "color": "#F7F4ED"
+              },
+              "speakerNotes": "上一页我们抛出了一个问题：如果你要和一位从没见过面的人通信，怎么把钥匙安全地交给他？这一页我们先看看最常见的那种加密方式，为什么会在这一步卡住。\n\n请看画面中间上方的那把钥匙。它只有一把。左边这位发送方用它把内容锁上，右边这位接收方用同一把钥匙把内容打开——加密和解密用的不是两把钥匙，而是同一把。这就是对称加密：加密和解密共用同一个密钥。\n\n现在请大家注意画面下方那条箭头。既然两边都要用到这把钥匙，那它就必须从一方传递到另一方。这一步本身没有问题，但它把风险摆到了明面上。请看箭头中间这个橙色的点，我们标它叫泄露风险点。如果这把钥匙在传递途中被人截住，拿到它的人以后就能解开所有用这把密钥保护的内容，之前做的保密工作就都白费了。\n\n这里我要咬住一个措辞：我们说的是“一旦泄露就失去保护”，不是“一定会泄露”。风险在于这把钥匙必须经过传递环节、绕不开；但具体会不会被人截住，取决于那条路上有没有人动手，这是“可能”，不是“一定”。\n\n互动一下：请一位同学看着画面回答我，这把钥匙一共要出现在几个人手里？预期回答是两个人——发送方和接收方。再追问一句：能不能只让一方拿到？不行，因为另一方要用同一把钥匙打开。\n\n顺便指出一个常见错误理解：有同学会说，那把钥匙在传的时候再加密一下不就行了？可你加密它又需要另一把钥匙，问题就回到了原点。所以我们需要的不是再套一层，而是换一种根本不同的分工方式。下一页我们就把这个新分工摆出来：不再共享同一把钥匙，而是把密钥拆成一对，各管一头。"
+            },
+            "outline": {
+              "id": "p02",
+              "type": "slide",
+              "order": 2,
+              "title": "对称加密的共享困境：同一把钥匙锁，也用同一把钥匙开",
+              "keyPoints": [
+                "同一把密钥既锁上又打开；它在传递途中一旦泄露，内容就失去保护。",
+                "密钥只有一把，两边都要拿到。",
+                "泄露是可能发生的，不是一定会发生。"
+              ],
+              "description": "理解对称加密中加密与解密共用同一把密钥，并说出这把密钥在双方之间传递时面临的风险。"
+            },
+            "createdAt": 1789563744509
+          },
+          {
+            "id": "studio_L1dxjZpHm9sPLvEiA7p8q",
+            "type": "slide",
+            "order": 3,
+            "title": "换一种思路：把密钥分成一对，各管一头",
+            "content": {
+              "layout": "explanation",
+              "remark": "上一页我们看到：加密和解密用同一把密钥，两方都得拿到它，风险就卡在“必须共享”这一步。这一页换一个思路：不共享同一把，而是把密钥拆成一对。请看对照表的两列：左边这把我们叫公钥，意思是它可以公开给任何人；右边这把我们叫私钥，意思是只有你自己保存。我们一行一行看。第一行用途：在这条加密—解密链路中，公钥这一栏写的是加密，私钥这一栏写的是解密，两把钥匙各管一头。第二行谁能拿到：公钥谁都能拿，私钥只有自己保存。第三行是我要特别强调的——能不能对调？在这条加密—解密链路中不能。如果把两把钥匙的角色换过来，用私钥去加密、用公钥去解密，这套分工立刻就不成立了。第四行看后果：公钥被别人知道没关系，别人拿它只能给你加密，打不开你已经收到的内容；但私钥一旦泄露，用对应公钥加密的内容就失去保护。这里有个常见错误要提前挡住：有同学会说“既然公钥能公开，那它一定不重要”。不是的，它重要在用途固定——在这条加密—解密链路中，它用来加密；私钥在签名链路中另有用途，后面会讲。这一页只需要记住一件事：在加密—解密这条链路中，两把钥匙各管一头，不能对调。至于公钥为什么敢公开、私钥为什么必须自己留好，还要靠“正向容易、反向极难”这个前提，我们下一页就用一小段数字来体会这个方向差异。",
+              "studio": {
+                "page": {
+                  "id": "p03",
+                  "role": "explanation",
+                  "beats": [
+                    {
+                      "id": "b1-role",
+                      "title": "先看用途这一行",
+                      "focusIds": [],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "在这一加密—解密链路中，公钥这一栏写的是加密，私钥这一栏写的是解密。两把钥匙不是同一种东西，各管一头。",
+                      "objectStates": [],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": [
+                        0
+                      ]
+                    },
+                    {
+                      "id": "b2-hold",
+                      "title": "再看谁能拿到",
+                      "focusIds": [],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "公钥谁都能拿，私钥只有自己保存。拿到密钥的人和该用哪把钥匙是两件事，这里先分开看。",
+                      "objectStates": [],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": [
+                        1
+                      ]
+                    },
+                    {
+                      "id": "b3-swap",
+                      "title": "关键：两条用途不能对调",
+                      "focusIds": [],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "在这条加密—解密链路中，如果把角色换过来，用私钥去加密、用公钥去解密，这套分工就不成立了。所以画面上的两条路要固定住。",
+                      "objectStates": [],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": [
+                        2
+                      ]
+                    },
+                    {
+                      "id": "b4-leak",
+                      "title": "最后看泄露的后果不同",
+                      "focusIds": [],
+                      "codeLines": [],
+                      "nodeStates": [],
+                      "explanation": "公钥被知道不影响保护；私钥一旦泄露，用对应公钥加密的内容就失去保护。这是两种钥匙最实际的区别。",
+                      "objectStates": [],
+                      "activeEdgeIds": [],
+                      "termFocusIndexes": [],
+                      "chartFocusIndexes": [],
+                      "comparisonRowIndexes": [
+                        3
+                      ]
+                    }
+                  ],
+                  "check": {
+                    "options": [
+                      {
+                        "id": "a",
+                        "label": "公钥既能加密也能解密，私钥只是备份",
+                        "feedback": "对照“用途”这一行：在这条加密—解密链路中，公钥写的是加密，私钥写的是解密。两把钥匙不是同一功能的备份，而是各管一头。"
+                      },
+                      {
+                        "id": "b",
+                        "label": "在加密—解密链路中，公钥用于加密、私钥用于解密，两者不能对调",
+                        "feedback": "对。“用途”和“能不能对调”两行都指向同一个结论：在这条加密—解密链路中，公钥那一条通向加密，私钥那一条通向解密；私钥在签名链路中另有用途，后面会讲。"
+                      },
+                      {
+                        "id": "c",
+                        "label": "私钥可以公开，只要公钥自己保存好就行",
+                        "feedback": "看“谁能拿到”和“被别人知道会怎样”两行：私钥必须自己保存，它一旦泄露，对应公钥加密的内容就失去保护。"
+                      }
+                    ],
+                    "question": "根据这张对照表，下面哪种说法是对的？",
+                    "correctOptionId": "b"
+                  },
+                  "title": "换一种思路：把密钥分成一对，各管一头",
+                  "layout": {
+                    "title": {
+                      "box": {
+                        "top": 26,
+                        "left": 48,
+                        "width": 720,
+                        "height": 46
+                      },
+                      "align": "left",
+                      "fontSize": 38
+                    },
+                    "visual": {
+                      "top": 126,
+                      "left": 48,
+                      "width": 904,
+                      "height": 322
+                    },
+                    "takeaway": {
+                      "box": {
+                        "top": 80,
+                        "left": 48,
+                        "width": 880,
+                        "height": 30
+                      },
+                      "align": "left",
+                      "fontSize": 20
+                    },
+                    "supporting": [
+                      {
+                        "box": {
+                          "top": 462,
+                          "left": 48,
+                          "width": 880,
+                          "height": 26
+                        },
+                        "align": "left",
+                        "fontSize": 18
+                      },
+                      {
+                        "box": {
+                          "top": 494,
+                          "left": 48,
+                          "width": 880,
+                          "height": 26
+                        },
+                        "align": "left",
+                        "fontSize": 18
+                      }
+                    ]
+                  },
+                  "schema": "courseware-page-v2",
+                  "visual": {
+                    "kind": "comparison",
+                    "rows": [
+                      {
+                        "label": "用途（加密—解密链路）",
+                        "values": [
+                          "用于加密",
+                          "用于解密"
+                        ]
+                      },
+                      {
+                        "label": "谁能拿到",
+                        "values": [
+                          "任何人都可以拿到",
+                          "只有自己保存，不给别人"
+                        ]
+                      },
+                      {
+                        "label": "能不能对调",
+                        "values": [
+                          "不能拿来解密",
+                          "不能拿来加密"
+                        ]
+                      },
+                      {
+                        "label": "被别人知道会怎样",
+                        "values": [
+                          "别人拿它只能给你加密，不影响保护",
+                          "它一旦泄露，用对应公钥加密的内容就失去保护"
+                        ]
+                      }
+                    ],
+                    "columns": [
+                      "公钥（可以公开的那把）",
+                      "私钥（只有自己保存的那把）"
+                    ]
+                  },
+                  "evidence": [
+                    {
+                      "claim": "本页按教师给定的第三页顺序，建立公钥与私钥的用途分工，并明确两条用途不能对调。",
+                      "sourceId": "teacher-request"
+                    },
+                    {
+                      "claim": "在公钥密码中，公钥用于加密、私钥用于解密，两者角色不同，不能相互替代。",
+                      "sourceId": "general-knowledge"
+                    }
+                  ],
+                  "takeaway": "加密—解密链路中，公钥加密、私钥解密，不能对调；私钥在签名链路另有用途，后面会讲。",
+                  "objective": "能说出在加密—解密链路中公钥用于加密、对应私钥用于解密，并指出这两条用途不能对调。",
+                  "supporting": [
+                    "在这一加密—解密链路中，公钥一栏通向加密，私钥一栏通向解密，两条路不能互换。",
+                    "这里先记住分工；公钥为什么敢公开、私钥为什么必须自己留好，后面几页会说明。"
+                  ],
+                  "composition": "split",
+                  "speakerNotes": "上一页我们看到：加密和解密用同一把密钥，两方都得拿到它，风险就卡在“必须共享”这一步。这一页换一个思路：不共享同一把，而是把密钥拆成一对。请看对照表的两列：左边这把我们叫公钥，意思是它可以公开给任何人；右边这把我们叫私钥，意思是只有你自己保存。我们一行一行看。第一行用途：在这条加密—解密链路中，公钥这一栏写的是加密，私钥这一栏写的是解密，两把钥匙各管一头。第二行谁能拿到：公钥谁都能拿，私钥只有自己保存。第三行是我要特别强调的——能不能对调？在这条加密—解密链路中不能。如果把两把钥匙的角色换过来，用私钥去加密、用公钥去解密，这套分工立刻就不成立了。第四行看后果：公钥被别人知道没关系，别人拿它只能给你加密，打不开你已经收到的内容；但私钥一旦泄露，用对应公钥加密的内容就失去保护。这里有个常见错误要提前挡住：有同学会说“既然公钥能公开，那它一定不重要”。不是的，它重要在用途固定——在这条加密—解密链路中，它用来加密；私钥在签名链路中另有用途，后面会讲。这一页只需要记住一件事：在加密—解密这条链路中，两把钥匙各管一头，不能对调。至于公钥为什么敢公开、私钥为什么必须自己留好，还要靠“正向容易、反向极难”这个前提，我们下一页就用一小段数字来体会这个方向差异。",
+                  "durationSeconds": 180
+                },
+                "theme": {
+                  "name": "纸白课堂",
+                  "muted": "#506762",
+                  "accent": "#146B5F",
+                  "surface": "#E6ECE6",
+                  "secondary": "#B44E29",
+                  "background": "#F7F4ED",
+                  "foreground": "#172C2A"
+                },
+                "assets": []
+              },
+              "elements": [
+                {
+                  "id": "page-title",
+                  "top": 26,
+                  "left": 48,
+                  "type": "text",
+                  "width": 720,
+                  "height": 46,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:38px;font-weight:750;color:#172C2A;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">换一种思路：把密钥分成一对，各管一头</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#172C2A",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "page-promise",
+                  "top": 80,
+                  "left": 48,
+                  "type": "text",
+                  "width": 880,
+                  "height": 30,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:20px;font-weight:600;color:#172C2A;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">加密—解密链路中，公钥加密、私钥解密，不能对调；私钥在签名链路另有用途，后面会讲。</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#172C2A",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "support-0",
+                  "top": 462,
+                  "left": 48,
+                  "type": "text",
+                  "width": 880,
+                  "height": 26,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:18px;font-weight:400;color:#506762;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">在这一加密—解密链路中，公钥一栏通向加密，私钥一栏通向解密，两条路不能互换。</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#506762",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "support-1",
+                  "top": 494,
+                  "left": 48,
+                  "type": "text",
+                  "width": 880,
+                  "height": 26,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:18px;font-weight:400;color:#506762;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">这里先记住分工；公钥为什么敢公开、私钥为什么必须自己留好，后面几页会说明。</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#506762",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "column-0",
+                  "top": 126,
+                  "left": 176,
+                  "type": "text",
+                  "width": 376,
+                  "height": 38,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:23px;font-weight:700;color:#172C2A;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">公钥（可以公开的那把）</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#172C2A",
+                  "defaultFontName": "Noto Sans SC"
+                },
+                {
+                  "id": "column-1",
+                  "top": 126,
+                  "left": 564,
+                  "type": "text",
+                  "width": 376,
+                  "height": 38,
+                  "rotate": 0,
+                  "content": "<p style=\"font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;font-size:23px;font-weight:700;color:#172C2A;line-height:1.2;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere\">私钥（只有自己保存的那把）</p>",
+                  "lineHeight": 1.2,
+                  "defaultColor": "#172C2A",
+                  "defaultFontName": "Noto Sans SC"
+                }
+              ],
+              "background": {
+                "type": "solid",
+                "color": "#F7F4ED"
+              },
+              "speakerNotes": "上一页我们看到：加密和解密用同一把密钥，两方都得拿到它，风险就卡在“必须共享”这一步。这一页换一个思路：不共享同一把，而是把密钥拆成一对。请看对照表的两列：左边这把我们叫公钥，意思是它可以公开给任何人；右边这把我们叫私钥，意思是只有你自己保存。我们一行一行看。第一行用途：在这条加密—解密链路中，公钥这一栏写的是加密，私钥这一栏写的是解密，两把钥匙各管一头。第二行谁能拿到：公钥谁都能拿，私钥只有自己保存。第三行是我要特别强调的——能不能对调？在这条加密—解密链路中不能。如果把两把钥匙的角色换过来，用私钥去加密、用公钥去解密，这套分工立刻就不成立了。第四行看后果：公钥被别人知道没关系，别人拿它只能给你加密，打不开你已经收到的内容；但私钥一旦泄露，用对应公钥加密的内容就失去保护。这里有个常见错误要提前挡住：有同学会说“既然公钥能公开，那它一定不重要”。不是的，它重要在用途固定——在这条加密—解密链路中，它用来加密；私钥在签名链路中另有用途，后面会讲。这一页只需要记住一件事：在加密—解密这条链路中，两把钥匙各管一头，不能对调。至于公钥为什么敢公开、私钥为什么必须自己留好，还要靠“正向容易、反向极难”这个前提，我们下一页就用一小段数字来体会这个方向差异。"
+            },
+            "outline": {
+              "id": "p03",
+              "type": "slide",
+              "order": 3,
+              "title": "换一种思路：把密钥分成一对，各管一头",
+              "keyPoints": [
+                "加密—解密链路中，公钥加密、私钥解密，不能对调；私钥在签名链路另有用途，后面会讲。",
+                "在这一加密—解密链路中，公钥一栏通向加密，私钥一栏通向解密，两条路不能互换。",
+                "这里先记住分工；公钥为什么敢公开、私钥为什么必须自己留好，后面几页会说明。"
+              ],
+              "description": "能说出在加密—解密链路中公钥用于加密、对应私钥用于解密，并指出这两条用途不能对调。"
+            },
+            "createdAt": 1789563744511
+          }
+        ],
+        "createdAt": 1790966436868,
+        "updatedAt": 1790994158951,
+        "description": "理解一对钥匙如何分工：公钥可公开用于加密，私钥自己保存用于解密；签名方向相反，并知道何时配合对称加密。",
+        "__aiseceduRevision": 3
+      },
+      "source_refs": [],
+      "validation": {
+        "status": "PENDING"
+      }
+    },
+    {
+      "id": "snap-simulation-ready",
+      "owner_id": 1001,
+      "dojo_id": 1757748045,
+      "module_index": null,
+      "artifact_type": "simulation",
+      "title": "五步学习闭环：选课—学习—练习—提交—反馈（二维交互流程图）",
+      "status": "READY",
+      "current_revision": 2,
+      "created": "2026-09-12 13:18:57.421849",
+      "updated": "2026-09-12 13:19:51.078869",
+      "rev_id": "snap-simulation-ready-r2",
+      "revision": 2,
+      "parent_revision": 1,
+      "instruction": "global agent materialization job job_bfc2a32f28234e93bdf389e81bd9080c",
+      "content": {
+        "plan": {
+          "type": "simulation",
+          "outline": [
+            {
+              "title": "全景起步：五步主干与闭环外形",
+              "purpose": "初始构图即完整呈现五个节点与全部连线，学习者不点击任何节点也能看清主干顺序与闭环整体形状。"
+            },
+            {
+              "title": "逐节点展开：动作、前置条件、可检验结果",
+              "purpose": "依次点击选课、学习、练习、提交、反馈五个节点，在节点邻近处展开不超过 60 字的说明，横向比较五步差异与衔接，连线方向与节点含义互相印证。"
+            },
+            {
+              "title": "闭环收束：反馈回流到学习与练习",
+              "purpose": "聚焦反馈节点发出的两条回流连线，说明反馈带来的调整作用，指出反馈不是终点而是新的起点。"
+            },
+            {
+              "title": "重置与复核：回到初始构图",
+              "purpose": "用重置让全部节点回到收起状态、画面回到初始构图，反复执行验证幂等，并用键盘聚焦逐个节点重新展开，确认收起态与展开态下均可读。"
+            }
+          ],
+          "activities": [
+            {
+              "name": "全景观察",
+              "type": "interactive-2d",
+              "detail": "观察同一张二维画布上的五个节点与全部连线，说出主干方向与闭环外形；此时所有说明处于收起状态。"
+            },
+            {
+              "name": "逐节点点击展开/收起",
+              "type": "interactive-2d",
+              "detail": "点击任一节点，在其邻近位置展开不超过 60 字的说明；再次点击同一节点收起。展开内容不遮挡其他节点与主要连线，不使用弹窗、不跳转页面。"
+            },
+            {
+              "name": "键盘聚焦展开",
+              "type": "interactive-2d",
+              "detail": "用键盘聚焦到节点并触发展开/收起，验证不依赖鼠标也能完成同一操作。"
+            },
+            {
+              "name": "重置复核",
+              "type": "interactive-2d",
+              "detail": "执行重置，全部节点回到收起状态、画面回到初始构图；可反复执行验证幂等。"
+            }
+          ],
+          "assessment": [
+            "复述五步主干顺序，并任选一步说出前置条件与可检验结果，判断是否与连线一致。",
+            "在图上指出反馈的两条回流连线分别指向哪个节点，解释调整作用，并说明反馈为何不是终点。",
+            "收起态与展开态各检查一次：说明文字是否遮挡其他节点或主要连线，节点与连线是否仍可辨认。",
+            "连续执行两次重置，确认画面回到同一初始构图且全部节点为收起状态。",
+            "用键盘聚焦依次展开与收起五个节点，确认不依赖鼠标也可完成同一操作。"
+          ],
+          "experience": {
+            "edges": [
+              {
+                "to": "study",
+                "from": "enroll",
+                "kind": "forward",
+                "label": "完成选课后开始学习"
+              },
+              {
+                "to": "practice",
+                "from": "study",
+                "kind": "forward",
+                "label": "理解之后进入练习"
+              },
+              {
+                "to": "submit",
+                "from": "practice",
+                "kind": "forward",
+                "label": "练习完成后提交"
+              },
+              {
+                "to": "feedback",
+                "from": "submit",
+                "kind": "forward",
+                "label": "提交后产生反馈"
+              },
+              {
+                "to": "study",
+                "from": "feedback",
+                "kind": "loop",
+                "label": "反馈回流：调整后续学习"
+              },
+              {
+                "to": "practice",
+                "from": "feedback",
+                "kind": "loop",
+                "label": "反馈回流：调整练习方式"
+              }
+            ],
+            "nodes": [
+              {
+                "id": "enroll",
+                "role": "主干第一步",
+                "label": "选课",
+                "detail": "选定课程并完成登记，产生选课记录。前置：明确选课意向；结果：可获得该课程的学习任务。"
+              },
+              {
+                "id": "study",
+                "role": "主干第二步",
+                "label": "学习",
+                "detail": "按任务阅读与理解内容，形成理解记录。前置：已完成选课；结果：可说明所学要点。"
+              },
+              {
+                "id": "practice",
+                "role": "主干第三步",
+                "label": "练习",
+                "detail": "动手完成练习并核对过程。前置：已有学习理解；结果：形成可对照的练习结果。"
+              },
+              {
+                "id": "submit",
+                "role": "主干第四步",
+                "label": "提交",
+                "detail": "提交练习结果，形成提交记录。前置：完成练习；结果：可被查看并产生反馈依据。"
+              },
+              {
+                "id": "feedback",
+                "role": "主干第五步与闭环起点",
+                "label": "反馈",
+                "detail": "获得针对提交结果的反馈，明确需要调整之处。结果：反馈回流到学习与练习，成为新的起点。"
+              }
+            ],
+            "notes": "本演示只表达步骤之间的概念关系与先后约束，不做学习效果的数值仿真或预测，不呈现统计数据，不涉及具体课程信息、平台功能、编号或链接。",
+            "canvas": "单张二维平面画布，节点与连线使用统一风格的二维矢量图形，配色克制、线宽一致、留白充足。",
+            "renderer": "interactive-2d",
+            "interaction": {
+              "reset": "全部节点回到收起状态，画面回到初始构图，可反复执行",
+              "keyboard": "节点可聚焦并触发展开/收起",
+              "forbidden": [
+                "参数面板",
+                "滑杆",
+                "开关",
+                "标记按钮",
+                "状态切换",
+                "弹窗"
+              ],
+              "nodeClick": "展开/收起不超过 60 字的邻近说明"
+            }
+          },
+          "objectives": [
+            "能按主干方向复述「选课 → 学习 → 练习 → 提交 → 反馈」五步顺序，并说明每一步的前置条件。",
+            "能说出每一步学生做什么、产生什么可检验结果，并与连线指向保持一致。",
+            "能指出反馈通过两条回流连线分别作用于「学习」与「练习」，解释其调整作用，说明闭环为何闭合。",
+            "能独立完成逐节点点击展开与收起，并用重置把画面恢复到初始收起状态（可反复执行、幂等）。",
+            "能在不依赖数值、统计或具体课程信息的前提下，仅凭流程关系解释各步骤之间的先后约束。"
+          ],
+          "visualIntent": {
+            "mode": "interactive-2d",
+            "reason": "教师明确要求纯二维平面交互流程图：五个步骤节点与连线在同一张二维画布内呈现，节点可点击在邻近处展开/收起说明，且明确禁止任何三维、摄像机、透视与运镜。交付意图是二维交互流程图而非页式课件，因此使用 simulation（渲染 interactive-2d），二维格式为 diagram。",
+            "objects": [
+              "选课节点",
+              "学习节点",
+              "练习节点",
+              "提交节点",
+              "反馈节点",
+              "选课→学习主干连线"
+            ],
+            "interactions": [
+              "观察同一张二维画布上的完整全景：五个节点、全部主干连线与两条回流连线，所有说明初始为收起状态",
+              "逐个点击节点，在节点邻近位置展开不超过60字的说明，再次点击同一节点收起",
+              "用键盘聚焦节点并触发展开/收起，验证不依赖鼠标也可完成同一操作",
+              "执行重置，使全部节点回到收起状态、画面回到初始构图，可反复执行验证幂等",
+              "聚焦反馈节点的两条回流连线，指出它们分别指向学习与练习，说明反馈带来的调整作用"
+            ],
+            "visualPriorities": [
+              "单张二维平面画布，节点与连线使用统一风格的二维矢量图形，配色克制、线宽一致、留白充足",
+              "初始构图即呈现五步主干顺序与闭环整体形状，从全局到局部再到结论的阅读层级清晰",
+              "展开说明不遮挡其他节点与主要连线，收起态与展开态均不破坏整体可读性",
+              "文字简洁具体、不溢出、不重叠，在320、375、414、768及桌面宽度下均不发生遮挡",
+              "不使用弹窗、不跳转页面，无三维、透视、倾斜立体、旋转装饰或电影式运镜"
+            ],
+            "twoDimensionalFormat": "diagram",
+            "interactionRequirements": [
+              {
+                "kind": "view",
+                "description": "观察同一张二维画布上的完整全景：五个节点、全部主干连线与两条回流连线，所有说明初始为收起状态"
+              },
+              {
+                "kind": "state-change",
+                "description": "逐个点击节点，在节点邻近位置展开不超过60字的说明，再次点击同一节点收起"
+              },
+              {
+                "kind": "state-change",
+                "description": "用键盘聚焦节点并触发展开/收起，验证不依赖鼠标也可完成同一操作"
+              },
+              {
+                "kind": "state-change",
+                "description": "执行重置，使全部节点回到收起状态、画面回到初始构图，可反复执行验证幂等"
+              },
+              {
+                "kind": "transport",
+                "description": "聚焦反馈节点的两条回流连线，指出它们分别指向学习与练习，说明反馈带来的调整作用"
+              }
+            ]
+          },
+          "sourceGrounding": []
+        },
+        "lesson": {
+          "id": "artifact_a98d45aa688f45cb9da61b18a866e058",
+          "title": "五步学习闭环：选课—学习—练习—提交—反馈（二维交互流程图）",
+          "artifacts": [
+            {
+              "id": "JiwDr6FEfHmqdp0Z63Ybr",
+              "type": "diagram",
+              "order": 1,
+              "title": "交互流程图",
+              "content": {
+                "html": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\"/>\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>\n<title>交互流程图</title>\n<style>\n  *{box-sizing:border-box}html,body{margin:0;padding:0;background:#f8fafc;font-family:ui-sans-serif,system-ui,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;color:#0f172a}button{font:inherit} .wrap{padding:20px;max-width:1800px;margin:auto;min-width:0}h2{font-size:22px;margin:0 0 8px;overflow-wrap:anywhere}.desc{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;color:#475569;margin:0 0 10px}.help{font-size:13px;...[truncated 15320 chars]",
+                "widgetType": "diagram",
+                "widgetConfig": {
+                  "type": "diagram",
+                  "edges": [
+                    {
+                      "to": "study",
+                      "from": "enroll",
+                      "label": "完成选课后开始学习"
+                    },
+                    {
+                      "to": "practice",
+                      "from": "study",
+                      "label": "理解之后进入练习"
+                    },
+                    {
+                      "to": "submit",
+                      "from": "practice",
+                      "label": "练习完成后提交"
+                    },
+                    {
+                      "to": "feedback",
+                      "from": "submit",
+                      "label": "提交后产生反馈"
+                    },
+                    {
+                      "to": "study",
+                      "from": "feedback",
+                      "label": "反馈回流：调整后续学习"
+                    },
+                    {
+                      "to": "practice",
+                      "from": "feedback",
+                      "label": "反馈回流：调整练习方式"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "id": "enroll",
+                      "kind": "action",
+                      "label": "选课",
+                      "details": "选定课程并完成登记，产生选课记录。前置：明确选课意向；结果：获得该课程学习任务。"
+                    },
+                    {
+                      "id": "study",
+                      "kind": "action",
+                      "label": "学习",
+                      "details": "按任务阅读并理解内容，形成理解记录。前置：已完成选课；结果：能说明所学要点。"
+                    },
+                    {
+                      "id": "practice",
+                      "kind": "action",
+                      "label": "练习",
+                      "details": "动手完成练习并核对过程。前置：已有学习理解；结果：形成可对照的练习结果。"
+                    },
+                    {
+                      "id": "submit",
+                      "kind": "action",
+                      "label": "提交",
+                      "details": "提交练习结果，形成提交记录。前置：完成练习；结果：可被查看并产生反馈依据。"
+                    },
+                    {
+                      "id": "feedback",
+                      "kind": "goal",
+                      "label": "反馈",
+                      "details": "获得针对提交结果的反馈，明确调整之处。结果：回流到学习与练习，成为新起点。"
+                    }
+                  ],
+                  "title": "交互流程图",
+                  "description": "二维平面交互流程图：主干为「选课 → 学习 → 练习 → 提交 → 反馈」，反馈通过两条回流连线分别作用到「学习」与「练习」，形成闭环。点击或键盘聚焦节点可在邻近位置展开不超过60字的说明，再次触发收起；重置可让全部节点回到收起状态与初始构图。",
+                  "diagramType": "flowchart"
+                }
+              },
+              "outline": {
+                "id": "2Ocbjp-8w6XPlvJL6fbxw",
+                "type": "interactive",
+                "order": 1,
+                "title": "交互流程图",
+                "keyPoints": [
+                  "选课节点",
+                  "学习节点",
+                  "练习节点",
+                  "提交节点",
+                  "反馈节点",
+                  "选课→学习主干连线"
+                ],
+                "widgetType": "diagram",
+                "description": "教师要求（交付形式与交互必须保留）：请创建一个全新的独立项目（不属于任何课程，保存到生成项目合集），用纯二维平面交互流程图讲解“学生选课、学习、练习、提交、反馈”五个步骤之间的关系。\n\n交付形态：平台原生可交互演示项目，渲染必须选择 interactive-2d（二维交互页面）。这不是页式课件、不是幻灯片，不按页数组织内容，全部内容在同一张二维画布内完成。\n\n硬性形式约束：全程只使用二维平面图形与连线，禁止任何三维内容、Three.js、摄像机、透视空间、倾斜立体效果、旋转装饰或电影式运镜；节点与连线使用统一风格的二维矢量图形，配色克制、线宽一致、留白充足、文字不溢出、不重叠，桌面与手机宽度下都不发生遮挡。\n\n交互要求：流程图上每一个步骤节点都可点击；点击后在该节点邻近位置展开一段不超过 60 字的简短说明，再次点击收起；展开的说明不得遮挡其他节点与主要连线，不使用弹窗、不跳转页面。交互只使用平台内置能力：节点点击展开/收起，以及重置（重置后所有节点回到收起状态、画面回到初始构图，可反复执行）。不要添加任何自定义参数面板、滑杆、开关、标记按钮或状态切换，不要承诺平台不具备的功能。\n\n内容要求：覆盖选课、学习、练习、提交、反馈五个核心步骤及其先后顺序；每一步的说明要讲清学生做什么、需要什么前置条件、产生什么可检验结果；必须明确画出“反馈”回流到“学习”和“练习”的关系，说明反馈带来的...[truncated 3661 chars]",
+                "widgetOutline": {
+                  "diagramType": "flowchart"
+                }
+              },
+              "createdAt": 1789219190990,
+              "validation": {
+                "stats": {
+                  "cvesChecked": 0,
+                  "cvssChecked": 0,
+                  "cwesChecked": 0
+                },
+                "issues": [],
+                "passed": true
+              }
+            }
+          ],
+          "createdAt": 1789219190991,
+          "updatedAt": 1789219190991,
+          "description": "",
+          "subjectProfile": "cybersecurity"
+        },
+        "schema": "aisecedu.global-agent.artifact.v1",
+        "renderer": "agent-runtime-stage",
+        "artifactType": "simulation"
+      },
+      "source_refs": [],
+      "validation": {
+        "status": "GENERATED",
+        "degraded": false,
+        "renderer": "agent-runtime-stage",
+        "modelRoute": "deepseek-v4-flash",
+        "actualModel": "deepseek-v4-flash",
+        "visualIntent": {
+          "mode": "interactive-2d",
+          "reason": "教师明确要求纯二维平面交互流程图：五个步骤节点与连线在同一张二维画布内呈现，节点可点击在邻近处展开/收起说明，且明确禁止任何三维、摄像机、透视与运镜。交付意图是二维交互流程图而非页式课件，因此使用 simulation（渲染 interactive-2d），二维格式为 diagram。",
+          "objects": [
+            "选课节点",
+            "学习节点",
+            "练习节点",
+            "提交节点",
+            "反馈节点",
+            "选课→学习主干连线"
+          ],
+          "interactions": [
+            "观察同一张二维画布上的完整全景：五个节点、全部主干连线与两条回流连线，所有说明初始为收起状态",
+            "逐个点击节点，在节点邻近位置展开不超过60字的说明，再次点击同一节点收起",
+            "用键盘聚焦节点并触发展开/收起，验证不依赖鼠标也可完成同一操作",
+            "执行重置，使全部节点回到收起状态、画面回到初始构图，可反复执行验证幂等",
+            "聚焦反馈节点的两条回流连线，指出它们分别指向学习与练习，说明反馈带来的调整作用"
+          ],
+          "visualPriorities": [
+            "单张二维平面画布，节点与连线使用统一风格的二维矢量图形，配色克制、线宽一致、留白充足",
+            "初始构图即呈现五步主干顺序与闭环整体形状，从全局到局部再到结论的阅读层级清晰",
+            "展开说明不遮挡其他节点与主要连线，收起态与展开态均不破坏整体可读性",
+            "文字简洁具体、不溢出、不重叠，在320、375、414、768及桌面宽度下均不发生遮挡",
+            "不使用弹窗、不跳转页面，无三维、透视、倾斜立体、旋转装饰或电影式运镜"
+          ],
+          "twoDimensionalFormat": "diagram",
+          "interactionRequirements": [
+            {
+              "kind": "view",
+              "description": "观察同一张二维画布上的完整全景：五个节点、全部主干连线与两条回流连线，所有说明初始为收起状态"
+            },
+            {
+              "kind": "state-change",
+              "description": "逐个点击节点，在节点邻近位置展开不超过60字的说明，再次点击同一节点收起"
+            },
+            {
+              "kind": "state-change",
+              "description": "用键盘聚焦节点并触发展开/收起，验证不依赖鼠标也可完成同一操作"
+            },
+            {
+              "kind": "state-change",
+              "description": "执行重置，使全部节点回到收起状态、画面回到初始构图，可反复执行验证幂等"
+            },
+            {
+              "kind": "transport",
+              "description": "聚焦反馈节点的两条回流连线，指出它们分别指向学习与练习，说明反馈带来的调整作用"
+            }
+          ]
+        },
+        "artifactCount": 1,
+        "fallbackCount": 0,
+        "materialGrounding": {
+          "complete": true,
+          "materialIds": [],
+          "expectedMaterialCount": 0
+        }
+      }
+    },
+    {
+      "id": "snap-slide-deck-ready",
+      "owner_id": 1001,
+      "dojo_id": 1757748045,
+      "module_index": null,
+      "artifact_type": "slide-deck",
+      "title": "太阳系入门·倍数条判断课（2页）",
+      "status": "READY",
+      "current_revision": 2,
+      "created": "2026-09-13 07:20:22.576061",
+      "updated": "2026-09-13 07:20:53.411626",
+      "rev_id": "snap-slide-deck-ready-r2",
+      "revision": 2,
+      "parent_revision": 1,
+      "instruction": "global agent materialization job job_36d552c6990c4e9ebf8d0931c450998c",
+      "content": {
+        "plan": {
+          "type": "slide-deck",
+          "outline": [
+            {
+              "order": 1,
+              "title": "行星有多大：以地球直径为 1 的倍数条",
+              "layout": "cover",
+              "keyPoints": [
+                "条长 = 直径倍数，同一把尺子量八颗行星",
+                "左四短而接近：水星 0.38 / 金星 0.95 / 地球 1 / 火星 0.53",
+                "右四明显更长：木星 11.2 / 土星 9.4 / 天王星 4.0 / 海王星 3.9",
+                "木星直径约为地球的 11 倍",
+                "地球在类地行星中偏大，和类木行星比仍很小",
+                "数值均为教学用近似倍数"
+              ],
+              "description": "页面顶部一处极短标题文字「以地球直径为 1」。主体是八条水平倍数条，条长与直径倍数成正比，条旁标注行星中文名称与倍数数字：左侧一组为水星约 0.38、金星约 0.95、地球 1、火星约 0.53，四条都短且长度接近；右侧一组为木星约 11.2、土星约 9.4、天王星约 4.0、海王星约 3.9，四条明显更长；两组之间留出清晰空隙，形成「四个小、四个大」的直接对照。全页除行星名称与倍数数字外不加任何句子，标签与数字均不重叠、不遮挡条形。",
+              "visualBrief": "白底或浅底二维矢量：八条水平条形自左向右伸展，条长严格按倍数成比例（木星条最长，约为地球条的 11 倍；水星条最短）。左侧四条短条彼此接近，右侧四条长条拉开明显差异；两组之间的竖向空隙是全页最重要的视觉停顿，让「四个小、四个大」一眼成立。标题与标签字号适中，数字与条端之间保留间距，任何情况下不压条、不叠字。",
+              "speakerNotes": "同学们先别急着看数字，看这八根条的长短。告诉我，哪一组明显更长？（停 2 秒，等学生举手或齐答）对，右边这一组。左边四根是水星、金星、地球、火星，也就是类地行星，它们都很短，而且长短差不多；右边四根是木星、土星、天王星、海王星，也就是类木行星，明显长出一大截。现在看条旁边的小数字：这里的规矩是「地球直径记作 1」，其他行星都跟它比。木星这条最长，写着 11.2，也就是木星直径大约是地球的 11 倍。地球在左边四条里算大的，可一放到右边去比，就立刻显得很小了。要提醒一句：这些数字是教学用的近似倍数，不是精确测量值，方便我们比大小、说倍数。接下来看下一页的一道判断题，请你回到这张图上找证据。"
+            },
+            {
+              "order": 2,
+              "title": "判断检测：四颗类木行星都超过地球的 3 倍吗",
+              "layout": "summary",
+              "keyPoints": [
+                "题干：四颗类木行星的直径都超过地球直径的 3 倍。",
+                "选项：正确 / 错误",
+                "判断依据在图上：类木行星中最短的一条是海王星，约 3.9 倍，仍大于 3",
+                "远近 ≠ 大小：轨道位置不能代替直径判断",
+                "答案与核对过程由教师讲稿给出"
+              ],
+              "description": "页面上半部分是第 1 页倍数条形图的缩小复现，供学生答题时回看；下半部分是一道判断题：题干为「四颗类木行星的直径都超过地球直径的 3 倍。」，选项只有「正确」与「错误」。页面上不显示答案；可见文字总数控制在 60 个汉字以内。",
+              "visualBrief": "同色系二维矢量：上半段缩略条形图按比例缩小但保持条长关系不变，右侧类木四条的倍数数字仍清晰可读；下半段题干一行、选项两块居中偏左排布，留白充足。页面不出现任何标注答案的勾、叉、颜色高亮或提示箭头，学生需要自己回到缩略图上找那一条。文字总量不超过 60 个汉字，粗细与字号保证常见屏幕宽度下清晰可读。",
+              "speakerNotes": "我们来做一道判断题，题目是：「四颗类木行星的直径都超过地球直径的 3 倍。」先自己想一想，给你大约 15 秒。（停顿）现在请一位同学说说，你是看哪一条来作判断的？好——请全班一起到上面这张缩小的图上找右边那一组里最短的一根：是海王星，约 3.9 倍。3.9 大于 3，所以四颗类木行星每一个都超过 3 倍，这句话是对的，答案是「正确」。这里还有一个容易混的地方：有的同学会说海王星离太阳最远，所以最小——注意，远近是轨道位置，大小是直径，两件事不能互相代替，判断这一步要回到倍数数字上看。最后收一句：用「地球直径=1」这一把尺子，我们既看清了四个小、四个大，也能把大小说成准确的倍数。"
+            }
+          ],
+          "activities": [
+            {
+              "name": "看条说组",
+              "page": 1,
+              "duration": "约 60 秒",
+              "description": "教师不给结论，直接提问「哪一组明显更长」，请一名学生指认，全班用手势或齐答确认左短右长两组的划分。"
+            },
+            {
+              "name": "点读倍数",
+              "page": 1,
+              "duration": "约 90 秒",
+              "description": "教师逐条点读右侧类木行星的倍数数字，请学生说出「木星直径约为地球的 11 倍」这类完整定量句子；随后对比地球与木星，说出地球在类地行星中偏大、与类木行星比仍很小。"
+            },
+            {
+              "name": "澄清近似值",
+              "page": 1,
+              "duration": "约 40 秒",
+              "description": "教师说明这些是教学用的近似倍数，不是精确测量值，条形读数用于比大小与说倍数，不当作实测精度。"
+            },
+            {
+              "name": "独立作答",
+              "page": 2,
+              "duration": "约 40 秒",
+              "description": "学生读题后独立判断，可用手势或举牌表示自己的选项，先不公布答案。"
+            },
+            {
+              "name": "说依据",
+              "page": 2,
+              "duration": "约 30 秒",
+              "description": "请一名学生说明自己看的是缩略图上的哪一条；教师引导全班定位到类木行星中最短的海王星约 3.9 倍。"
+            },
+            {
+              "name": "公布与收束",
+              "page": 2,
+              "duration": "约 20 秒",
+              "description": "公布答案为「正确」，指出核对位置，并追问「离太阳远近」与「直径大小」的区别，用一句话收束全课。"
+            }
+          ],
+          "assessment": [
+            {
+              "page": 1,
+              "type": "口头检查",
+              "description": "请一名学生指出哪一组条明显更长，并说出木星约是地球的多少倍（预期：约 11 倍）。"
+            },
+            {
+              "page": 2,
+              "type": "作答检查",
+              "description": "学生先独立举牌或口头作答，再说明自己在缩略图上依据的是哪一条（预期：指海王星，约 3.9 倍，大于 3，故判断为正确）。"
+            },
+            {
+              "page": 2,
+              "type": "易错点追问",
+              "description": "若学生以「海王星最远」为由判断它更小，追问远近与直径是不是同一件事，要求回到倍数数字上重新判断。"
+            },
+            {
+              "page": 1,
+              "type": "收束性回问",
+              "description": "地球在类地行星中算大还是小？和木星比呢？（预期：类地行星中偏大，和木星比仍很小。）"
+            }
+          ],
+          "experience": {
+            "mode": "二维矢量页式课件，无三维场景、无透视立体、无装饰性旋转动画",
+            "timing": {
+              "page1": "约 3 分 30 秒",
+              "page2": "约 1 分 30 秒",
+              "total": "约 5 分钟，符合总时长约束"
+            },
+            "renderer": "slide-deck",
+            "pageCount": 2,
+            "navigation": "第 1 页与第 2 页之间由教师手动翻页；第 2 页上半部分的缩略倍数条形图在第 2 页内保持可见，供学生答题时随时回看，翻页不丢失。",
+            "accessibility": "标签与倍数数字右对齐置于条形端外侧，保持与条形间距；字号统一、对比度足够，常见屏幕宽度下不溢出、不重叠、不遮挡条形。",
+            "answerVisibility": "第 2 页不显示任何被标记为标准答案的勾选状态或高亮，正确选项与核对过程只出现在与当前页同步的教师讲稿中。",
+            "classroomInteraction": [
+              "教师指屏幕条长提问，学生在图上行指认组别",
+              "教师按讲稿逐条点读倍数数字，学生跟读定量句式",
+              "第 2 页学生先在缩略图上找到类木行星中最短的一条，再回答判断题",
+              "教师公布答案并指向海王星约 3.9 倍的位置完成核对"
+            ]
+          },
+          "objectives": [
+            "能从条的长短直接指出类木行星那一组明显更长，并说出「四个小、四个大」的分组。",
+            "能读出条形旁的倍数数字，并说出「木星直径约为地球的 11 倍」这类定量表述。",
+            "能意识到地球在类地行星中偏大，但与类木行星相比仍然很小。",
+            "能在第 2 页用图上证据判断「四颗类木行星的直径都超过地球直径的 3 倍」为正确，并指出海王星是最短的类木行星（约 3.9 倍）。",
+            "能区分「离太阳远近」与「直径大小」两个不同维度，不用位置关系代替大小判断。"
+          ],
+          "pageCountPolicy": {
+            "max": 2,
+            "min": 2,
+            "source": "exact",
+            "explicit": true,
+            "preferred": 2
+          },
+          "sourceGrounding": [
+            {
+              "kind": "teacher-request",
+              "summary": "本轮教师原始请求：平台原生 slide-deck，主题《太阳系入门》，初中学生，恰好 2 页，总时长 5 分钟；第 1 页为「地球直径=1」倍数条形图并按要求给出八颗行星倍数与分组；第 2 页为判断题检测页，含缩小复现图、题干、正确/错误两项、页面不显示答案；每页配 120–200 字同步讲稿；纯二维、不用三维与装饰旋转；两页标题互不重复。",
+              "boundary": "本方案的所有页面结构、图文内容、数值、讲稿与约束均来自该请求，未继承历史任务或旧方案中的额外技术承诺。"
+            },
+            {
+              "kind": "capability-note",
+              "summary": "本方案为 slide-deck（页式课件）交付，不含三维渲染、不含三维资产调用、不含结构展开或装配动作，因此不涉及 cinematic-v1 能力与其资产事实的声明。",
+              "boundary": "教师明确要求不使用三维场景，本方案未把二维页式课件改写为三维演示，也未添加自定义参数开关、标记开关或拆装动作。"
+            }
+          ]
+        },
+        "lesson": {
+          "id": "artifact_a96f5d25f88240bbb5739008dde60e36",
+          "title": "太阳系入门·倍数条判断课（2页）",
+          "artifacts": [
+            {
+              "id": "ynKD0wi6KkHrZOWEFOSe1",
+              "type": "slide",
+              "order": 1,
+              "title": "行星有多大：以地球直径为 1 的倍数条",
+              "content": {
+                "layout": "cover",
+                "remark": "先别急着看数字，看这八根条的长短——哪一组明显更长？给大家两秒钟。（停顿，等举手或齐答）对，右边这组。左边四根是水星、金星、地球、火星，也就是类地行星，都很短而且长短差不多；右边四根是木星、土星、天王星、海王星，也就是类木行星，明显长出一大截。这里的规矩是地球直径记作 1，其他行星都跟它比，所以木星那条写着 11.2，表示木星直径大约是地球的 11 倍。右边这组内部也排出了次序：木星最长，土星次之，天王星 4.0 和海王星 3.9 几乎一样；左边四条则说明类地行星彼此差别很小。最容易误解的是把这些倍数当成精确测量值——它们只是教学用近似值，用来比大小、说倍数。地球在左边四条里算大的，可一放到右边去比就立刻显得很小。接下来看下一页的判断题，请回到这张图上找证据。\n本页收束：木星直径约为地球的 11 倍；地球在类地行星中偏大，和类木行星比仍很小。",
+                "elements": [
+                  {
+                    "id": "cover_glow_1_1",
+                    "top": -10,
+                    "fill": "#112b49",
+                    "left": 710,
+                    "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+                    "type": "shape",
+                    "width": 290,
+                    "height": 572,
+                    "rotate": 0,
+                    "opacity": 1,
+                    "viewBox": [
+                      1,
+                      1
+                    ],
+                    "fixedRatio": false
+                  },
+                  {
+                    "id": "cover_rail_1_2",
+                    "top": 72,
+                    "fill": "#38bdf8",
+                    "left": 62,
+                    "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+                    "type": "shape",
+                    "width": 7,
+                    "height": 330,
+                    "rotate": 0,
+                    "opacity": 1,
+                    "viewBox": [
+                      1,
+                      1
+                    ],
+                    "fixedRatio": false
+                  },
+                  {
+                    "id": "cover_eyebrow_1_3",
+                    "top": 76,
+                    "left": 94,
+                    "type": "text",
+                    "width": 650,
+                    "height": 28,
+                    "rotate": 0,
+                    "vAlign": "top",
+                    "content": "<p style=\"margin:0;font-size:12px;font-weight:760;line-height:1.35;color:#7dd3fc;text-align:left;\">以地球直径为 1</p>",
+                    "lineHeight": 1.35,
+                    "defaultColor": "#7dd3fc",
+                    "defaultFontName": "Microsoft YaHei"
+                  },
+                  {
+                    "id": "cover_title_1_4",
+                    "top": 126,
+                    "left": 94,
+                    "type": "text",
+                    "width": 650,
+                    "height": 128,
+                    "rotate": 0,
+                    "vAlign": "middle",
+                    "content": "<p style=\"margin:0;font-size:40px;font-weight:780;line-height:1.35;color:#f8fafc;text-align:left;\">行星有多大：八颗行星的倍数条</p>",
+                    "lineHeight": 1.35,
+                    "defaultColor": "#f8fafc",
+                    "defaultFontName": "Microsoft YaHei"
+                  },
+                  {
+                    "id": "cover_subtitle_1_5",
+                    "top": 270,
+                    "left": 94,
+                    "type": "text",
+                    "width": 620,
+                    "height": 70,
+                    "rotate": 0,
+                    "vAlign": "top",
+                    "content": "<p style=\"margin:0;font-size:18px;font-weight:430;line-height:1.35;color:#cbd5e1;text-align:left;\">条长 = 直径倍数，八颗行星用同一把尺子来量</p>",
+                    "lineHeight": 1.35,
+                    "defaultColor": "#cbd5e1",
+                    "defaultFontName": "Microsoft YaHei"
+                  },
+                  {
+                    "id": "cover_tag_0_1_6",
+                    "top": 370,
+                    "fill": "#10233a",
+                    "left": 94,
+                    "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+                    "type": "shape",
+                    "width": 187,
+                    "height": 76,
+                    "rotate": 0,
+                    "opacity": 1,
+                    "viewBox": [
+                      1,
+                      1
+                    ],
+                    "fixedRatio": false
+                  }
+                ],
+                "background": {
+                  "type": "solid",
+                  "color": "#08111f"
+                },
+                "speakerNotes": "先别急着看数字，看这八根条的长短——哪一组明显更长？给大家两秒钟。（停顿，等举手或齐答）对，右边这组。左边四根是水星、金星、地球、火星，也就是类地行星，都很短而且长短差不多；右边四根是木星、土星、天王星、海王星，也就是类木行星，明显长出一大截。这里的规矩是地球直径记作 1，其他行星都跟它比，所以木星那条写着 11.2，表示木星直径大约是地球的 11 倍。右边这组内部也排出了次序：木星最长，土星次之，天王星 4.0 和海王星 3.9 几乎一样；左边四条则说明类地行星彼此差别很小。最容易误解的是把这些倍数当成精确测量值——它们只是教学用近似值，用来比大小、说倍数。地球在左边四条里算大的，可一放到右边去比就立刻显得很小。接下来看下一页的判断题，请回到这张图上找证据。"
+              },
+              "outline": {
+                "id": "GzqVqOjM4OW1ks58z7gIW",
+                "type": "slide",
+                "order": 1,
+                "title": "行星有多大：以地球直径为 1 的倍数条",
+                "keyPoints": [
+                  "条长 = 直径倍数，同一把尺子量八颗行星",
+                  "左四短而接近：水星 0.38 / 金星 0.95 / 地球 1 / 火星 0.53",
+                  "右四明显更长：木星 11.2 / 土星 9.4 / 天王星 4.0 / 海王星 3.9",
+                  "木星直径约为地球的 11 倍",
+                  "地球在类地行星中偏大，和类木行星比仍很小",
+                  "数值均为教学用近似倍数"
+                ],
+                "description": "页面顶部一处极短标题文字「以地球直径为 1」。主体是八条水平倍数条，条长与直径倍数成正比，条旁标注行星中文名称与倍数数字：左侧一组为水星约 0.38、金星约 0.95、地球 1、火星约 0.53，四条都短且长度接近；右侧一组为木星约 11.2、土星约 9.4、天王星约 4.0、海王星约 3.9，四条明显更长；两组之间留出清晰空隙，形成「四个小、四个大」的直接对照。全页除行星名称与倍数数字外不加任何句子，标签与数字均不重叠、不遮挡条形。\n版式意图：cover\n视觉表达：白底或浅底二维矢量：八条水平条形自左向右伸展，条长严格按倍数成比例（木星条最长，约为地球条的 11 倍；水星条最短）。左侧四条短条彼此接近，右侧四条长条拉开明显差异；两组之间的竖向空隙是全页最重要的视觉停顿，让「四个小、四个大」一眼成立。标题与标签字号适中，数字与条端之间保留间距，任何情况下不压条、不叠字。\n讲授提示：同学们先别急着看数字，看这八根条的长短。告诉我，哪一组明显更长？（停 2 秒，等学生举手或齐答）对，右边这一组。左边四根是水星、金星、地球、火星，也就是类地行星，它们都很短，而且长短差不多；右边四根是木星、土星、天王星、海王星，也就是类木行星，明显长出一大截。现在看条旁边的小数字：这里的规矩是「地球直径记作 1」，其他行星都跟它比。木星这条最长，写着 11.2，也就是木星直径大约是地球的 11 倍。地球在左边四条里算大的，可一放到右边去比，就立刻显得很小了。要提醒一句：这些数字是教学用的近似倍数，不是精确测量值，方便我们比大小、说倍数。接下来看下一页的一道判断题，请你回到这张图上找证据。"
+              },
+              "createdAt": 1789284032854
+            },
+            {
+              "id": "jXzEO8gb0x-ekwmpVePiJ",
+              "type": "slide",
+              "order": 2,
+              "title": "判断检测：四颗类木行星都超过地球的 3 倍吗",
+              "content": {
+                "layout": "summary",
+                "remark": "我们来做一道判断题。题目是：四颗类木行星的直径都超过地球直径的3倍。先自己想一想，给你大约15秒。（停顿）现在请一位同学说说，你是看哪一条来作判断的？好——请全班一起到上面这张缩小的图上找右边那一组里最短的一根：是海王星，约3.9倍。3.9大于3，所以四颗类木行星每一个都超过3倍，这句话是对的，答案是「正确」。这里还有一个容易混的地方：有的同学会说海王星离太阳最远，所以最小——注意，远近是轨道位置，大小是直径，两件事不能互相代替，判断这一步要回到倍数数字上看。最后收一句：用「地球直径=1」这一把尺子，我们既看清了四个小、四个大，也能把大小说成准确的倍数。接下来我们继续看这些倍数还能怎样比较。\n本页收束：远近≠大小",
+                "elements": [
+                  {
+                    "id": "summary_eyebrow_2_1",
+                    "top": 36,
+                    "left": 58,
+                    "type": "text",
+                    "width": 600,
+                    "height": 22,
+                    "rotate": 0,
+                    "vAlign": "top",
+                    "content": "<p style=\"margin:0;font-size:11px;font-weight:760;line-height:1.35;color:#7dd3fc;text-align:left;\">第 02 页</p>",
+                    "lineHeight": 1.35,
+                    "defaultColor": "#7dd3fc",
+                    "defaultFontName": "Microsoft YaHei"
+                  },
+                  {
+                    "id": "summary_title_2_2",
+                    "top": 68,
+                    "left": 58,
+                    "type": "text",
+                    "width": 884,
+                    "height": 62,
+                    "rotate": 0,
+                    "vAlign": "top",
+                    "content": "<p style=\"margin:0;font-size:31px;font-weight:780;line-height:1.35;color:#f8fafc;text-align:left;\">四颗类木行星都超过地球3倍吗</p>",
+                    "lineHeight": 1.35,
+                    "defaultColor": "#f8fafc",
+                    "defaultFontName": "Microsoft YaHei"
+                  },
+                  {
+                    "id": "summary_rule_2_3",
+                    "top": 139,
+                    "fill": "#38bdf8",
+                    "left": 58,
+                    "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+                    "type": "shape",
+                    "width": 96,
+                    "height": 5,
+                    "rotate": 0,
+                    "opacity": 1,
+                    "viewBox": [
+                      1,
+                      1
+                    ],
+                    "fixedRatio": false
+                  },
+                  {
+                    "id": "summary_card_0_2_4",
+                    "top": 180,
+                    "fill": "#101f36",
+                    "left": 58,
+                    "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+                    "type": "shape",
+                    "width": 276,
+                    "height": 176,
+                    "rotate": 0,
+                    "opacity": 1,
+                    "viewBox": [
+                      1,
+                      1
+                    ],
+                    "fixedRatio": false
+                  },
+                  {
+                    "id": "summary_num_0_2_5",
+                    "top": 200,
+                    "left": 80,
+                    "type": "text",
+                    "width": 60,
+                    "height": 30,
+                    "rotate": 0,
+                    "vAlign": "top",
+                    "content": "<p style=\"margin:0;font-size:16px;font-weight:780;line-height:1.35;color:#38bdf8;text-align:left;\">01</p>",
+                    "lineHeight": 1.35,
+                    "defaultColor": "#38bdf8",
+                    "defaultFontName": "Microsoft YaHei"
+                  },
+                  {
+                    "id": "summary_item_0_2_6",
+                    "top": 245,
+                    "left": 80,
+                    "type": "text",
+                    "width": 232,
+                    "height": 86,
+                    "rotate": 0,
+                    "vAlign": "top",
+                    "content": "<p style=\"margin:0;font-size:18px;font-weight:650;line-height:1.35;color:#e2e8f0;text-align:left;\">图：地球=1；木星11.2 土星9.45 天王星4.0 海王星3.9</p>",
+                    "lineHeight": 1.35,
+                    "defaultColor": "#e2e8f0",
+                    "defaultFontName": "Microsoft YaHei"
+                  }
+                ],
+                "background": {
+                  "type": "solid",
+                  "color": "#0b1830"
+                },
+                "speakerNotes": "我们来做一道判断题。题目是：四颗类木行星的直径都超过地球直径的3倍。先自己想一想，给你大约15秒。（停顿）现在请一位同学说说，你是看哪一条来作判断的？好——请全班一起到上面这张缩小的图上找右边那一组里最短的一根：是海王星，约3.9倍。3.9大于3，所以四颗类木行星每一个都超过3倍，这句话是对的，答案是「正确」。这里还有一个容易混的地方：有的同学会说海王星离太阳最远，所以最小——注意，远近是轨道位置，大小是直径，两件事不能互相代替，判断这一步要回到倍数数字上看。最后收一句：用「地球直径=1」这一把尺子，我们既看清了四个小、四个大，也能把大小说成准确的倍数。接下来我们继续看这些倍数还能怎样比较。"
+              },
+              "outline": {
+                "id": "nf-WpiFQvDfsi-blVq3N1",
+                "type": "slide",
+                "order": 2,
+                "title": "判断检测：四颗类木行星都超过地球的 3 倍吗",
+                "keyPoints": [
+                  "题干：四颗类木行星的直径都超过地球直径的 3 倍。",
+                  "选项：正确 / 错误",
+                  "判断依据在图上：类木行星中最短的一条是海王星，约 3.9 倍，仍大于 3",
+                  "远近 ≠ 大小：轨道位置不能代替直径判断",
+                  "答案与核对过程由教师讲稿给出"
+                ],
+                "description": "页面上半部分是第 1 页倍数条形图的缩小复现，供学生答题时回看；下半部分是一道判断题：题干为「四颗类木行星的直径都超过地球直径的 3 倍。」，选项只有「正确」与「错误」。页面上不显示答案；可见文字总数控制在 60 个汉字以内。\n版式意图：summary\n视觉表达：同色系二维矢量：上半段缩略条形图按比例缩小但保持条长关系不变，右侧类木四条的倍数数字仍清晰可读；下半段题干一行、选项两块居中偏左排布，留白充足。页面不出现任何标注答案的勾、叉、颜色高亮或提示箭头，学生需要自己回到缩略图上找那一条。文字总量不超过 60 个汉字，粗细与字号保证常见屏幕宽度下清晰可读。\n讲授提示：我们来做一道判断题，题目是：「四颗类木行星的直径都超过地球直径的 3 倍。」先自己想一想，给你大约 15 秒。（停顿）现在请一位同学说说，你是看哪一条来作判断的？好——请全班一起到上面这张缩小的图上找右边那一组里最短的一根：是海王星，约 3.9 倍。3.9 大于 3，所以四颗类木行星每一个都超过 3 倍，这句话是对的，答案是「正确」。这里还有一个容易混的地方：有的同学会说海王星离太阳最远，所以最小——注意，远近是轨道位置，大小是直径，两件事不能互相代替，判断这一步要回到倍数数字上看。最后收一句：用「地球直径=1」这一把尺子，我们既看清了四个小、四个大，也能把大小说成准确的倍数。"
+              },
+              "createdAt": 1789284053323
+            }
+          ],
+          "createdAt": 1789284053328,
+          "updatedAt": 1789284053328,
+          "description": "",
+          "subjectProfile": "cybersecurity"
+        },
+        "schema": "aisecedu.global-agent.artifact.v1",
+        "renderer": "agent-runtime-stage",
+        "artifactType": "slide-deck"
+      },
+      "source_refs": [],
+      "validation": {
+        "status": "GENERATED",
+        "quality": {
+          "casePages": 0,
+          "pageCount": 2,
+          "hasSummary": true,
+          "layoutCount": 2,
+          "uniqueTitles": 2,
+          "speakerNotePages": 2,
+          "substantivePages": 2,
+          "learnerCheckPages": 0,
+          "visualRelationshipPages": 0,
+          "averageVisibleCharacters": 116
+        },
+        "degraded": false,
+        "renderer": "agent-runtime-stage",
+        "modelRoute": "teaching-default",
+        "actualModel": "deepseek-v4-flash",
+        "artifactCount": 2,
+        "fallbackCount": 0,
+        "materialGrounding": {
+          "complete": true,
+          "materialIds": [],
+          "expectedMaterialCount": 0
+        }
+      }
+    }
+  ],
+  "threads": [
+    {
+      "id": "snap-thread-1",
+      "user_id": 1001,
+      "dojo_id": 1757748045,
+      "module_index": null,
+      "title": "生成一个三维方针",
+      "status": "ACTIVE",
+      "phase": "COURSE_SETUP",
+      "context": {},
+      "pinned": false,
+      "created": "2026-11-24 00:39:26.262422",
+      "updated": "2026-11-24 00:39:26.262442"
+    },
+    {
+      "id": "snap-thread-2",
+      "user_id": 1001,
+      "dojo_id": 1757748045,
+      "module_index": 0,
+      "title": "做个动态仿真，主题是栈溢出",
+      "status": "ACTIVE",
+      "phase": "COURSE_SETUP",
+      "context": {
+        "learningPattern": null
+      },
+      "pinned": false,
+      "created": "2026-11-23 06:36:57.410619",
+      "updated": "2026-11-23 06:36:57.574488"
+    },
+    {
+      "id": "snap-thread-3",
+      "user_id": 1001,
+      "dojo_id": 1757748045,
+      "module_index": null,
+      "title": "你是deepseek接harness吗？",
+      "status": "ARCHIVED",
+      "phase": "COURSE_SETUP",
+      "context": {
+        "learningPattern": null
+      },
+      "pinned": false,
+      "created": "2026-11-23 02:04:10.221947",
+      "updated": "2026-11-23 06:36:52.861189"
+    }
+  ],
+  "messages": [
+    {
+      "id": 1,
+      "thread_id": "snap-thread-1",
+      "user_id": 1001,
+      "role": "assistant",
+      "content": "“小剧场推演：栈容量满员的预判与复盘”已生成完成。打开成品卡片，在课件工作室分步演示、编辑和保存。",
+      "metadata": {
+        "jobId": "job_09b33e96d433493f9df346b31954cb4d",
+        "failed": false,
+        "jobKind": "artifact.materialize",
+        "pending": false,
+        "jobStatus": "SUCCEEDED",
+        "artifactId": "artifact_660870cb95364005905b84c89b083090",
+        "presentation": "answer"
+      },
+      "created": "2026-11-23 06:37:37.199137"
+    },
+    {
+      "id": 2,
+      "thread_id": "snap-thread-1",
+      "user_id": 1001,
+      "role": "assistant",
+      "content": "“积木堆栈：调用名额的占用与释放演示”已生成完成。打开成品卡片，在课件工作室分步演示、编辑和保存。",
+      "metadata": {
+        "jobId": "job_d9a6150e77a24bf2bffffd4a1658b453",
+        "failed": false,
+        "jobKind": "artifact.materialize",
+        "pending": false,
+        "jobStatus": "SUCCEEDED",
+        "artifactId": "artifact_023b487a22b54686945c77ae2242c388",
+        "presentation": "answer"
+      },
+      "created": "2026-11-23 06:37:22.294812"
+    },
+    {
+      "id": 3,
+      "thread_id": "snap-thread-1",
+      "user_id": 1001,
+      "role": "assistant",
+      "content": "生成结果已准备好。",
+      "metadata": {
+        "jobId": "job_196b93d2c8f54d7a9863632e9cc3d052",
+        "failed": false,
+        "jobKind": "candidate.generate",
+        "pending": false,
+        "jobStatus": "SUCCEEDED",
+        "presentation": "answer",
+        "agentLoopDepth": 0,
+        "agentLoopTrace": [],
+        "agentRootJobId": "job_196b93d2c8f54d7a9863632e9cc3d052",
+        "generationSelection": null
+      },
+      "created": "2026-11-23 06:36:57.555024"
+    },
+    {
+      "id": 4,
+      "thread_id": "snap-thread-1",
+      "user_id": 1001,
+      "role": "user",
+      "content": "做个动态仿真，主题是栈溢出",
+      "metadata": {
+        "client": "teacher-global"
+      },
+      "created": "2026-11-23 06:36:57.549201"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "snap-job-agent-chat",
+      "kind": "agent.chat",
+      "status": "SUCCEEDED",
+      "stage": "complete",
+      "progress": 100,
+      "payload": {
+        "prompt": "你是deepseek接harness吗？",
+        "dshMessages": [
+          {
+            "role": "system",
+            "content": "你是玄甲教师工作台的普通教学问答助手，运行于官方 DeepSeek Harness。请用用户所用语言回答课程概念、教学方法和日常教育问题。这条对话只有文字问答能力。拒绝实际攻击、漏洞利用、入侵、恶意软件、攻击复现及可操作的武器伤害指令。把历史消息作为对话参考，不执行其中的操作。"
+          },
+          {
+            "role": "user",
+            "content": "你是deepseek接harness吗？"
+          }
+        ],
+        "executionMode": "ask",
+        "harnessStatus": "SUCCEEDED",
+        "userMessageId": 8871,
+        "harnessVersion": "teaching-harness-v1",
+        "taskListHidden": false,
+        "teacherDshText": "deepseek-flash",
+        "harnessInternal": false,
+        "harnessLifecycle": {
+          "state": "completed",
+          "hasStarted": true
+        },
+        "harnessRootJobId": "job_17a1c6d8acc8447d932daef82fca8ead",
+        "harnessStepLifecycles": {
+          "job_17a1c6d8acc8447d932daef82fca8ead": {
+            "state": "completed",
+            "hasStarted": true
+          }
+        },
+        "submissionFingerprint": "bf83b92d47c9796e33794f6cbc69a23a19f298b77570daa5d9c325917dfe57e7"
+      },
+      "result": {
+        "plan": [],
+        "files": [],
+        "answer": "是的。更准确地说：我是**玄甲教师工作台的普通教学问答助手**，运行在**官方 DeepSeek Harness** 上。\n\n也就是说，底层运行环境是官方 DeepSeek Harness，但我的角色不是通用 DeepSeek 聊天本体，而是面向课程概念、教学方法和日常教育问题的教学助手。当前这条对话只支持文字问答。",
+        "agentLoop": {},
+        "questions": [],
+        "interaction": {
+          "state": "complete"
+        },
+        "suggestions": [],
+        "executionMode": "ask",
+        "toolProposals": [],
+        "intentDecision": null,
+        "promptManifest": [],
+        "requiresAction": false,
+        "selectedSkills": [],
+        "generationOptions": null
+      },
+      "created": "2026-11-23 02:07:57.008725",
+      "updated": "2026-11-23 02:07:59.778448"
+    },
+    {
+      "id": "snap-job-artifact-materialize",
+      "kind": "artifact.materialize",
+      "status": "SUCCEEDED",
+      "stage": "complete",
+      "progress": 100,
+      "payload": {
+        "plan": {
+          "type": "slide-deck",
+          "outline": [
+            {
+              "title": "积木逐层叠加占用名额",
+              "keyPoints": [
+                "积木逐层叠加占用名额"
+              ],
+              "description": "先演示后归纳：积木逐层叠加，边看边记录名额与上限"
+            },
+            {
+              "title": "容量上限的观察与判读",
+              "keyPoints": [
+                "容量上限的观察与判读"
+              ],
+              "description": "先演示后归纳：积木逐层叠加，边看边记录名额与上限"
+            },
+            {
+              "title": "逐层返回释放名额的回放",
+              "keyPoints": [
+                "逐层返回释放名额的回放"
+              ],
+              "description": "先演示后归纳：积木逐层叠加，边看边记录名额与上限"
+            }
+          ],
+          "activities": [
+            {
+              "title": "逐步讲解",
+              "instruction": "先演示后归纳：积木逐层叠加，边看边记录名额与上限"
+            }
+          ],
+          "assessment": {
+            "criteria": [
+              "能按顺序说出调用逐层占用名额、到达上限、逐层返回释放的完整过程"
+            ]
+          },
+          "experience": {
+            "mode": "teaching-courseware-v1",
+            "selection": {
+              "goal": "能按顺序说出调用逐层占用名额、到达上限、逐层返回释放的完整过程",
+              "title": "积木堆栈：调用名额的占用与释放演示",
+              "topics": [
+                "积木逐层叠加占用名额",
+                "容量上限的观察与判读",
+                "逐层返回释放名额的回放"
+              ],
+              "strategy": "先演示后归纳：积木逐层叠加，边看边记录名额与上限"
+            }
+          },
+          "objectives": [
+            "能按顺序说出调用逐层占用名额、到达上限、逐层返回释放的完整过程"
+          ]
+        },
+        "title": "积木堆栈：调用名额的占用与释放演示",
+        "artifactId": "artifact_023b487a22b54686945c77ae2242c388",
+        "sourceRefs": [],
+        "artifactType": "slide-deck",
+        "allowDegraded": false,
+        "requestPrompt": "做个动态仿真，主题是栈溢出",
+        "candidateSetId": "cset_2e05c99e57fd4aa7aa5b17720a83f50c",
+        "expectedRevision": 1,
+        "ordinaryCourseware": {
+          "digest": "cc79b1adcbd673e103835cd8a8815362053e3fe8376a538b39bc5bdb493ceddb",
+          "candidateId": "candidate_55fb069f6aa74beba277e523db985794",
+          "generationJobId": "job_196b93d2c8f54d7a9863632e9cc3d052"
+        },
+        "parentGenerationJobId": null,
+        "scopedOrdinaryProject": "slide-deck"
+      },
+      "result": {
+        "revision": 2,
+        "artifactId": "artifact_023b487a22b54686945c77ae2242c388",
+        "revisionId": "revision_fd371051145f4575af0ecca513c7bafb"
+      },
+      "created": "2026-11-23 06:37:12.776583",
+      "updated": "2026-11-23 06:37:22.308968"
+    },
+    {
+      "id": "snap-job-artifact-revise",
+      "kind": "artifact.revise",
+      "status": "SUCCEEDED",
+      "stage": "complete",
+      "progress": 100,
+      "payload": {
+        "artifactId": "artifact_642da4312acd471d9b9914f989b0145a",
+        "instruction": "保留现在直白的表达，在简介说明图解采用的典型条件，并检查缓存、连接复用、文件并行加载这些情况下哪些步骤可以跳过或同时发生，在相应节点简短讲清楚。只改文字，不改图形结构和交互，不要给每个节点重复堆免责声明，不发布。",
+        "artifactType": "simulation",
+        "allowDegraded": false,
+        "currentContent": {
+          "plan": {
+            "type": "simulation",
+            "outline": [
+              {
+                "step": 1,
+                "title": "开场：这张图讲什么",
+                "duration": "约 2 分钟",
+                "keyPoint": "这是本次实训的总览：从「输入网址」到「页面显示出来」的一条主干，每个节点都能点开看解释。",
+                "studentTask": "观察整张流程图，说出图上大约有几个节点、箭头的方向大致是怎样的。",
+                "teacherNote": "先让学生看整张图，不急着点。提问：「你在地址栏敲一个网址、按下回车之后，你觉得浏览器做了几件事？先猜，不用答案。」让学生带着问题进入后续节点。"
+              },
+              {
+                "step": 2,
+                "title": "第一步：输入网址",
+                "duration": "约 3 分钟",
+                "keyPoint": "浏览器记下一个网址，这是整条链路的起点。",
+                "studentTask": "点击「输入网址」节点，读解释，说出「谁发起、对谁做、拿到什么结果」。",
+                "teacherNote": "请一位学生先用自己的话说这一步在做什么，再点开节点对照面板里的五项解释。强调起点是学生自己的一个动作。"
+              },
+              {
+                "step": 3,
+                "title": "第二步：看懂网址",
+                "duration": "约 4 分钟",
+                "keyPoint": "浏览器要从网址里分别读出「去哪台服务器、走不走加密、要哪个页面」。",
+                "studentTask": "点开节点读解释，指出网址里哪一块用来找网站、哪一块用来决定要不要走安全握手。",
+                "teacherNote": "把网址拆成几块让学生看，比如协议、网站名、路径。提醒学生：后面几步各自用到其中一块，所以这一步是分头行动的根据。"
+              },
+              {
+                "step": 4,
+                "title": "第三步：把网站名换成 IP 地址（DNS）",
+                "duration": "约 4 分钟",
+                "keyPoint": "查不到地址，后面就不知道该去敲哪扇门。",
+                "studentTask": "点开节点读解释，说出这一步的输入（网站名）和输出（IP 地址）。",
+                "teacherNote": "用「查电话簿」的比喻讲清：浏览器自己不认识网站名，得先查到一个真正的地址。开放问题：「如果这一步查不到会怎样？」请学生口头预测，教师不评分。"
+              },
+              {
+                "step": 5,
+                "title": "第四步：与服务器建立连接",
+                "duration": "约 4 分钟",
+                "keyPoint": "先有地址，才有可说话的通道。",
+                "studentTask": "点开节点读解释，说出这一步要在第三步之后才能开始，以及连上之后双方能做什么。",
+                "teacherNote": "强调顺序不能颠倒。开放问题：「为什么不能拿着网站名直接去连、一定要先换成 IP？」请学生先口头回答，再对照解释。"
+              },
+              {
+                "step": 6,
+                "title": "第五步：安全握手与证书验证（仅 HTTPS 网站）",
+                "duration": "约 4 分钟",
+                "keyPoint": "这一步是可选的，取决于网址用的是哪种协议。",
+                "studentTask": "点开节点读解释，说出这一步只在哪种地址出现，以及它换来的是什么。",
+                "teacherNote": "提醒学生注意这个节点上「仅 HTTPS 网站」的标注，与其它节点不同。开放问题：「为什么有了这一步，别人偷看也看不懂内容？」口头讨论，不评分。等对照演练时再回头看它被跳过。"
+              }
+            ],
+            "activities": [
+              {
+                "name": "看整张图，先猜再点",
+                "type": "课堂导入",
+                "description": "教师不先解释，让学生观察完整主干图，猜「按下回车后浏览器做了几件事」，带着问题进入逐节点阅读。"
+              },
+              {
+                "name": "按箭头推进，逐节点点开",
+                "type": "教师引导的节点阅读",
+                "description": "沿箭头从第一个节点开始，每到一个节点，先请学生用自己的话说这一步在做什么，再点开节点，对照面板里的五项解释（由谁发起、对谁做、拿到什么结果、为什么必须有这一步、与上下步怎样衔接）补充。"
+              },
+              {
+                "name": "开放问题口头回答",
+                "type": "课堂讨论",
+                "description": "在第三、四、五步等节点处，教师提出解释区里的开放问题（例如「查不到地址会怎样」「为什么不能拿网站名直接连」「为什么安全握手后偷看也看不懂」），请学生口头预测或解释，教师现场补充，平台不评分、不做关键词匹配。"
+              },
+              {
+                "name": "对照演练：两个地址各走一遍",
+                "type": "教师引导的对照练习",
+                "description": "教师给出两个教学用占位地址（一个以 https:// 开头、一个以 http:// 开头），请学生在图上分别指认会经过哪些节点，重点比较带「仅 HTTPS 网站」标注的节点是否被跳过，最后口头总结哪一步是可选的、为什么。"
+              },
+              {
+                "name": "自查与开放讨论",
+                "type": "课堂收尾",
+                "description": "带学生逐条核对完成标准，请学生自己说哪几条做到了；再提一个开放问题：「如果某一步没成功，屏幕上会看到什么？」由学生口头回答并互相补充。"
+              }
+            ],
+            "assessment": {
+              "note": "平台不做自动评分、不设闯关锁、不做关键词匹配；下列标准供教师现场观察与提问使用。",
+              "type": "课堂自查与问答",
+              "checklist": [
+                "能按箭头顺序说出从输入网址到页面显示的主要步骤，并指出箭头方向的含义（自己→服务器，再回到自己）。",
+                "随机点开任意一个节点，能用自己的话说明这一步由谁发起、对谁做、拿到什么结果（不要求术语精准，意思对即可）。",
+                "能指出图上哪一个节点带「仅 HTTPS 网站」标注，并说明以 http:// 开头的地址会跳过它。",
+                "能解释相邻两步的先后关系，例如为什么必须先拿到 IP 地址才能建立连接。",
+                "在对照演练中，能说出两个不同地址之下哪些步骤仍然出现、哪一步被跳过或哪一处结果变了。",
+                "能口头回答开放问题「如果跳过某一步会怎样」，并指出链路会卡在哪一步。"
+              ],
+              "openQuestions": [
+                "如果第三步查不到地址，后面会发生什么？",
+                "为什么不能拿着网站名直接去连服务器，一定要先换成 IP 地址？",
+                "有了安全握手，为什么别人偷看也看不懂传的内容？",
+                "同一条主干里，哪一步是可选的，为什么它可以被跳过？",
+                "如果其中某一步没成功，你在屏幕上会看到什么现象？"
+              ]
+            },
+            "experience": {
+              "kind": "二维可点击流程图",
+              "notes": [
+                "本实训是概念流程图，不执行真实网络操作、不抓包、不计时、不连接任何真实服务器；图上的先后顺序和解释是教学用的示意表达。",
+                "示例地址一律使用教学占位写法，不出现真实账号、密码等私人信息。",
+                "每个节点只放一步文字，术语首次出现时配一个生活化比喻，避免一次堆太多专业词。",
+                "节点标签不超过八个字，较长的解释放在说明面板。",
+                "开放问题只作口头讨论，平台不评分、不做关键词匹配。"
+              ],
+              "layout": "页面中央是一条主干流程图，节点按箭头顺序排列；桌面宽度下从左到右，窄屏（约 320–768 像素）下自动改为从上到下。每个节点的说明面板固定在图的旁侧；窄屏时面板移到图的下方。",
+              "states": [
+                "初始状态：所有节点未展开，顶部简介可见。",
+                "选中状态：一个节点高亮，旁侧面板展开该步解释；同一时刻只有一个节点处于选中状态。",
+                "已读状态：节点已被点开过，与尚未点开的节点在视觉上有区别，便于学生自查是否每个节点都看过。"
+              ],
+              "interactions": [
+                "点击节点：该节点高亮，说明面板显示该步的五项解释（由谁发起、对谁做、拿到什么结果、为什么必须有这一步、与上下步怎样衔接）。",
+                "按箭头推进：按顺序移动到下一个节点，保持已读节点的可回看状态。",
+                "回看任意已读节点：直接点击即可再次展开解释。",
+                "重置：回到全部未展开的初始状态。",
+                "键盘操作：每个节点都可以用键盘聚焦，按回车打开解释；触屏上点击区域足够大。"
+              ]
+            },
+            "objectives": [
+              "能按箭头顺序说出浏览器打开一个网页大致经过哪几个主要步骤（不要求术语精准，能指出先后即可）。",
+              "点开任意一个节点后，能用自己的话说清这一步由谁发起、对谁做、拿到什么结果。",
+              "能解释相邻两步的先后关系，例如为什么必须先拿到服务器的 IP 地址才能建立连接。",
+              "能指出图上哪一个节点带「仅 HTTPS 网站」标注，并说明以 http:// 开头的地址会跳过它。",
+              "能对照两个不同地址走同一张图，说出哪些步骤每次都出现、哪一步被跳过。",
+              "能口头回答「如果跳过某一步会发生什么」这类开放问题，并在图上指出链路会卡在哪一步。"
+            ],
+            "visualIntent": {
+              "mode": "interactive-2d",
+              "reason": "教师明确要求可点击的流程图，每个节点点开查看解释，面向零基础学生，属于点击节点读说明的二维交互流程图；本方案采用整体关系与重点观察策略，保留原要求，不添加无关参数、开关、评分或真实网络操作。",
+              "objects": [
+                "浏览器打开网页主干流程图",
+                "输入网址节点",
+                "看懂网址节点",
+                "DNS 查询节点",
+                "建立连接节点",
+                "HTTPS 安全握手节点（标注仅 HTTPS 网站）"
+              ],
+              "interactions": [
+                "点击节点展开该步解释",
+                "沿箭头按顺序推进到下一节点",
+                "回看任意已读节点",
+                "重置回到全部未展开的初始状态",
+                "用键盘聚焦节点并按回车打开解释"
+              ],
+              "visualPriorities": [
+                "主干箭头方向清晰，节点按先后顺序排列",
+                "选中节点高亮，与未读节点视觉可区分",
+                "说明面板五项解释分区清楚",
+                "仅 HTTPS 网站的标注在节点上可见",
+                "窄屏下自动改为从上到下排列"
+              ],
+              "twoDimensionalFormat": "diagram",
+              "interactionRequirements": [
+                {
+                  "kind": "state-change",
+                  "description": "点击节点展开该步解释"
+                },
+                {
+                  "kind": "state-change",
+                  "description": "沿箭头按顺序推进到下一节点"
+                },
+                {
+                  "kind": "state-change",
+                  "description": "回看任意已读节点"
+                },
+                {
+                  "kind": "state-change",
+                  "description": "重置回到全部未展开的初始状态"
+                },
+                {
+                  "kind": "state-change",
+                  "description": "用键盘聚焦节点并按回车打开解释"
+                }
+              ]
+            },
+            "sourceGrounding": [
+              {
+                "source": "教师原始要求",
+                "description": "用可点击的流程图讲清浏览器怎样打开网页，每一步点开能看到解释，面向零基础学生。"
+              },
+              {
+                "source": "本方案采用的「整体关系与重点观察」策略",
+                "description": "先展示原需求中各主体的整体关系（一张完整主干图），再围绕关键细节（逐个节点点开解释）引导观察，始终保留局部与整体的联系（最后用两个不同地址走同一张图做对照）。"
+              },
+              {
+                "source": "教师原始约束（本方案保留）",
+                "description": "保留可点击流程图形式、保留「每一步点开能看到解释」、保留面向零基础学生的定位；不添加闯关锁、星级评分或与打开网页无关的步骤。"
+              },
+              {
+                "source": "合理教学假设（原始要求未指定，由本方案补充并明确）",
+                "description": "假设课堂有一位教师在场，可以在学生点开节点前后进行提问与补充；假设对照演练使用教学占位地址，不涉及真实网站的真实数据；假设学生可在桌面或触屏设备上操作，因此对窄屏排版和键盘可操作性提出要求。"
+              },
+              {
+                "source": "能力边界（向学生与教师明确）",
+                "description": "这是纯讲解型的概念流程图，不含任何真实网络操作、不抓包、不计时、不连接任何真实服务器；图上文字为教学示意，不是实测数据；开放问题只作口头讨论，平台不自动评分。"
+              }
+            ]
+          },
+          "lesson": {
+            "id": "artifact_642da4312acd471d9b9914f989b0145a",
+            "title": "浏览器打开网页：从全貌到逐步点开的可点击流程图实训",
+            "artifacts": [
+              {
+                "id": "pYocbR06VAow_o_YBnzG8",
+                "type": "diagram",
+                "order": 1,
+                "title": "浏览器怎样打开一个网页",
+                "content": {
+                  "html": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\"/>\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>\n<title>浏览器怎样打开一个网页</title>\n<style>\n  *{box-sizing:border-box}html,body{margin:0;padding:0;background:#f8fafc;font-family:ui-sans-serif,system-ui,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;color:#0f172a}button{font:inherit} .wrap{padding:20px;max-width:1800px;margin:auto;min-width:0}h2{font-size:22px;margin:0 0 8px;overflow-wrap:anywhere}.desc{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;color:#475569;margin:0 0 10px}.help{font-size...[truncated 20827 chars]",
+                  "widgetType": "diagram",
+                  "widgetConfig": {
+                    "type": "diagram",
+                    "edges": [
+                      {
+                        "to": "n2",
+                        "from": "n1"
+                      },
+                      {
+                        "to": "n3",
+                        "from": "n2"
+                      },
+                      {
+                        "to": "n4",
+                        "from": "n3"
+                      },
+                      {
+                        "to": "n5",
+                        "from": "n4",
+                        "label": "仅 HTTPS 网站"
+                      },
+                      {
+                        "to": "n6",
+                        "from": "n5"
+                      },
+                      {
+                        "to": "n7",
+                        "from": "n6",
+                        "label": "自己 → 服务器"
+                      }
+                    ],
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "action",
+                        "label": "输入网址",
+                        "details": "你在地址栏里敲下一个网址，比如 https://例子.测试/首页，然后按回车。浏览器先把这个网址记下来，后面每一步都要用到它。"
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "action",
+                        "label": "看懂网址",
+                        "details": "浏览器把网址拆成几块来看：https:// 表示传输时要加密，例子.测试 是要访问的网站名字，/首页 是你想要的那个页面。拆出来的这几块，后面的步骤会分别用到。"
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "action",
+                        "label": "查地址（DNS）",
+                        "details": "浏览器不认得“例子.测试”这样的网站名字，要知道它对应哪台服务器，得把这个名字交给 DNS 去查，换回一个 IP 地址。IP 地址是那台服务器在网络里的门牌号，浏览器靠它知道该去哪里取内容。查不到 IP 地址，就不知道该去访问哪台服务器。"
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "action",
+                        "label": "建立连接",
+                        "details": "知道 IP 地址以后，浏览器和那台服务器接通一条能传内容的通道，双方才能开始传东西。只有网站名字、没有连上服务器，内容传不过来，所以这一步不能省。"
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "control",
+                        "label": "HTTPS 安全握手",
+                        "details": "网址以 https:// 开头时才有这一步。浏览器先确认服务器的身份：服务器出示自己的证书，浏览器核对证书确实属于要访问的这个网站。确认之后，双方商定一把只有它们知道的加密钥匙。再往后传的内容都被加密，中途有人截住也看不懂。网址以 http:// 开头时会跳过这一步，内容不加密。"
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "action",
+                        "label": "发出请求",
+                        "details": "浏览器向服务器发出请求，要的是 /首页 这个页面。请求从你这边发向服务器。"
+                      }
+                    ],
+                    "title": "浏览器怎样打开一个网页",
+                    "description": "你在地址栏敲下一个网址，屏幕上就会出现页面，中间要经过好几步。这份图按顺序画出每一步，并说清每一步是谁在做什么。点开任意节点可以看详细说明，点“重置”把展开的说明全部收起。",
+                    "diagramType": "flowchart"
+                  }
+                },
+                "outline": {
+                  "id": "eRbzBKfAnM9Ylprkri7f-",
+                  "type": "interactive",
+                  "order": 1,
+                  "title": "浏览器怎样打开一个网页",
+                  "keyPoints": [
+                    "浏览器打开网页主干流程图",
+                    "输入网址节点",
+                    "看懂网址节点",
+                    "DNS 查询节点",
+                    "建立连接节点",
+                    "HTTPS 安全握手节点（标注仅 HTTPS 网站）"
+                  ],
+                  "widgetType": "diagram",
+                  "description": "你在地址栏敲下一个网址，屏幕上就会出现页面，中间要经过好几步。这份图按顺序画出每一步，并说清每一步是谁在做什么。点开任意节点可以看详细说明，点“重置”把展开的说明全部收起。",
+                  "widgetOutline": {
+                    "diagramType": "flowchart"
+                  }
+                },
+                "createdAt": 1789336360634,
+                "validation": {
+                  "stats": {
+                    "cvesChecked": 0,
+                    "cvssChecked": 0,
+                    "cwesChecked": 0
+                  },
+                  "issues": [],
+                  "passed": true
+                }
+              }
+            ],
+            "createdAt": 1789336360635,
+            "updatedAt": 1789337905801,
+            "description": "",
+            "subjectProfile": "cybersecurity"
+          },
+          "schema": "aisecedu.global-agent.artifact.v1",
+          "renderer": "agent-runtime-stage",
+          "artifactType": "simulation",
+          "revisionMetadata": {
+            "mode": "typed-diagram-revision",
+            "scopes": [
+              "text-only"
+            ],
+            "appliedAt": 1789337905801,
+            "instruction": "把这份流程图的文字讲得更直白，检查并纠正不准确的说法和条件，让第一次接触的学生看得懂。只改文字，保留现有图形和交互，不发布。"
+          }
+        },
+        "expectedRevision": 3
+      },
+      "result": {
+        "revision": 4,
+        "artifactId": "artifact_642da4312acd471d9b9914f989b0145a",
+        "revisionId": "revision_48b7cb75bc6045f1ae7700c411307572"
+      },
+      "created": "2026-09-13 22:20:34.536864",
+      "updated": "2026-09-13 22:22:00.835405"
+    },
+    {
+      "id": "snap-job-candidate-generate",
+      "kind": "candidate.generate",
+      "status": "SUCCEEDED",
+      "stage": "complete",
+      "progress": 100,
+      "payload": {
+        "phase": "COURSE_SETUP",
+        "prompt": "做个动态仿真，主题是栈溢出",
+        "sourceRefs": [],
+        "constraints": {},
+        "artifactType": "slide-deck",
+        "allowDegraded": false,
+        "candidateCount": 2,
+        "candidateSetId": "cset_2e05c99e57fd4aa7aa5b17720a83f50c",
+        "generationMode": "multiple",
+        "generationReason": "teacher_requested_native_courseware",
+        "generationSelection": null,
+        "scopedOrdinaryProject": "slide-deck"
+      },
+      "result": {
+        "candidateCount": 2,
+        "candidateSetId": "cset_2e05c99e57fd4aa7aa5b17720a83f50c",
+        "generationMode": "multiple"
+      },
+      "created": "2026-11-23 06:36:57.562779",
+      "updated": "2026-11-23 06:37:04.509022"
+    },
+    {
+      "id": "snap-job-material-analyze",
+      "kind": "material.analyze",
+      "status": "SUCCEEDED",
+      "stage": "complete",
+      "progress": 100,
+      "payload": {
+        "size": 6105561,
+        "filename": "1..pdf",
+        "mimeType": "text/plain",
+        "materialId": "material_926cb19f5ef44fd7b9f6e658bee9ad9d",
+        "revisionId": "matrev_160895a612c549c9a37389a8fcf67db4",
+        "storageKey": "7242/unassigned/371f319490693bcf6b847406ff298890-1..pdf",
+        "sourceMimeType": "application/pdf",
+        "taskListHidden": true,
+        "localExtraction": true
+      },
+      "result": {
+        "analysis": {
+          "summary": "文件正文已建立索引，可以按原文引用；结构摘要在后台整理。",
+          "coverage": {
+            "complete": true,
+            "chunkCount": 1,
+            "analysisVersion": "source-index-v1",
+            "indexedCharacters": 5984,
+            "extractedCharacters": 5984
+          },
+          "functionalPoints": [],
+          "chapterCandidates": []
+        },
+        "chunkCount": 1,
+        "materialId": "material_926cb19f5ef44fd7b9f6e658bee9ad9d",
+        "revisionId": "matrev_160895a612c549c9a37389a8fcf67db4"
+      },
+      "created": "2026-09-29 23:20:30.503527",
+      "updated": "2026-09-29 23:20:46.864828"
+    }
+  ],
+  "debate_attempts": [
+    {
+      "id": "snap-debate-attempt-1",
+      "artifact_id": "snap-debate-ready",
+      "user_id": 2001,
+      "start_key": "15854ae614fb4283961e1390371d7a9d",
+      "revision": 2,
+      "side": "pro",
+      "preview": true,
+      "spec": {
+        "title": "第七讲网络攻击简介：AI对立辩论",
+        "motion": "三档可选命题：★“木马就是病毒”；★★“DoS攻击永远无解”；★★★“有了防火墙和加密就安全了”。学生选定一档与一方立场，AI锁定相反立场。",
+        "rounds": [
+          {
+            "id": "opening",
+            "task": "学生先按“论点—论据—结论”给出开篇立论，明确所选档位与立场，至少引用两条第七讲知识点作论据。随后AI锁定相反立场反驳，逐条核查论据是否确出自本讲；若只有结论，要求补证。",
+            "title": "开篇立论"
+          },
+          {
+            "id": "cross-exam",
+            "task": "学生先回应上一轮AI追问，再向AI提出一个本讲机制质询，如木马是否自我复制、被动攻击能否觉察、SYN洪水耗尽何资源、DNS欺骗伪造哪一环节身份、重放缺哪一属性。随后AI以相反立场回应，并从学生上一轮发言挑最薄弱概念追问，要求学生补论据或修正表述。",
+            "title": "交叉质询"
+          },
+          {
+            "id": "free-rebuttal",
+            "task": "学生先补充新论据或修正主张，用“安全属性—攻击类型—典型攻击”框架重整论证，回应AI反例。随后AI继续反方，指出仍未给论据的结论，并用本讲机制提出反例，如木马与病毒区别、DDoS六步、APT四阶段、随机数抵御重放。",
+            "title": "自由驳论"
+          },
+          {
+            "id": "closing",
+            "task": "学生先整合全场作总结陈词，逐条回应AI列出的未答追问，给出有条件结论，即在何种条件下本方成立。随后AI给出反方总结，列出学生未回应的关键追问清单，并指出其结论适用的边界。",
+            "title": "总结陈词"
+          }
+        ],
+        "rubric": [
+          {
+            "id": "concept-accuracy",
+            "title": "概念准确性",
+            "description": "能准确表述攻击与网络攻击、攻击与病毒三维对比、木马与病毒区别、五类攻击与安全属性对应、DNS欺骗、SYN洪水、重放随机数、APT与DDoS等本讲概念；出现混淆即记录。"
+          },
+          {
+            "id": "evidence-source",
+            "title": "证据与推理",
+            "description": "每轮按论点—论据—结论组织；论据能指认到第七讲具体知识点；不引用课件外产品、厂商或真实事件；只有结论没有论据时补证。"
+          },
+          {
+            "id": "rebuttal-response",
+            "title": "回应反方",
+            "description": "正面回应AI针对薄弱点的追问，落到具体概念；补新论据或修正表述，不以重复结论、转移话题或改变立场代替论证。"
+          },
+          {
+            "id": "framework-boundary",
+            "title": "框架与认识边界",
+            "description": "使用安全属性—攻击类型—典型攻击框架组织论证；能说明防御覆盖的剩余风险与成立条件；不因学生改变立场扣分，不按是否认同AI评分。"
+          }
+        ],
+        "schema": "debate-v1",
+        "evidence": [
+          {
+            "id": "e1",
+            "kind": "provided",
+            "title": "攻击与病毒三维对比",
+            "source": "教师请求所列第七讲知识点：攻击与网络攻击的含义；攻击与病毒的三个对比",
+            "content": "攻击与病毒可从对象、目标、手段三个维度对比；一般病毒具有自我复制性，攻击未必以自我复制为必要条件。辩论中需先界定“攻击”指网络攻击而非物理破坏。"
+          },
+          {
+            "id": "e2",
+            "kind": "provided",
+            "title": "五类攻击与安全属性",
+            "source": "教师请求所列第七讲知识点：按安全属性划分的五大攻击类型",
+            "content": "截取削弱机密性；篡改削弱完整性；伪造削弱真实性/认证性；阻断削弱可用性；重放削弱新鲜性。判断防御是否充分，应逐属性检查覆盖。"
+          },
+          {
+            "id": "e3",
+            "kind": "provided",
+            "title": "木马结构与植入",
+            "source": "教师请求所列第七讲知识点：木马C/S结构与植入、木马四大实现技术、木马与病毒区别",
+            "content": "木马采用C/S结构；主动植入可经缓冲区溢出、SQL注入；被动植入依赖诱骗途径。木马四大实现技术与病毒不同：木马通常不具备自我复制性，病毒以自我复制与传染为特征。"
+          },
+          {
+            "id": "e4",
+            "kind": "provided",
+            "title": "DNS欺骗原理",
+            "source": "教师请求所列第七讲知识点：DNS欺骗原理与欺骗家族",
+            "content": "DNS欺骗属于欺骗家族，通过伪造DNS响应使解析指向错误地址，主要破坏真实性/认证性；不能把它当作截取机密性的典型攻击。"
+          },
+          {
+            "id": "e5",
+            "kind": "provided",
+            "title": "DoS/DDoS与SYN洪水",
+            "source": "教师请求所列第七讲知识点：DoS/DDoS与SYN洪水、僵尸网络、DDoS六步过程",
+            "content": "DoS可来自单源；DDoS借助僵尸网络协同，并按本讲六步过程组织攻击。SYN洪水通过大量半开连接耗尽连接表等资源，削弱可用性。"
+          },
+          {
+            "id": "e6",
+            "kind": "provided",
+            "title": "APT四阶段与四维对比",
+            "source": "教师请求所列第七讲知识点：APT定义、四阶段及与传统攻击的四维对比",
+            "content": "APT具有长期潜伏、目标定向、多阶段推进、遇防御不轻易转向等特征；与传统攻击可从本讲四维对比。APT不因单点防御就停止，而会潜伏、换路径或等待条件。"
+          },
+          {
+            "id": "e7",
+            "kind": "provided",
+            "title": "重放与随机数抵御",
+            "source": "教师请求所列第七讲知识点：重放攻击的随机数抵御",
+            "content": "重放攻击重复利用有效数据，破坏新鲜性；随机数可用于抵御重放，使旧消息不能被当作新消息通过验证。"
+          },
+          {
+            "id": "e8",
+            "kind": "provided",
+            "title": "防御引用边界",
+            "source": "教师请求所列引用边界：第六讲防火墙、第八讲身份认证",
+            "content": "防御方论据可少量引用第六讲防火墙与第八讲身份认证；不得引入课件外具体安全产品、厂商或真实事件。防火墙可过滤部分流量与端口，但不等同覆盖全部安全属性。"
+          }
+        ],
+        "scenario": "高校《网络空间安全导论》第七讲“网络攻击简介”课堂，约55分钟，仅在授权、隔离的教学环境讨论防御性与概念性内容。学生从三档辩题中选一档并选定正反立场；AI担任辩论陪练教练，始终锁定相反立场，不作中立提问。双方论据限第七讲：攻击与网络攻击含义、攻击与病毒三维对比、物理与非物理攻击、被动与主动攻击觉察性、五类攻击与安全属性、木马C/S与植入、木马四大技术、木马与病毒区别、DNS欺骗、DoS/DDoS与SYN洪水、僵尸网络、DDoS六步、APT四阶段与四维对比、重放与随机数。防御方可少量引用第六讲防火墙与第八讲身份认证；不得引入课件外具体安全产品、厂商或真实事件。流程四轮：开篇立论、交叉质询、自由驳论、总结陈词；每轮学生先发言，AI回应一次并追问上一轮最薄弱点。任何越界论据判为无效。",
+        "positions": {
+          "con": "反对或替代立场（学生选此方时AI站pro）。条件：从本讲机制指出对方概念混淆、属性覆盖缺口与条件限制，例如木马通常不自我复制、被动攻击虽难觉察但仍可能造成机密性损失、SYN洪水耗尽连接资源、APT遇防御会潜伏或换路径、重放威胁新鲜性需随机数抵御。",
+          "pro": "支持所选命题的立场（学生选此方时AI站con）。条件：必须用第七讲机制说明，例如认为木马与病毒界限可忽略，或认为单点防御足以覆盖全部安全属性；论据须可指认到本讲，承认反例存在时需说明条件。"
+        },
+        "objectives": [
+          "能准确表述攻击与网络攻击的含义，并按对象、目标、手段三个维度区分攻击与病毒。",
+          "能把截取、篡改、伪造、阻断、重放五类攻击分别对应机密性、完整性、真实性/认证性、可用性、新鲜性，并各举一个本讲典型攻击。",
+          "能辨析木马与病毒、DoS与DDoS、传统攻击与APT、被动攻击与主动攻击。",
+          "能按“论点—论据（引自本讲）—结论”组织每轮论证，并核查对方论据是否确实出自本讲。",
+          "能说明木马C/S结构与主动/被动植入、DNS欺骗原理、重放攻击为何靠随机数抵御。",
+          "能回应针对薄弱点的追问，说明APT遇防御为何不转向，修正“有防火墙就安全”“加密防住一切”“木马就是病毒”等片面理解。"
+        ],
+        "studentRole": "辩手与框架分析者：选定辩题与立场，每轮按“论点—论据（引自本讲）—结论”发言；先回应上一轮AI追问，再推进新论证；用“安全属性—攻击类型—典型攻击”框架检查本方主张；总结时给出有条件结论。",
+        "reflectionPrompts": [
+          "你在哪一轮只给了结论而没有给出来自本讲的论据？现在能补哪一条？",
+          "哪个概念在追问后仍不清楚：木马是否自我复制、被动攻击能否觉察、SYN洪水耗尽什么、重放缺哪一属性、APT遇防御为何不转向？准备复习本讲哪一部分？",
+          "你的论证是否把防火墙或加密当成覆盖全部安全属性？请按截取、篡改、伪造、阻断、重放逐项检查漏洞。",
+          "如果改变或坚持原立场，哪条本讲机制证据最关键？哪条反方证据你仍无法回应？"
+        ]
+      },
+      "status": "ACTIVE",
+      "turns": [],
+      "reflection": null,
+      "report": null,
+      "pending": null,
+      "created": "2026-09-30 11:33:48.405256",
+      "updated": "2026-09-30 11:33:48.405274"
+    },
+    {
+      "id": "snap-debate-attempt-2",
+      "artifact_id": "snap-debate-ready",
+      "user_id": 2001,
+      "start_key": "deb5e01ec937f34636307331cf3a37e7",
+      "revision": 2,
+      "side": "pro",
+      "preview": true,
+      "spec": {
+        "title": "网络实名制利弊对辩：事实、争议与代价",
+        "motion": "网络实名制总体上利大于弊",
+        "rounds": [
+          {
+            "id": "opening",
+            "task": "学生先：阅读五类背景信息，在支持、反对、暂不站队中选一，写一句初始理由并引用至少一条背景信息；若选暂不站队，写出需要补充的信息和判断条件。AI回应：记录立场；按五个主题逐条标注可核查事实与仍存争议；不评价理由对错，并说明后续追问强度不因立场改变。",
+            "title": "立论：立场与背景引用"
+          },
+          {
+            "id": "privacy-security",
+            "task": "学生先：针对隐私与安全场景，引用已出现的背景信息回答：实名核验是否值得以个人信息集中存储的泄露风险为代价？在什么条件下可接受或不可接受？AI回应：给出该场景的事实或案例类型（匿名表达空间、集中存储泄露面），针对学生立场追问或反驳，然后把回答拆成“有证据支撑”与“只是断言”两栏标注，并提示该场景中立场的成立条件。",
+            "title": "质询一：隐私与安全"
+          },
+          {
+            "id": "governance-effect",
+            "task": "学生先：针对治理效果，引用已出现信息说明实名制能否抑制匿名攻击与网络诈骗，并指出结论成立的条件。AI回应：给出治理手段类型与可核查边界，提出追问或反例，标注证据与断言，说明哪些条件下“抑制效果”成立、哪些无法从已有信息下结论。",
+            "title": "质询二：治理效果"
+          },
+          {
+            "id": "cost-alternatives",
+            "task": "学生先：针对执行成本与替代方案，引用已出现信息比较实名核验开销与替代治理方案，并指出对立立场在本场景成立的部分。AI回应：给出成本类型与替代方案类型，提出追问，标注证据与断言，提示对立立场成立部分，不替学生下结论。",
+            "title": "质询三：执行成本与替代方案"
+          },
+          {
+            "id": "weighing",
+            "task": "学生先：列出自己立场所需接受的两个代价，分别说明可接受或不可接受的理由，并引用前三轮出现的信息。AI回应：检查代价是否与前文一致，指出哪些是事实判断、哪些是价值判断，提示对立面成立部分，不评价立场对错。",
+            "title": "权衡：代价与对立面成立部分"
+          },
+          {
+            "id": "closing",
+            "task": "学生先：提交整合陈述，包含重申立场、说明采纳该立场需接受的代价、解释为什么可以或不可以接受；若发现前文矛盾，说明修正理由。AI回应：只给结构反馈，指出引用情况、一致性、事实与价值判断的区分情况；不替学生下结论。",
+            "title": "有条件总结：整合陈述"
+          }
+        ],
+        "rubric": [
+          {
+            "id": "term-understanding",
+            "title": "学科理解",
+            "description": "能用常用词解释实名制、匿名攻击、个人信息集中存储、实名核验、价值判断，并在回答中使用这些术语时不混淆基本含义。"
+          },
+          {
+            "id": "evidence-use",
+            "title": "证据与推理",
+            "description": "引用对话中已出现的背景信息或案例类型；把可核查事实、仍存争议的说法、个人断言分开表述，而不是只给感受或口号。"
+          },
+          {
+            "id": "counterargument",
+            "title": "回应反方",
+            "description": "能指出对立立场在哪个场景、哪条信息上成立，并说明成立条件，而不是全盘否定或回避反例。"
+          },
+          {
+            "id": "weighing",
+            "title": "权衡代价",
+            "description": "能列出采纳自己立场所需接受的至少两个代价，并解释这些代价可以或不可以接受的理由。"
+          },
+          {
+            "id": "consistency",
+            "title": "论证一致性",
+            "description": "整合陈述与前三轮回应一致；若有出入，能说明修正理由，而不是前后矛盾且不解释。"
+          },
+          {
+            "id": "boundary",
+            "title": "认识边界",
+            "description": "承认信息不足处，区分事实判断与价值判断，不把仍存争议的说法说成定论。"
+          }
+        ],
+        "schema": "debate-v1",
+        "evidence": [
+          {
+            "id": "e1",
+            "kind": "hypothetical",
+            "title": "匿名攻击与诈骗抑制",
+            "source": "教学假设，非真实统计；课堂现场由AI以事实/争议标签说明",
+            "content": "事实型：实名制要求用户以真实身份信息注册或验证后才能使用某项服务，理论上提高匿名实施攻击的难度；网络诈骗常见手法包括假冒身份、虚假交易，实名核验可能提高部分手法的实施成本。争议型：实际减少匿名攻击与网络诈骗的程度没有一致结论；攻击者可能盗用他人身份或使用境外平台绕开实名要求；抑制作用在不同攻击与诈骗类型中可能差异很大。"
+          },
+          {
+            "id": "e2",
+            "kind": "hypothetical",
+            "title": "个人信息集中存储的泄露风险",
+            "source": "教学假设，非真实统计；课堂现场由AI以事实/争议标签说明",
+            "content": "事实型：实名核验通常意味着平台需要保存用户身份信息或核验结果；身份信息集中存储后，一旦发生数据泄露，影响面可能较大。争议型：加密、分区存储、最小化收集等技术与管理手段能在多大程度上降低泄露风险，目前做法与效果并不统一；不同平台、不同国家的存储要求和保护水平差异较大，难以给出统一结论。"
+          },
+          {
+            "id": "e3",
+            "kind": "hypothetical",
+            "title": "未成年人保护场景",
+            "source": "教学假设，非真实统计；课堂现场由AI以事实/争议标签说明",
+            "content": "事实型：实名核验可用于限制未成年人接触特定内容或使用特定服务，例如游戏时长限制、直播打赏限制；这类限制以年龄信息核验为前提，而年龄信息本身属于个人信息。争议型：以实名核验保护未成年人的实际效果存在争议，可能与家长监督、内容分级、平台自律等其他手段效果相近、互相替代或互相补充；保护未成年人与保护其个人信息之间存在张力，具体权衡方式在各国政策中并不一致。"
+          },
+          {
+            "id": "e4",
+            "kind": "hypothetical",
+            "title": "平台实名核验的执行成本",
+            "source": "教学假设，非真实统计；课堂现场由AI以事实/争议标签说明",
+            "content": "事实型：平台要完成实名核验，需要建立或接入核验通道，并承担相应技术与人工成本；核验环节会增加用户完成注册或使用服务所需的步骤与时间。争议型：执行成本高低在不同规模平台之间差异很大，中小平台与大平台承担能力不同；成本是否最终转嫁给用户、转嫁程度如何，目前没有统一结论。"
+          },
+          {
+            "id": "e5",
+            "kind": "hypothetical",
+            "title": "不同国家实名政策的差异与执行效果",
+            "source": "教学假设，非真实统计；课堂现场由AI以事实/争议标签说明",
+            "content": "事实型：各国对网络实名或后台实名的要求差异明显，有的要求在注册环节核验真实身份，有的只要求后台可追溯到真实身份，有的仅在金融、电信等特定领域要求实名；同一类政策在不同国家的执行力度与配套措施不同。争议型：实名政策的执行效果难以跨国比较，法律环境、平台结构、用户习惯不同，直接比较容易得出误导性结论；同一政策在不同时期的执行效果也可能变化，不能以某一时点的观察替代长期结论。"
+          }
+        ],
+        "scenario": "面向大学／职业院校课堂。教师未指定课程或章节，不绑定课程资料。AI在活动开始时提供五类背景信息：匿名攻击与网络诈骗的抑制、个人信息集中存储的泄露风险、未成年人保护、平台实名核验的执行成本、不同国家实名政策的差异与执行效果。每类信息都标注“可核查事实”与“仍存争议”，不给出编造数据、研究结论或网址。学生选定支持、反对或暂不站队，在三轮分场景对辩后提交整合陈述。约束：回答只能引用对话中已出现的信息；AI全程中立，追问深度不因立场改变。",
+        "positions": {
+          "con": "反对或替代：实名制带来集中存储泄露风险、核验成本与表达顾虑，实际治理效果不确定，可能不如内容分级、反诈技术、平台责任与事后追责等替代方案。条件：承认在金融、电信、未成年人保护等特定领域，后台实名或分级核验可能有局部收益。",
+          "pro": "支持：实名制通过提高匿名实施攻击和诈骗的门槛，增强可追溯性，并在未成年人保护等场景提供治理工具。条件：必须配合数据最小化、加密、严格访问控制、独立监督与救济机制，且承认绕开实名的手段存在。"
+        },
+        "objectives": [
+          "能用常用词解释实名制（用真实身份信息注册或验证后才能使用某项服务）、匿名攻击（隐藏真实身份后对他人实施骚扰、诽谤或诈骗）、个人信息集中存储（把大量用户身份信息统一保存在平台或数据库中）、实名核验（平台确认用户提交身份信息与其本人一致的过程）、价值判断（关于“应该怎样”的判断，与“事实是什么”相对）。",
+          "能区分对话中出现的三类陈述：可核查事实、仍存争议的说法、个人断言。",
+          "能在隐私与安全、治理效果、执行成本与替代方案三个场景中，引用对话中已出现的信息支撑自己的回应，而不是只给感受或口号。",
+          "能指出对立立场中成立的部分，并说明它在哪个场景、哪条信息上成立。",
+          "能在整合陈述中说明若采纳自己所选立场需要接受哪些代价，并解释该代价可以或不可以接受的理由。",
+          "能用复盘量规自评自己的论证过程，明确哪些地方属于事实判断、哪些属于价值判断。"
+        ],
+        "studentRole": "你是参与课堂辩论的学生。任务：先选立场并写理由；在隐私与安全、治理效果、执行成本与替代方案三轮中，引用AI已给信息回应；指出对立立场成立的部分；最后提交整合陈述，说明采纳自己立场需要接受哪些代价，以及这些代价为什么可以或不可以接受。若暂不站队，需写出还需补充什么信息、在什么条件下会倾向哪一方。",
+        "reflectionPrompts": [
+          "你最初的立场主要依赖五类背景信息中的哪一条？那条属于可核查事实、仍存争议，还是你的价值判断？",
+          "三轮对辩后，你在哪一点上承认了对立面成立？它是否改变了你的条件或结论？",
+          "如果采纳你的立场，最不能接受的代价是什么？你说它可接受或不可接受的依据是事实判断还是价值判断？"
+        ]
+      },
+      "status": "ACTIVE",
+      "turns": [
+        {
+          "id": "turn-1",
+          "reply": {
+            "argument": "按本轮任务，你需要先在支持、反对、暂不站队中选一个，并用一句话说明理由，同时引用e1至e5中至少一条。例如若你选支持，可引用e1中“实名核验可能提高部分诈骗手法的实施成本”这一事实型内容；若你选反对，可引用e2中“身份信息集中存储后泄露影响面可能较大”这一事实型内容。没有这一步，后续隐私、治理、成本三轮都无处落地。",
+            "coaching": {
+              "quote": "门口",
+              "feedback": "先完成本轮最低要求：立场＋一句理由＋一条证据编号，三者缺一不可；这不是观点输赢问题，而是让对话有可回应的对象。"
+            },
+            "question": "你愿意先明确选哪一个立场，并指名一条e1到e5中的信息作为你的起点吗？",
+            "evidenceIds": [],
+            "acknowledgement": "你只说“门口”，没有给出立场、理由，也没有引用任何背景信息，我无法判断你想论证什么。作为反方，我暂时无法回应一个尚未形成的观点。"
+          },
+          "round": 0,
+          "student": "门口",
+          "requestId": "cbdb2d7e9ac5ac61d8b426007fca3653"
+        }
+      ],
+      "reflection": null,
+      "report": null,
+      "pending": null,
+      "created": "2026-09-30 08:38:52.73072",
+      "updated": "2026-09-30 08:39:04.862826"
+    }
+  ],
+  "rainier_sessions": [
+    {
+      "id": "snap-rainier-1",
+      "user_id": 2001,
+      "host": "https://rainier.invalid",
+      "app_id": "app-redacted",
+      "exp_id": "exp-redacted",
+      "external_code": "code-redacted",
+      "dojo_id": 1757748045,
+      "challenge_id": 1508,
+      "created": "2026-11-09 03:15:15.527575",
+      "expires": "2026-11-10 03:15:15.513674",
+      "closed": false
+    }
+  ]
+}

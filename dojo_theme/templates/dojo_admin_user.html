@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon %}
+
+{% block body_class %}course-system-page content-management-page course-student-detail-page{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}{{ user.name }} · 学生档案{% endblock %}
+{% block xj_stage_class %}xj-stage-form{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="{{ url_for('course.view_all_grades', dojo=dojo.reference_id) }}">课程成绩</a>
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="/teacher/courses?dojo={{ dojo.reference_id | urlencode }}&amp;tab=students">学情分析</a>
+{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/course-hub.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content-management-shell course-student-detail-shell xj-stage-form" data-xj-space="teach" data-xj-scene="grading">
+  <h1 class="sr-only">{{ user.name }}</h1>
+
+  <section class="xj-surface content-surface">
+    <header class="xj-section-head">
+      <div><h2>课程绑定与身份状态</h2><p>{{ dojo.name }} · 用于匹配课程名单、成绩导出与学情分析。</p></div>
+    </header>
+    <dl class="xj-s3-kv">
+      <dt>玄甲账号</dt><dd>{{ user.name }}</dd>
+      <dt>{{ identity_name }}</dt><dd>{{ identity_value or "尚未绑定" }}</dd>
+      <dt>课程账号</dt><dd><span class="xj-pill" data-kind="success">已关联</span></dd>
+    </dl>
+  </section>
+</div>
+{% endblock %}

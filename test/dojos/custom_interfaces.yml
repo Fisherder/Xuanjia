@@ -1,0 +1,68 @@
+id: testing-interfaces
+type: public
+interfaces:
+- name: SSH
+- name: Terminal
+  port: 7681
+modules:
+  - id: test
+    challenges:
+      - id: test1
+        name: test1
+      - id: test2
+        name: test2
+        interfaces:
+        - name: Code
+          port: 8080
+        - name: Desktop
+          port: 6080
+      - id: test3
+        name: test3
+        interfaces:
+        - name: Terminal
+          port: 7681
+      - id: test4
+        name: test4
+        interfaces:
+        - name: Web
+          port: 80
+      - id: test5
+        name: test5
+        interfaces:
+        - name: SSH
+      - id: test6
+        name: test6
+        interfaces:
+        - name: Lecture
+          port: 80
+files:
+  - type: text
+    path: test/test1/test
+    content: |
+      #!/opt/pwn.college/bash
+      cat /flag
+  - type: text
+    path: test/test2/test
+    content: |
+      #!/opt/pwn.college/bash
+      cat /flag
+  - type: text
+    path: test/test3/test
+    content: |
+      #!/opt/pwn.college/bash
+      cat /flag
+  - type: text
+    path: test/test4/test
+    content: |
+      #!/opt/pwn.college/bash
+      cat /flag
+  - type: text
+    path: test/test5/test
+    content: |
+      #!/opt/pwn.college/bash
+      cat /flag
+  - type: text
+    path: test/test6/test
+    content: |
+      #!/opt/pwn.college/bash
+      cat /flag

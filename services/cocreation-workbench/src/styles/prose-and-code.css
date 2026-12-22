@@ -1,0 +1,224 @@
+.cgpt-scroll-viewport {
+  flex: 1 1 0%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cgpt-border-default) transparent;
+}
+
+.cgpt-reading-col {
+  width: 100%;
+  max-width: var(--cgpt-thread-max-width, 768px);
+  margin: 0 auto;
+  padding: 24px 24px 36px;
+}
+
+.cgpt-turn-row {
+  margin-bottom: 28px;
+}
+
+.cgpt-turn-row[data-offscreen="true"] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+
+.cgpt-user-bubble {
+  position: relative;
+  margin-left: auto;
+  width: fit-content;
+  max-width: var(--cgpt-user-bubble-max, 70%);
+  padding: 12px 16px;
+  border-radius: var(--cgpt-radius-bubble, 18px);
+  background: var(--cgpt-bg-user-bubble);
+  color: var(--cgpt-text-primary);
+  font: var(--cgpt-text-body) var(--cgpt-font-sans);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cgpt-user-bubble[data-collapsed="true"] {
+  max-height: 288px;
+  overflow: hidden;
+}
+
+.cgpt-user-bubble[data-collapsed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--cgpt-bg-user-bubble) 85%);
+}
+
+.cgpt-prose {
+  width: 100%;
+  background: transparent;
+  color: var(--cgpt-text-primary);
+  font: var(--cgpt-text-body) var(--cgpt-font-sans);
+  overflow-wrap: break-word;
+}
+
+.cgpt-prose p {
+  margin-block: 0.75em;
+}
+
+.cgpt-prose p:first-child {
+  margin-top: 0;
+}
+
+.cgpt-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.cgpt-prose h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.2em 0 0.5em;
+}
+
+.cgpt-prose h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 1.1em 0 0.45em;
+}
+
+.cgpt-prose h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 1em 0 0.4em;
+}
+
+.cgpt-prose ul,
+.cgpt-prose ol {
+  padding-inline-start: 1.5rem;
+  margin-block: 0.65em;
+}
+
+.cgpt-prose li + li {
+  margin-top: 0.25em;
+}
+
+.cgpt-prose blockquote {
+  margin: 0.85em 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--cgpt-border-default);
+  color: var(--cgpt-text-secondary);
+}
+
+.cgpt-prose a {
+  color: var(--cgpt-tool-pill-fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cgpt-prose code:not(pre code) {
+  padding: 0.14em 0.4em;
+  border-radius: 5px;
+  background: var(--cgpt-bg-composer);
+  font-family: var(--cgpt-font-mono);
+  font-size: 0.875em;
+  font-variant-ligatures: none;
+}
+
+.cgpt-code-fence {
+  margin: 14px 0;
+  border: 1px solid var(--cgpt-border-subtle);
+  border-radius: 12px;
+  background: var(--cgpt-code-bg);
+  overflow: visible;
+}
+
+.cgpt-code-fence-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 12px;
+  border-top-left-radius: 11px;
+  border-top-right-radius: 11px;
+  border-bottom: 1px solid var(--cgpt-border-subtle);
+  background: var(--cgpt-code-header-bg);
+  color: var(--cgpt-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.cgpt-code-fence pre,
+.cgpt-code-fence code {
+  margin: 0;
+  font: var(--cgpt-text-code) var(--cgpt-font-mono);
+  font-variant-ligatures: none;
+}
+
+.cgpt-code-fence pre {
+  padding: 14px 16px;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.cgpt-table-scroller {
+  position: relative;
+  max-width: 100%;
+  margin: 14px 0;
+  overflow-x: auto;
+  border: 1px solid var(--cgpt-border-subtle);
+  border-radius: 10px;
+}
+
+.cgpt-table-scroller table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.cgpt-table-scroller th,
+.cgpt-table-scroller td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--cgpt-border-subtle);
+  text-align: left;
+}
+
+.cgpt-table-scroller th {
+  background: var(--cgpt-bg-sidebar);
+  font-weight: 600;
+}
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 4px;
+}
+
+@keyframes cgpt-reasoning-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.cgpt-reasoning-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--cgpt-text-secondary) 0%,
+    var(--cgpt-text-primary) 50%,
+    var(--cgpt-text-secondary) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: cgpt-reasoning-shimmer 1.8s linear infinite;
+}
+
+@media (max-width: 767px) {
+  .cgpt-reading-col {
+    padding: 16px 16px 28px;
+  }
+}

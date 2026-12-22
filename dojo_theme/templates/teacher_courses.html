@@ -1,0 +1,769 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_select, xj_segmented %}
+
+{% block body_class %}course-system-page teacher-course-center-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}课程中心{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<button id="cs-health-audit-trigger" class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-xj-course-health-trigger data-dojo-ref="" data-dojo-name="" hidden>{{ icon('stethoscope') }}<span>课程体检</span></button>
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="/teacher" data-xj-cocreate-link="course" hidden>{{ icon('sparkles') }}本课共创</a>
+{% endblock %}
+
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/course-hub.css', v='frontend-restored-20261001-1') }}">
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/bulk-management.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .course-list-view,
+  .course-detail-view {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .teacher-course-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(312px, 1fr));
+    gap: 16px;
+  }
+  .teacher-course-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+  }
+  .teacher-course-card:hover {
+    border-color: var(--cgpt-border-default);
+  }
+  .teacher-course-card-main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .teacher-course-card-main:hover {
+    text-decoration: none;
+  }
+  .teacher-course-card-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 32px;
+  }
+  .teacher-course-card-copy small {
+    font-size: 12px;
+    color: var(--cgpt-text-tertiary);
+  }
+  .teacher-course-card-copy strong {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--cgpt-text-primary);
+  }
+  .teacher-course-card-copy p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--cgpt-text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .teacher-course-card-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+    font-size: 12.5px;
+    color: var(--cgpt-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .teacher-course-card-stats strong {
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .teacher-course-card-stats .is-dot {
+    color: var(--cgpt-text-tertiary);
+  }
+  .teacher-course-card-attention {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--cgpt-status-warning, #b54708);
+  }
+  .teacher-course-more {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    opacity: 0.35;
+    transition: opacity 0.15s ease;
+  }
+  .teacher-course-card:hover .teacher-course-more,
+  .teacher-course-card:focus-within .teacher-course-more,
+  .teacher-course-more[open] {
+    opacity: 1;
+  }
+  .teacher-course-more > summary {
+    list-style: none;
+  }
+  .teacher-course-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .xj-more-filters {
+    position: relative;
+  }
+  .xj-more-filters > summary {
+    list-style: none;
+  }
+  .xj-more-filters > summary::-webkit-details-marker {
+    display: none;
+  }
+  .xj-more-filters-popover {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 30;
+    min-width: 260px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-primary);
+    box-shadow: var(--cgpt-shadow-md, 0 8px 24px rgba(0, 0, 0, 0.12));
+  }
+  .xj-more-filters-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--cgpt-text-secondary);
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="teacher-course-center" class="course-hub xj-stage-workspace" data-role="teacher" data-xj-space="teach" data-xj-scene="course-admin" data-xj-studio-root>
+  <h1 class="sr-only">教师课程中心</h1>
+  <div id="cs-notice" class="hub-notice" role="status" hidden></div>
+
+  <section id="cs-course-list-view" class="course-list-view" aria-labelledby="cs-course-list-title">
+    <header class="xj-page-header is-compact">
+      <div class="xj-page-header-copy">
+        <h2 id="cs-course-list-title">我的课程</h2>
+        <span class="xj-pill" data-kind="neutral"><strong id="cs-course-list-count">0</strong> 门</span>
+        <span id="cs-course-list-result" class="xj-meta-muted" hidden></span>
+      </div>
+      <div class="xj-page-actions">
+        <a class="xj-btn xj-btn-primary xj-btn-sm" href="/teacher/courses/new">{{ icon('plus') }}新建课程</a>
+      </div>
+    </header>
+    <div id="cs-course-list-toolbar" class="xj-filter-bar is-sticky course-list-toolbar" aria-label="筛选课程" hidden>
+      <label class="xj-search-field">{{ icon('search') }}<input id="cs-course-search" type="search" placeholder="搜索课程名称或简介" aria-label="搜索课程"></label>
+      {{ xj_segmented(
+        id='cs-course-filter',
+        selected='all',
+        aria_label='按课程状态筛选',
+        options=[
+          ('all', '全部课程'),
+          ('recent', '最近工作'),
+          ('attention', '需要处理'),
+          ('drafts', '含草稿'),
+          ('published', '已有发布内容')
+        ]
+      ) }}
+      {{ xj_select(
+        id='cs-course-sort',
+        selected='recent',
+        aria_label='课程排序',
+        options=[
+          ('recent', '最近工作优先'),
+          ('attention', '待处理优先'),
+          ('name', '名称排序')
+        ]
+      ) }}
+    </div>
+    <div id="cs-course-list-loading" class="hub-loading"><span></span><p>正在读取教师课程…</p></div>
+    <div id="cs-course-grid" class="teacher-course-grid xj-card-grid" hidden></div>
+  </section>
+
+  <section id="cs-course-detail-view" class="course-detail-view" aria-label="课程工作台" hidden>
+  <header class="xj-page-header is-compact course-hub-header">
+    <div class="xj-page-header-copy course-hub-heading">
+      <h2 id="cs-course-title">正在载入课程…</h2>
+      <button id="cs-course-code-trigger" class="xj-pill hub-course-code-trigger" type="button" aria-haspopup="dialog" aria-controls="cs-course-code-dialog" aria-expanded="false" disabled>
+        {{ icon('key') }}<span>课程码</span>
+      </button>
+    </div>
+    <div class="xj-page-actions course-hub-actions">
+      <a id="cs-switch-course" class="xj-btn xj-btn-ghost xj-btn-sm" href="/teacher/courses"><span>切换课程</span></a>
+    </div>
+  </header>
+
+  <nav class="xj-segmented course-hub-tabs" role="tablist" aria-label="课程视图">
+    <button type="button" role="tab" class="xj-segmented-item is-active" data-cs-tab="overview" aria-selected="true">{{ icon('home') }}<span>概览</span></button>
+    <button type="button" role="tab" class="xj-segmented-item" data-cs-tab="courseware" aria-selected="false">{{ icon('file-text') }}<span>课件</span></button>
+    <button type="button" role="tab" class="xj-segmented-item" data-cs-tab="questions" aria-selected="false">{{ icon('terminal') }}<span>题目</span></button>
+    <button type="button" role="tab" class="xj-segmented-item" data-cs-tab="demos" aria-selected="false">{{ icon('cubes') }}<span>演示</span></button>
+    <button type="button" role="tab" class="xj-segmented-item" data-cs-tab="grades" aria-selected="false">{{ icon('clipboard-check') }}<span>成绩</span></button>
+  </nav>
+
+  <div id="cs-loading" class="hub-loading"><span></span><p>正在汇总课程题目、演示与学习证据…</p></div>
+
+  <div class="course-hub-main">
+    <section class="hub-panel is-active" data-cs-panel="overview" role="tabpanel">
+      <div class="hub-overview-priority">
+        <section id="cs-attention-surface" class="xj-surface hub-surface hub-attention-surface" aria-labelledby="cs-attention-title" hidden>
+          <header class="hub-section-heading">
+            <div><h2 id="cs-attention-title">待处理事项</h2></div>
+            <span id="cs-attention-count" class="xj-pill" data-kind="neutral">0 项</span>
+          </header>
+          <div id="cs-overview-attention" class="hub-attention-list" aria-live="polite"></div>
+        </section>
+        <section class="xj-surface hub-surface hub-readiness-surface" aria-labelledby="cs-readiness-title">
+          <header class="hub-section-heading">
+            <div><h2 id="cs-readiness-title">发布就绪度</h2></div>
+          </header>
+          <div id="cs-overview-readiness" class="hub-readiness-card" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <section class="hub-overview-progress" aria-labelledby="cs-progress-title">
+        <header class="hub-section-heading"><div><h2 id="cs-progress-title">可核验进展</h2></div><button class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-cs-tab-target="grades">查看成绩</button></header>
+        <div class="xj-kpi-strip" aria-label="课程关键指标">
+          <article class="xj-kpi-item"><small>课程学生</small><strong id="cs-stat-students">0</strong></article>
+          <article class="xj-kpi-item"><small>真实完成率</small><strong id="cs-stat-completion">—</strong></article>
+          <article class="xj-kpi-item"><small>课程题目</small><strong id="cs-stat-questions">0</strong></article>
+          <article class="xj-kpi-item"><small>课程演示</small><strong id="cs-stat-demos">0</strong></article>
+          <span id="cs-stat-artifacts" hidden>0</span>
+        </div>
+      </section>
+
+      <div class="hub-overview-grid">
+        <section class="xj-surface hub-surface">
+          <header class="hub-section-heading"><div><h2>课程动态</h2></div><span class="xj-cta-row"><button class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-cs-tab-target="questions">查看题目</button><button class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-cs-tab-target="demos">查看演示</button></span></header>
+          <div id="cs-recent-activity" class="hub-activity-list"></div>
+        </section>
+        <section id="cs-module-panel" class="xj-surface hub-surface hub-structure">
+          <header class="hub-section-heading">
+            <div><h2>章节与学习项</h2></div>
+            <span class="xj-cta-row">
+              <button id="cs-new-module" class="xj-btn xj-btn-primary xj-btn-sm" type="button" data-module-create>{{ icon('plus') }}<span>新建章节</span></button>
+              <button id="cs-overview-studio" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-module-manage-toggle aria-pressed="false">{{ icon('sliders') }}<span>编排大纲</span></button>
+            </span>
+          </header>
+          <div id="cs-module-manage-hint" class="cs-module-manage-hint" hidden>
+            <span>编排模式：可上下移动调整章节顺序、编辑名称与简介、快速增补题目或课件、删除章节。</span>
+            <em id="cs-module-order-status" role="status" aria-live="polite"></em>
+          </div>
+          <div id="cs-module-list" class="hub-module-list"></div>
+        </section>
+      </div>
+
+      <details class="xj-surface hub-management" aria-label="课程设置与成员">
+        <summary><span><strong>课程设置与成员</strong><small>结构、权限等低频操作</small></span>{{ icon('chevron-down') }}</summary>
+        <div class="hub-management-links">
+          <a id="cs-manage-course" href="#">{{ icon('book-open') }}<span><strong>打开课程</strong><small>课程内容与学员视图</small></span></a>
+          <a id="cs-manage-studio" href="#">{{ icon('terminal') }}<span><strong>题目管理</strong><small>逐题审阅、修订、验证与发布</small></span></a>
+          <a id="cs-manage-members" href="#">{{ icon('users') }}<span><strong>成员与权限</strong><small>教师、学生和可见性</small></span></a>
+          <button type="button" data-manage-action="rename" data-manage-kind="course">{{ icon('edit') }}<span><strong>修改课程名称</strong><small>更新教师端与学员端显示名称</small></span></button>
+          <button type="button" class="is-danger" data-manage-action="delete" data-manage-kind="course">{{ icon('trash') }}<span><strong>删除课程</strong><small>永久移除课程及其关联内容</small></span></button>
+        </div>
+      </details>
+    </section>
+
+    <section class="hub-panel" data-cs-panel="courseware" role="tabpanel" hidden>
+      <header class="xj-section-head hub-panel-header">
+        <div><h2>课件与课程资料</h2></div>
+        <div class="xj-cta-row">
+          <input id="cs-courseware-upload" type="file" accept=".pdf,.ppt,.pptx,.doc,.docx,.txt,.md,image/*" hidden>
+          <button id="cs-courseware-create" class="xj-btn xj-btn-primary xj-btn-sm" type="button" data-create-kind="courseware" aria-haspopup="dialog" aria-controls="cs-create-dialog">{{ icon('plus') }}新建课件</button>
+          <button id="cs-courseware-manage-toggle" class="xj-btn xj-btn-ghost xj-btn-sm cs-question-manage-toggle" type="button" data-courseware-management-toggle aria-pressed="false">{{ icon('sliders') }}<span>管理课件</span></button>
+        </div>
+      </header>
+
+      <div class="hub-content-grid">
+        <section class="xj-surface hub-surface">
+          <header class="hub-section-heading"><div><h2>课程资料</h2></div><span class="xj-cta-row"><span id="cs-material-count" class="xj-pill" data-kind="neutral">0 份</span><button id="cs-material-knowledge-dock-trigger" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-xj-material-knowledge-trigger data-material-id="course-materials" data-material-title="课程资料知识切片" data-dojo-ref="">{{ icon('book-open') }}<span>知识切片</span></button><button class="xj-btn xj-btn-ghost xj-btn-sm hub-mobile-filter-trigger" type="button" data-filter-trigger="materials" aria-controls="cs-material-filters" aria-expanded="false">筛选</button></span></header>
+          <div id="cs-material-filters" class="xj-filter-bar is-sticky hub-library-toolbar" data-content-toolbar="materials" data-filter-drawer="materials">
+            <header class="hub-filter-mobile-header"><div><h3>筛选与排序</h3></div><button type="button" class="xj-icon-btn xj-icon-btn-sm" data-filter-close aria-label="关闭课程资料筛选">{{ icon('close') }}</button></header>
+            <label class="xj-search-field">{{ icon('search') }}<input id="cs-material-search" type="search" placeholder="搜索资料" aria-label="搜索课程资料"></label>
+            {{ xj_select(
+              id='cs-material-status',
+              selected='',
+              aria_label='按资料状态筛选',
+              options=[
+                ('', '全部状态'),
+                ('UPLOADED', '已上传'),
+                ('PROCESSING', '分析中'),
+                ('ANALYZED', '已分析'),
+                ('READY', '可使用'),
+                ('FAILED', '需要修复')
+              ]
+            ) }}
+            {{ xj_select(
+              id='cs-material-sort',
+              selected='updated_desc',
+              aria_label='资料排序',
+              options=[
+                ('updated_desc', '最近更新'),
+                ('updated_asc', '最早更新'),
+                ('title_asc', '名称排序')
+              ]
+            ) }}
+            <footer class="hub-filter-mobile-actions"><button class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-filter-reset="materials">重置</button><button class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-filter-close>查看结果</button></footer>
+          </div>
+          <div id="cs-material-list" class="hub-library-list"></div>
+          <nav id="cs-material-pagination" class="xj-pagination hub-pagination" aria-label="课程资料分页"></nav>
+        </section>
+
+        <section class="xj-surface hub-surface">
+          <header class="hub-section-heading"><div><h2>课件与教案</h2></div><span class="xj-cta-row"><span id="cs-artifact-count" class="xj-pill" data-kind="neutral">0 份</span><button class="xj-btn xj-btn-ghost xj-btn-sm hub-mobile-filter-trigger" type="button" data-filter-trigger="courseware" aria-controls="cs-artifact-filters" aria-expanded="false">筛选</button></span></header>
+          <div id="cs-artifact-filters" class="xj-filter-bar is-sticky hub-library-toolbar" data-content-toolbar="courseware" data-filter-drawer="courseware">
+            <header class="hub-filter-mobile-header"><div><h3>筛选与排序</h3></div><button type="button" class="xj-icon-btn xj-icon-btn-sm" data-filter-close aria-label="关闭课件筛选">{{ icon('close') }}</button></header>
+            <label class="xj-search-field">{{ icon('search') }}<input id="cs-artifact-search" type="search" placeholder="搜索课件" aria-label="搜索课件与教案"></label>
+            {{ xj_select(
+              id='cs-artifact-status',
+              selected='',
+              aria_label='按课件状态筛选',
+              options=[
+                ('', '全部状态'),
+                ('UNPUBLISHED', '未发布'),
+                ('DRAFT', '草稿'),
+                ('GENERATING', '生成中'),
+                ('VALIDATING', '检查中'),
+                ('NEEDS_REVIEW', '等待审核'),
+                ('PUBLISHED', '已发布'),
+                ('FAILED', '需要修复')
+              ]
+            ) }}
+            <details class="xj-more-filters">
+              <summary class="xj-btn xj-btn-ghost xj-btn-sm">{{ icon('sliders') }}<span>更多筛选</span></summary>
+              <div class="xj-more-filters-popover">
+                <div class="xj-more-filters-field"><span>章节</span>{{ xj_select(id='cs-artifact-module', selected='', aria_label='按课件章节筛选', options=[('', '全部章节')]) }}</div>
+                <div class="xj-more-filters-field"><span>类型</span>{{ xj_select(id='cs-artifact-type', selected='', aria_label='按课件类型筛选', options=[('', '全部类型'), ('slide-deck', '课件'), ('lesson-plan', '教案')]) }}</div>
+                <div class="xj-more-filters-field"><span>来源</span>{{ xj_select(id='cs-artifact-source', selected='', aria_label='按课件来源筛选', options=[('', '全部来源'), ('material', '基于课程资料'), ('direct', '直接创建'), ('artifact', '基于已有内容')]) }}</div>
+                <div class="xj-more-filters-field"><span>排序</span>{{ xj_select(id='cs-artifact-sort', selected='updated_desc', aria_label='课件排序', options=[('updated_desc', '最近更新'), ('updated_asc', '最早更新'), ('title_asc', '名称排序')]) }}</div>
+              </div>
+            </details>
+            <footer class="hub-filter-mobile-actions"><button class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-filter-reset="courseware">重置</button><button class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-filter-close>查看结果</button></footer>
+          </div>
+          <div id="cs-courseware-management-bar" class="xj-bulk-bar cs-question-management-bar cs-courseware-management-bar" hidden>
+            <span><strong>管理未发布课件</strong></span>
+            <div class="cs-question-management-controls xj-cta-row">
+              <span id="cs-courseware-selection-status" class="cs-question-selection-status" role="status" aria-live="polite">已选 0 份未发布课件</span>
+              <button id="cs-courseware-select-all" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-courseware-batch-action="select-all">全选本页</button>
+              <button id="cs-courseware-clear-selection" class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-courseware-batch-action="clear" disabled>取消选择</button>
+              <button id="cs-courseware-batch-delete" class="xj-btn xj-btn-danger-ghost xj-btn-sm" type="button" data-courseware-batch-action="delete" disabled>{{ icon('trash') }}删除所选</button>
+              <em id="cs-courseware-management-status" role="status" aria-live="polite" hidden></em>
+            </div>
+          </div>
+          <div id="cs-artifact-list" class="hub-library-list"></div>
+          <nav id="cs-artifact-pagination" class="xj-pagination hub-pagination" aria-label="课件分页"></nav>
+        </section>
+      </div>
+    </section>
+
+    <section class="hub-panel" data-cs-panel="questions" role="tabpanel" hidden>
+      <header class="xj-section-head hub-panel-header">
+        <div><h2>CTF 题目与实训编排</h2></div>
+        <div class="xj-cta-row">
+          <span id="cs-question-result-count" class="xj-pill" data-kind="neutral">0 道</span>
+          <button id="cs-question-create" class="xj-btn xj-btn-primary xj-btn-sm" type="button" data-create-kind="question" aria-haspopup="dialog" aria-controls="cs-create-dialog">{{ icon('plus') }}新建题目</button>
+          <button id="cs-question-manage-toggle" class="xj-btn xj-btn-ghost xj-btn-sm cs-question-manage-toggle" type="button" data-question-management-toggle aria-pressed="false">{{ icon('sliders') }}<span>管理题目</span></button>
+        </div>
+      </header>
+
+      <section id="cs-question-batch-review" class="xj-surface hub-surface cs-question-batch-review" aria-labelledby="cs-question-batch-title" hidden>
+        <header>
+          <div><h2 id="cs-question-batch-title">批次审核</h2><p id="cs-question-batch-scope">正在读取课程与章节…</p></div>
+          <div class="xj-cta-row"><a id="cs-question-batch-thread" class="xj-btn xj-btn-secondary xj-btn-sm" href="/teacher">打开原任务</a><button class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-question-batch-dismiss aria-label="关闭批次审核摘要">{{ icon('close') }}关闭摘要</button></div>
+        </header>
+        <div id="cs-question-batch-counts" class="cs-question-batch-counts" aria-label="批次真实数量" aria-live="polite"></div>
+        <div id="cs-question-batch-items" class="cs-question-batch-items"></div>
+        <footer id="cs-question-batch-actions" class="cs-question-batch-actions"></footer>
+      </section>
+
+      <section class="xj-surface hub-surface hub-lab-section" id="ctf-library">
+        <div id="cs-question-count-summary" class="cs-content-count-summary" aria-label="题目状态汇总" aria-live="polite">
+          <button type="button" data-question-count-filter=""><small>全部题目</small><strong data-question-count="total">0</strong></button>
+          <button type="button" data-question-count-filter="unpublished"><small>未发布</small><strong data-question-count="draft">0</strong></button>
+          <button type="button" data-question-count-filter="published"><small>已发布</small><strong data-question-count="published">0</strong></button>
+          <button type="button" data-question-count-filter="needs_attention"><small>需要处理</small><strong data-question-count="needsAttention">0</strong></button>
+        </div>
+        <div id="cs-question-filters" class="xj-filter-bar is-sticky hub-library-toolbar hub-question-toolbar" data-content-toolbar="questions" data-filter-drawer="questions">
+          <header class="hub-filter-mobile-header"><div><h3>筛选与排序</h3></div><button type="button" class="xj-icon-btn xj-icon-btn-sm" data-filter-close aria-label="关闭题目筛选">{{ icon('close') }}</button></header>
+          <input type="hidden" id="cs-question-status" value="">
+          <label class="xj-search-field">{{ icon('search') }}<input id="cs-question-search" type="search" placeholder="搜索题目" aria-label="搜索课程题目"></label>
+          {{ xj_select(id='cs-question-module', selected='', aria_label='按章节筛选', options=[('', '全部章节')]) }}
+          <details class="xj-more-filters">
+            <summary class="xj-btn xj-btn-ghost xj-btn-sm">{{ icon('sliders') }}<span>更多筛选</span></summary>
+            <div class="xj-more-filters-popover">
+              <div class="xj-more-filters-field"><span>必修属性</span>{{ xj_segmented(id='cs-question-required', selected='', aria_label='按必修属性筛选', options=[('', '全部'), ('required', '必修'), ('optional', '选修')]) }}</div>
+              <div class="xj-more-filters-field"><span>练习方式</span>{{ xj_segmented(id='cs-question-mode', selected='', aria_label='按练习方式筛选', options=[('', '全部'), ('CONTAINER', '在线实操'), ('STATIC', '答题练习')]) }}</div>
+              <div class="xj-more-filters-field"><span>排序</span>{{ xj_select(id='cs-question-sort', selected='course_order', aria_label='题目排序', options=[('course_order', '课程顺序'), ('updated_desc', '最近更新'), ('updated_asc', '最早更新'), ('title_asc', '名称排序')]) }}</div>
+            </div>
+          </details>
+          <footer class="hub-filter-mobile-actions"><button class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-filter-reset="questions">重置</button><button class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-filter-close>查看结果</button></footer>
+        </div>
+        <div id="cs-question-management-bar" class="xj-bulk-bar cs-question-management-bar" hidden>
+          <span><strong>管理模式</strong><small>拖动题目前手柄调序或跨章移动，放下后自动保存。</small></span>
+          <div class="cs-question-management-controls xj-cta-row">
+            <span id="cs-question-selection-status" class="cs-question-selection-status" role="status" aria-live="polite">已选 0 道未发布题目</span>
+            <button id="cs-question-select-all" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-question-batch-action="select-all">全选本页</button>
+            <button id="cs-question-clear-selection" class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-question-batch-action="clear" disabled>取消选择</button>
+            <button id="cs-question-batch-revise" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-question-batch-action="revise" disabled>{{ icon('sparkles') }}批量修订</button>
+            <button id="cs-question-batch-publish" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-question-batch-action="publish" disabled>批量发布</button>
+            <em id="cs-question-management-status" role="status" aria-live="polite">等待调整</em>
+          </div>
+        </div>
+        <div id="cs-challenge-list" class="hub-challenge-groups"></div>
+        <nav id="cs-question-pagination" class="xj-pagination hub-pagination" aria-label="课程题目分页"></nav>
+      </section>
+      <section class="xj-surface hub-surface hub-lab-section" aria-labelledby="cs-assignment-heading">
+        <header class="hub-section-heading"><div><h2 id="cs-assignment-heading">测验与作业</h2></div><a id="cs-assignment-library" class="xj-btn xj-btn-secondary xj-btn-sm" href="/teacher/library">从素材库选用</a></header>
+        <div id="cs-assignment-list" class="hub-library-list" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <section class="hub-panel" data-cs-panel="demos" role="tabpanel" hidden>
+      <header class="xj-section-head hub-panel-header">
+        <div><h2>交互演示</h2></div>
+        <div class="xj-cta-row">
+          <button id="cs-demo-create" class="xj-btn xj-btn-primary xj-btn-sm" type="button" data-create-kind="demo" aria-haspopup="dialog" aria-controls="cs-create-dialog">{{ icon('plus') }}新建演示</button>
+          <button id="cs-demo-manage-toggle" class="xj-btn xj-btn-ghost xj-btn-sm cs-question-manage-toggle" type="button" data-demo-management-toggle aria-pressed="false">{{ icon('sliders') }}<span>管理演示</span></button>
+        </div>
+      </header>
+
+      <section class="xj-surface hub-surface hub-lab-section" id="demo-library">
+        <div id="cs-demo-filters" class="xj-filter-bar is-sticky hub-library-toolbar hub-demo-toolbar" data-content-toolbar="demos" data-filter-drawer="demos">
+          <header class="hub-filter-mobile-header"><div><h3>筛选与排序</h3></div><button type="button" class="xj-icon-btn xj-icon-btn-sm" data-filter-close aria-label="关闭演示筛选">{{ icon('close') }}</button></header>
+          <label class="xj-search-field">{{ icon('search') }}<input id="cs-demo-search" type="search" placeholder="搜索演示" aria-label="搜索课程演示"></label>
+          {{ xj_select(id='cs-demo-module', selected='', aria_label='按演示章节筛选', options=[('', '全部章节')]) }}
+          {{ xj_select(
+            id='cs-demo-type',
+            selected='',
+            aria_label='按演示类型筛选',
+            options=[
+              ('', '全部类型'),
+              ('simulation', '交互模拟'),
+              ('attack-defense-scene', '授权攻防'),
+              ('classroom-scenario', '课堂场景')
+            ]
+          ) }}
+          {{ xj_select(
+            id='cs-demo-status',
+            selected='',
+            aria_label='按演示状态筛选',
+            options=[
+              ('', '全部状态'),
+              ('DRAFT', '草稿'),
+              ('NEEDS_REVIEW', '等待审核'),
+              ('PUBLISHED', '已发布'),
+              ('FAILED', '需要修复')
+            ]
+          ) }}
+          {{ xj_select(
+            id='cs-demo-sort',
+            selected='course_order',
+            aria_label='演示排序',
+            options=[
+              ('course_order', '课程顺序'),
+              ('updated_desc', '最近更新'),
+              ('title_asc', '名称排序')
+            ]
+          ) }}
+          <footer class="hub-filter-mobile-actions"><button class="xj-btn xj-btn-ghost xj-btn-sm" type="button" data-filter-reset="demos">重置</button><button class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-filter-close>查看结果</button></footer>
+        </div>
+        <div id="cs-demo-management-bar" class="xj-bulk-bar cs-question-management-bar" hidden>
+          <span><strong>管理模式</strong><small>拖动演示前的手柄调整顺序或跨章移动，放下后自动保存。</small></span>
+          <em id="cs-demo-management-status" role="status" aria-live="polite">等待调整</em>
+        </div>
+        <div id="cs-simulation-list" class="hub-challenge-groups"></div>
+        <nav id="cs-demo-pagination" class="xj-pagination hub-pagination" aria-label="课程演示分页"></nav>
+      </section>
+    </section>
+
+    <section class="hub-panel xj-insights" data-cs-panel="grades" role="tabpanel" aria-label="课程成绩" hidden>
+      <div id="xj-teacher-gradebook-mount" data-xj-gradebook-root data-mode="course" data-dojo-ref=""></div>
+      <div id="learning-insights" hidden></div>
+    </section>
+  </div>
+
+  <button id="cs-filter-backdrop" class="hub-filter-backdrop" type="button" aria-label="关闭筛选" hidden></button>
+
+  <div id="cs-module-dialog" class="hub-modal hub-module-dialog xj-dialog" aria-hidden="true" hidden>
+    <button class="hub-modal-backdrop" type="button" data-module-dialog-close aria-label="关闭章节窗口"></button>
+    <section class="hub-modal-card hub-module-card" role="dialog" aria-modal="true" aria-labelledby="cs-module-dialog-title" tabindex="-1">
+      <header>
+        <div>
+          <h2 id="cs-module-dialog-title">新建章节</h2>
+          <p id="cs-module-dialog-desc">设置章节名称与学习说明，保存后立即同步到课程大纲。</p>
+        </div>
+        <button type="button" class="xj-icon-btn xj-icon-btn-sm" data-module-dialog-close aria-label="关闭章节窗口">{{ icon('close') }}</button>
+      </header>
+      <form id="cs-module-form" class="hub-module-form" novalidate>
+        <label class="xj-field">
+          <span class="xj-label">章节名称</span>
+          <input id="cs-module-name-input" class="xj-input" type="text" name="name" required maxlength="128" placeholder="例如：第一章 逆向调试基础">
+        </label>
+        <label class="xj-field">
+          <span class="xj-label">章节简介</span>
+          <textarea id="cs-module-desc-input" class="xj-input" name="description" rows="4" maxlength="24000" placeholder="说明本章学习目标、核心概念或实训安排（选填）"></textarea>
+        </label>
+        <p id="cs-module-form-status" class="hub-module-form-status" role="status" aria-live="polite" hidden></p>
+        <footer>
+          <button class="xj-btn xj-btn-ghost" type="button" data-module-dialog-close>取消</button>
+          <button id="cs-module-submit" class="xj-btn xj-btn-primary" type="submit">保存章节</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <div id="cs-create-dialog" class="hub-modal hub-create-dialog xj-dialog" aria-hidden="true" hidden>
+    <button class="hub-modal-backdrop" type="button" data-create-close aria-label="关闭新建窗口"></button>
+    <section class="hub-modal-card hub-create-card" role="dialog" aria-modal="true" aria-labelledby="cs-create-title" aria-describedby="cs-create-description" tabindex="-1">
+      <header>
+        <div><h2 id="cs-create-title">选择创建方式</h2><p id="cs-create-description" hidden></p><span id="cs-create-kicker" hidden></span></div>
+        <button type="button" class="xj-icon-btn xj-icon-btn-sm" data-create-close aria-label="关闭新建窗口">{{ icon('close') }}</button>
+      </header>
+      <div id="cs-create-options" class="hub-create-options"></div>
+      <footer><button class="xj-btn xj-btn-secondary" type="button" data-create-close>取消</button></footer>
+    </section>
+  </div>
+
+  <div id="cs-course-code-dialog" class="hub-modal hub-course-code-dialog xj-dialog" aria-hidden="true" hidden>
+    <button class="hub-modal-backdrop" type="button" data-course-code-close aria-label="关闭课程码窗口"></button>
+    <section class="hub-modal-card hub-course-code-card" role="dialog" aria-modal="true" aria-labelledby="cs-course-code-title" aria-describedby="cs-course-code-description" tabindex="-1">
+      <header>
+        <div>
+          <h2 id="cs-course-code-title">课程码</h2>
+          <p id="cs-course-code-description"><span id="cs-course-code-course-name">当前课程</span> · 学生输入此码即可加入</p>
+        </div>
+        <button type="button" class="xj-icon-btn xj-icon-btn-sm" data-course-code-close aria-label="关闭课程码窗口">{{ icon('close') }}</button>
+      </header>
+      <div class="hub-course-code-dialog-body">
+        <span class="hub-course-code-key" aria-hidden="true">{{ icon('key') }}</span>
+        <span class="hub-course-code-label">完整课程码</span>
+        <code id="cs-course-code" tabindex="0" aria-label="当前课程码" aria-live="polite">正在准备…</code>
+        <small id="cs-course-code-status" role="status" aria-live="polite">正在建立安全的课程加入入口。</small>
+      </div>
+      <footer>
+        <button id="cs-regenerate-course-code" class="xj-btn xj-btn-secondary" type="button" disabled>{{ icon('refresh') }}<span>更换课程码</span></button>
+        <button id="cs-copy-course-code" class="xj-btn xj-btn-primary hub-copy-course-code" type="button" disabled>{{ icon('copy') }}<span id="cs-copy-course-code-label">复制课程码</span></button>
+      </footer>
+    </section>
+  </div>
+
+  <div id="cs-material-preview-dialog" class="hub-modal hub-material-preview-dialog xj-dialog" aria-hidden="true" hidden>
+    <button class="hub-modal-backdrop" type="button" data-material-preview-close aria-label="关闭资料预览"></button>
+    <section class="hub-modal-card hub-material-preview-card" role="dialog" aria-modal="true" aria-labelledby="cs-material-preview-title" aria-describedby="cs-material-preview-meta" tabindex="-1">
+      <header>
+        <div>
+          <h2 id="cs-material-preview-title">课程资料</h2>
+          <p id="cs-material-preview-meta">正在读取原文件…</p>
+        </div>
+        <button type="button" class="xj-icon-btn xj-icon-btn-sm" data-material-preview-close aria-label="关闭资料预览">{{ icon('close') }}</button>
+      </header>
+      <div id="cs-material-preview-body" class="hub-material-preview-body" aria-live="polite">
+        <div class="hub-material-preview-loading"><span>正在载入最新文件…</span></div>
+      </div>
+      <footer>
+        <span id="cs-material-preview-status" role="status" aria-live="polite"></span>
+        <a id="cs-material-preview-download" class="xj-btn xj-btn-primary" href="#" download>{{ icon('download') }}<span>下载原文件</span></a>
+      </footer>
+    </section>
+  </div>
+
+  <div id="cs-question-detail-drawer" class="hub-drawer cs-question-detail-drawer" hidden>
+    <button class="hub-modal-backdrop" type="button" data-question-drawer-close aria-label="关闭题目详情"></button>
+    <aside role="dialog" aria-modal="true" aria-labelledby="cs-question-drawer-title" aria-describedby="cs-question-drawer-subtitle" tabindex="-1">
+      <header>
+        <div><span class="xj-eyebrow">题目管理</span><h2 id="cs-question-drawer-title">题目详情</h2><p id="cs-question-drawer-subtitle">正在读取题目草稿…</p></div>
+        <button type="button" class="xj-icon-btn xj-icon-btn-sm" data-question-drawer-close aria-label="关闭题目详情">{{ icon('close') }}</button>
+      </header>
+      <div id="cs-question-drawer-body" class="hub-drawer-body cs-question-detail-body" aria-live="polite"><div class="cs-empty">正在读取题目草稿…</div></div>
+    </aside>
+  </div>
+
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  function currentDojoRef() {
+    var params = new URLSearchParams(window.location.search);
+    return params.get("dojo") || "";
+  }
+
+  function syncStudioLinks() {
+    var dojoRef = currentDojoRef();
+    var returnTo = window.location.pathname + window.location.search;
+    var healthBtns = document.querySelectorAll("[data-xj-course-health-trigger]");
+    var cocreateLinks = document.querySelectorAll("[data-xj-cocreate-link]");
+    if (!dojoRef) {
+      healthBtns.forEach(function (el) { el.hidden = true; });
+      cocreateLinks.forEach(function (el) { el.hidden = true; });
+      return;
+    }
+    var titleText = (document.getElementById("cs-course-title")?.textContent || "").trim();
+    var activeTab = new URLSearchParams(window.location.search).get("tab") || "overview";
+    var tabToKind = {
+      overview: "course",
+      courseware: "courseware",
+      questions: "question",
+      demos: "demo",
+      grades: "grading",
+      students: "grading"
+    };
+    healthBtns.forEach(function (btn) {
+      btn.hidden = false;
+      btn.setAttribute("data-dojo-ref", dojoRef);
+      btn.setAttribute("data-dojo-name", titleText || dojoRef);
+    });
+    var gbMount = document.getElementById("xj-teacher-gradebook-mount");
+    if (gbMount) gbMount.setAttribute("data-dojo-ref", dojoRef);
+    var mkTrigger = document.getElementById("cs-material-knowledge-dock-trigger");
+    if (mkTrigger) {
+      mkTrigger.setAttribute("data-dojo-ref", dojoRef);
+      mkTrigger.setAttribute("data-material-title", (titleText || dojoRef) + " · 课程资料切片");
+    }
+    var intentPrompts = {
+      course: "结合课程大纲整体优化章节结构、学习目标与形成性微测验",
+      chapter: "为当前课程新增一节含讲义、微测验与实训题的完整章节",
+      courseware: "为当前课程生成结构化 16:9 教学课件与配套课堂微测验",
+      question: "为当前课程共创一道带隔离容器与确定性 Flag 校验的实训题",
+      demo: "为当前课程设计一个交互式攻防原理演示场景",
+      grading: "",
+      remediate: "针对当前课程高频卡点与低通过率题目共创补救微讲义与变式练习",
+      manage: "协助梳理并优化当前课程的章节顺序、作业排期与学习目标对齐"
+    };
+    var intentMap = {
+      course: "refine_course",
+      chapter: "create_chapter",
+      courseware: "refine_slide",
+      question: "create_lab",
+      demo: "create_demo",
+      grading: "grading",
+      remediate: "remediate_cluster",
+      manage: "refine_course"
+    };
+    cocreateLinks.forEach(function (el) {
+      el.hidden = false;
+      var kind = tabToKind[activeTab] || el.getAttribute("data-xj-cocreate-link") || "course";
+      var promptVal = intentPrompts[kind] || "";
+      el.href = "/teacher?dojo=" + encodeURIComponent(dojoRef)
+        + "&intent=" + encodeURIComponent(intentMap[kind] || "refine_course")
+        + "&returnTo=" + encodeURIComponent(returnTo)
+        + "&originTitle=" + encodeURIComponent(titleText || dojoRef)
+        + (promptVal ? "&prompt=" + encodeURIComponent(promptVal) : "");
+    });
+  }
+
+  window.addEventListener("popstate", syncStudioLinks);
+  window.addEventListener("xj:teacher-tab-change", syncStudioLinks);
+  var titleNode = document.getElementById("cs-course-title");
+  if (titleNode && typeof MutationObserver === "function") {
+    new MutationObserver(syncStudioLinks).observe(titleNode, { childList: true, characterData: true, subtree: true });
+  }
+  syncStudioLinks();
+})();
+</script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='frontend-restored-20261001-1') }}"></script>
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/core/bulk-selection.js', v='frontend-restored-20261001-1') }}"></script>
+<script>
+(function () {
+  if (window.DojoAnalytics) return;
+  var assets = {
+    css: "{{ url_for('views.themes_beta', path='css/learning-insights.css', v='atlas-20261023-5') }}",
+    echarts: "{{ url_for('views.themes_beta', path='js/vendor/echarts-6.1.0/echarts.min.js', v='frontend-restored-20261001-1') }}",
+    atlas: "{{ url_for('views.themes_beta', path='js/dojo/learning-atlas.js', v='atlas-20261023-5') }}",
+    insights: "{{ url_for('views.themes_beta', path='js/dojo/learning-insights.js', v='atlas-20261023-6') }}"
+  };
+  var bundlePromise = null;
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = false;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.body.appendChild(script);
+    });
+  }
+  function ensureBundle() {
+    if (bundlePromise) return bundlePromise;
+    if (document.documentElement.dataset.xjUi !== 'v4') {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = assets.css;
+      document.head.appendChild(link);
+    }
+    bundlePromise = Promise.all([
+      loadScript(assets.echarts),
+      loadScript(assets.atlas),
+      loadScript(assets.insights)
+    ]).catch(function (error) {
+      bundlePromise = null;
+      throw error;
+    });
+    return bundlePromise;
+  }
+  var lazyApi = {
+    create: function (root, options) {
+      var instance = null;
+      var pendingCourse = null;
+      function ensureInstance() {
+        if (instance) return Promise.resolve(instance);
+        return ensureBundle().then(function () {
+          if (!instance && window.DojoAnalytics && window.DojoAnalytics !== lazyApi) {
+            instance = window.DojoAnalytics.create(root, options);
+            if (pendingCourse !== null) instance.setCourse(pendingCourse);
+          }
+          return instance;
+        });
+      }
+      return {
+        setCourse: function (course) {
+          pendingCourse = course;
+          if (instance) instance.setCourse(course);
+        },
+        close: function () {
+          if (instance) instance.close();
+        },
+        load: function (course) {
+          pendingCourse = course;
+          return ensureInstance().then(function (real) {
+            return real ? real.load(course) : false;
+          });
+        }
+      };
+    }
+  };
+  window.DojoAnalytics = lazyApi;
+})();
+</script>
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/teacher-courses.js', inquiry='20261022-draft-standard', v='atlas-20261028-runtime-catalog-3') }}"></script>
+{% endblock %}

@@ -1,0 +1,526 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+
+{% block body_class %}course-system-page student-learning-page xj-page-student-home{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}今天{% endblock %}
+
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/course-system.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-student-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .sl-today-ready:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .xj-resume-hero {
+    min-height: 92px;
+    padding: 20px 22px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .xj-resume-hero-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 320px;
+  }
+  .xj-resume-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--cgpt-accent-brand);
+  }
+  .xj-resume-title {
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+    margin: 0;
+  }
+  .xj-resume-cursor {
+    font-size: 13.5px;
+    color: var(--cgpt-text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .xj-resume-cursor code {
+    font-family: var(--cgpt-font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--cgpt-bg-composer);
+    color: var(--cgpt-text-primary);
+  }
+  .xj-rhythm-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    position: relative;
+  }
+  .xj-rhythm-dots {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .xj-rhythm-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--cgpt-text-tertiary);
+  }
+  .xj-rhythm-day i {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 1.5px solid var(--cgpt-border-strong);
+    display: block;
+  }
+  .xj-rhythm-day.is-done i {
+    background: var(--cgpt-accent-brand);
+    border-color: var(--cgpt-accent-brand);
+  }
+  .xj-rhythm-day.is-today i {
+    border-color: var(--cgpt-text-primary);
+  }
+  .xj-goal-popover {
+    position: absolute;
+    right: 16px;
+    top: calc(100% + 8px);
+    width: 320px;
+    padding: 16px;
+    border-radius: var(--cgpt-radius-menu, 12px);
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-elevated, var(--cgpt-bg-primary));
+    box-shadow: var(--cgpt-shadow-popover, 0 8px 24px rgba(0,0,0,0.12));
+    z-index: var(--cgpt-z-popover, 70);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .xj-goal-popover[hidden] { display: none; }
+  .xj-goal-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .xj-goal-pill {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: transparent;
+    color: var(--cgpt-text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .xj-goal-pill.is-active {
+    background: var(--cgpt-bg-active);
+    color: var(--cgpt-text-primary);
+    border-color: var(--cgpt-border-strong);
+  }
+  .xj-today-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .xj-today-card {
+    padding: 18px 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .xj-today-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .xj-today-card-head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .sl-next-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 20px 22px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-primary);
+  }
+  .sl-next-icon { display: none; }
+  .sl-next-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 320px;
+  }
+  .sl-next-kicker {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--cgpt-accent-brand);
+  }
+  .sl-next-copy h2 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .sl-next-meta {
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .sl-next-meta code {
+    font-family: var(--cgpt-font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--cgpt-bg-composer);
+    color: var(--cgpt-text-primary);
+  }
+  .sl-task-list,
+  .sl-course-list,
+  .sl-skill-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sl-task-card,
+  .sl-course-card,
+  .sl-skill-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-subtle);
+    text-decoration: none;
+    color: var(--cgpt-text-primary);
+  }
+  .sl-task-card:hover,
+  .sl-course-card:hover,
+  .sl-skill-row:hover {
+    background: var(--cgpt-bg-hover);
+    text-decoration: none;
+  }
+  .sl-task-card small,
+  .sl-course-card small,
+  .sl-skill-row small {
+    display: block;
+    font-size: 12px;
+    color: var(--cgpt-text-secondary);
+  }
+  .sl-task-card > span:not(.sl-task-icon):not(.sl-task-due),
+  .sl-course-card > span:not(.sl-course-progress) {
+    flex: 1 1 0%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .sl-task-card strong,
+  .sl-course-card strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--cgpt-text-primary);
+  }
+  .sl-task-card em,
+  .sl-course-card em {
+    display: block;
+    font-style: normal;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--cgpt-text-secondary);
+  }
+  .sl-task-due,
+  .sl-course-progress {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 12.5px;
+    color: var(--cgpt-text-tertiary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .sl-task-icon {
+    display: none;
+  }
+  .xj-remediation-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-remediation-strip[hidden] { display: none; }
+  .sl-onboarding {
+    padding: 28px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+  }
+  .sl-onboarding-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 16px 0 12px;
+  }
+  @media (max-width: 860px) {
+    .xj-today-grid { grid-template-columns: 1fr; }
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="learning-overview" class="xj-stage-editorial xj-student-stage sl-today" aria-busy="true" data-variant="{{ (experience | default({})).get('variant', 'v2') }}" data-xj-space="learn" data-xj-scene="global">
+  <div class="sl-today-main" style="display:flex;flex-direction:column;gap:20px;">
+    <div id="learning-overview-notice" class="cs-notice sl-page-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+    <section id="learning-overview-loading" class="sl-today-loading" aria-label="正在加载今天的学习安排">
+      <div class="xj-skeleton" style="height:28px;width:220px;margin-bottom:12px;"></div>
+      <div class="xj-skeleton" style="height:108px;width:100%;margin-bottom:12px;"></div>
+      <div class="xj-skeleton" style="height:72px;width:100%;"></div>
+    </section>
+
+    <section id="learning-onboarding" class="sl-onboarding" hidden>
+      <div class="sl-onboarding-copy">
+        <h1 style="font-size:24px;font-weight:600;margin:0 0 8px;">从第一门课程开始</h1>
+        <p style="margin:0;font-size:14.5px;color:var(--cgpt-text-secondary);line-height:1.6;">输入课程码加入班级，或浏览公开课程开始学习。</p>
+        <div class="sl-onboarding-actions" id="join-course">
+          <button id="learning-join-course-code" class="xj-btn xj-btn-primary xj-btn-md" type="button">课程码入课</button>
+          <a class="xj-btn xj-btn-secondary xj-btn-md" href="/dojos?tab=discover">浏览课程目录</a>
+        </div>
+        <a style="font-size:13.5px;color:var(--cgpt-text-secondary);" href="/guide?intent=choose-course">让 AI 助教帮我选择</a>
+      </div>
+    </section>
+
+    <div id="learning-ready" class="sl-today-ready" hidden>
+      <header class="xj-page-header is-editorial">
+        <div class="xj-page-header-copy">
+          <span id="learning-today-date" style="font-size:12.5px;color:var(--cgpt-text-tertiary);font-weight:500;">今天</span>
+          <h1>继续你的学习心流</h1>
+        </div>
+      </header>
+
+      <section aria-labelledby="learning-next-heading">
+        <h2 id="learning-next-heading" class="sr-only">继续学习</h2>
+        <div id="learning-next-action"></div>
+      </section>
+
+      <section class="xj-rhythm-bar" aria-label="本周学习节奏">
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+          <div class="xj-rhythm-dots" id="xj-rhythm-dots" aria-label="周一至周日打卡">
+            <span class="xj-rhythm-day" data-day="1"><i></i>一</span>
+            <span class="xj-rhythm-day" data-day="2"><i></i>二</span>
+            <span class="xj-rhythm-day" data-day="3"><i></i>三</span>
+            <span class="xj-rhythm-day" data-day="4"><i></i>四</span>
+            <span class="xj-rhythm-day" data-day="5"><i></i>五</span>
+            <span class="xj-rhythm-day" data-day="6"><i></i>六</span>
+            <span class="xj-rhythm-day" data-day="7"><i></i>日</span>
+          </div>
+          <span id="xj-rhythm-summary" style="font-size:13.5px;color:var(--cgpt-text-secondary);font-variant-numeric:tabular-nums;">本周目标 3 天 · 连续学习 0 天</span>
+        </div>
+        <button id="xj-rhythm-popover-trigger" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" aria-expanded="false" aria-controls="xj-rhythm-popover">调整节奏</button>
+
+        <div id="xj-rhythm-popover" class="xj-goal-popover" role="dialog" aria-label="调整每周学习节奏" hidden>
+          <strong style="font-size:14px;">每周学习目标</strong>
+          <div>
+            <small style="display:block;font-size:12.5px;color:var(--cgpt-text-secondary);margin-bottom:6px;">每周目标天数</small>
+            <div class="xj-goal-pills" data-goal-days>
+              <button type="button" class="xj-goal-pill" data-days="2">2 天/周</button>
+              <button type="button" class="xj-goal-pill is-active" data-days="3">3 天/周</button>
+              <button type="button" class="xj-goal-pill" data-days="5">5 天/周</button>
+            </div>
+          </div>
+          <div>
+            <small style="display:block;font-size:12.5px;color:var(--cgpt-text-secondary);margin-bottom:6px;">每周目标时长</small>
+            <div class="xj-goal-pills" data-goal-minutes>
+              <button type="button" class="xj-goal-pill" data-minutes="90">90 分钟</button>
+              <button type="button" class="xj-goal-pill is-active" data-minutes="180">180 分钟</button>
+              <button type="button" class="xj-goal-pill" data-minutes="300">300 分钟</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--cgpt-border-subtle);">
+            <button id="xj-goal-reset-deadlines" class="xj-btn xj-btn-ghost xj-btn-sm" type="button">顺延软计划</button>
+            <button id="xj-goal-save" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">保存节奏</button>
+          </div>
+          <p id="xj-goal-status" role="status" aria-live="polite" style="margin:0;font-size:12.5px;color:var(--cgpt-text-secondary);"></p>
+        </div>
+      </section>
+
+      <div class="xj-today-grid">
+        <section class="xj-today-card" aria-labelledby="learning-week-heading">
+          <div class="xj-today-card-head"><h2 id="learning-week-heading">近期截止作业</h2><span id="learning-assignment-count" class="xj-pill xj-pill-neutral" hidden></span></div>
+          <div id="learning-assignment-list" class="sl-task-list"></div>
+          <div id="learning-assignment-empty" style="font-size:13.5px;color:var(--cgpt-text-secondary);" hidden>近期无待办作业</div>
+        </section>
+
+        <section class="xj-today-card" aria-labelledby="learning-courses-heading">
+          <div class="xj-today-card-head"><h2 id="learning-courses-heading">我的课程</h2><a class="xj-btn xj-btn-ghost xj-btn-sm" href="/dojos?tab=mine">查看全部</a></div>
+          <div id="learning-course-list" class="sl-course-list"></div>
+          <div id="learning-course-empty" style="font-size:13.5px;color:var(--cgpt-text-secondary);" hidden>课程内容尚未开放，教师发布后会自动出现在这里。</div>
+        </section>
+      </div>
+
+      <section class="xj-today-card" aria-labelledby="learning-evidence-heading">
+        <div class="xj-today-card-head"><h2 id="learning-evidence-heading">六维能力与补救</h2><a id="learning-progress-link" class="xj-btn xj-btn-ghost xj-btn-sm" href="/dojos?tab=mine">查看进展</a></div>
+        <div id="learning-mastery-summary" class="sl-mastery-summary" hidden></div>
+        <div id="learning-skill-list" class="sl-skill-list"></div>
+        <div id="learning-skill-empty" style="font-size:13.5px;color:var(--cgpt-text-secondary);" hidden>完成一次实训或评测后生成能力画像。</div>
+        <div id="learning-remediation-strip" class="xj-remediation-strip" hidden>
+          <div style="font-size:13.5px;color:var(--cgpt-text-secondary);">针对薄弱能力维度生成 5 分钟靶向补救练习。</div>
+          <a class="xj-btn xj-btn-secondary xj-btn-sm" href="/guide?intent=remediate">{{ xj_icon('sparkles', size=14) }}<span>生成补救包</span></a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='frontend-restored-20261001-1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-overview.js', inquiry='20261217-5', v='frontend-restored-20261217-v5') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var summaryEl = document.getElementById("xj-rhythm-summary");
+
+  function csrfHeaders() {
+    var nonce = (window.init && window.init.csrfNonce) || "";
+    return Object.assign({ "Content-Type": "application/json", Accept: "application/json" }, nonce ? { "CSRF-Token": nonce } : {});
+  }
+
+  var popBtn = document.getElementById("xj-rhythm-popover-trigger");
+  var pop = document.getElementById("xj-rhythm-popover");
+  var saveBtn = document.getElementById("xj-goal-save");
+  var resetBtn = document.getElementById("xj-goal-reset-deadlines");
+  var statusEl = document.getElementById("xj-goal-status");
+  var selectedDays = 3;
+  var selectedMinutes = 180;
+  var savingGoal = false;
+
+  if (popBtn && pop) {
+    popBtn.addEventListener("click", function () {
+      var open = pop.hidden;
+      pop.hidden = !open;
+      popBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", function (ev) {
+      if (!pop.hidden && !pop.contains(ev.target) && !popBtn.contains(ev.target)) {
+        pop.hidden = true;
+        popBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !pop.hidden) {
+        pop.hidden = true;
+        popBtn.setAttribute("aria-expanded", "false");
+        popBtn.focus();
+      }
+    });
+    pop.querySelectorAll("[data-goal-days] button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        selectedDays = Number(b.getAttribute("data-days"));
+        pop.querySelectorAll("[data-goal-days] button").forEach(function (x) { x.classList.toggle("is-active", x === b); });
+      });
+    });
+    pop.querySelectorAll("[data-goal-minutes] button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        selectedMinutes = Number(b.getAttribute("data-minutes"));
+        pop.querySelectorAll("[data-goal-minutes] button").forEach(function (x) { x.classList.toggle("is-active", x === b); });
+      });
+    });
+    async function saveGoal(resetDeadlines) {
+      if (savingGoal) return;
+      savingGoal = true;
+      if (saveBtn) saveBtn.disabled = true;
+      if (resetBtn) resetBtn.disabled = true;
+      statusEl.textContent = "正在保存学习节奏…";
+      try {
+        var r = await fetch("/pwncollege_api/v1/learning/weekly-goals", {
+          method: "PUT",
+          credentials: "same-origin",
+          headers: csrfHeaders(),
+          body: JSON.stringify({ targetDaysPerWeek: selectedDays, targetMinutesPerWeek: selectedMinutes, resetDeadlines: Boolean(resetDeadlines) })
+        });
+        var payload = await r.json().catch(function () { return {}; });
+        if (!r.ok || payload.success === false) throw new Error(payload.error || "保存失败");
+        var msg = payload.previewMode
+          ? "镜像预览：已仿真节奏调整，未写入真实数据。"
+          : (resetDeadlines ? "已顺延个人软计划（不影响教师硬截止）。" : "周学习目标已更新。");
+        statusEl.textContent = msg;
+        if (summaryEl) summaryEl.textContent = "每周目标 " + selectedDays + " 天 · " + selectedMinutes + " 分钟";
+        if (window.XJ_SHELL && typeof window.XJ_SHELL.toast === "function") {
+          window.XJ_SHELL.toast({ message: msg, variant: payload.previewMode ? "preview" : "success" });
+        }
+      } catch (e) {
+        statusEl.textContent = e.message || "保存失败，请稍后重试。";
+        if (window.XJ_SHELL && typeof window.XJ_SHELL.toast === "function") {
+          window.XJ_SHELL.toast({ message: statusEl.textContent, variant: "error" });
+        }
+      } finally {
+        savingGoal = false;
+        if (saveBtn) saveBtn.disabled = false;
+        if (resetBtn) resetBtn.disabled = false;
+      }
+    }
+    if (saveBtn) saveBtn.addEventListener("click", function () { saveGoal(false); });
+    if (resetBtn) resetBtn.addEventListener("click", function () { saveGoal(true); });
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+
+{% block body_class %}guide-page-body xj-page-guide{% endblock %}
+{% block xj_archetype %}studio{% endblock %}
+{% block xj_context_title %}AI 学习助手{% endblock %}
+
+{% block xj_s1_spine %}
+<div style="display:flex;flex-direction:column;gap:8px;height:100%;">
+  <a class="xj-menu-item xj-spine-back" href="/student">{{ xj_icon('arrow-left', size=14) }}<span>返回今天</span></a>
+  <button id="guide-new" type="button" class="xj-btn xj-btn-secondary xj-btn-sm" style="width:100%;justify-content:center;">{{ xj_icon('plus', size=14) }}<span>新建对话</span></button>
+  <div id="guide-thread-list" class="guide-thread-list" style="flex:1;overflow-y:auto;"></div>
+  <div id="guide-workspace-list" hidden></div>
+  <div id="guide-memory-list" hidden></div>
+  <div id="guide-resource-list" hidden></div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="learning-guide" class="guide-shell" style="display:flex;flex-direction:column;height:calc(100dvh - 52px);background:var(--cgpt-bg-primary);color:var(--cgpt-text-primary);" data-xj-space="learn" data-xj-scene="global">
+  <div id="guide-notice" class="guide-notice" role="alert" hidden></div>
+  <div id="guide-profile-strip" class="guide-profile-strip" aria-live="polite"></div>
+  <section id="guide-conversation" class="guide-conversation" aria-live="polite" style="flex:1;overflow-y:auto;max-width:var(--cgpt-thread-max-width,768px);margin:0 auto;width:100%;padding:24px;">
+    <div id="guide-empty" class="guide-empty">
+      <h1 style="font-size:20px;font-weight:600;margin:0 0 12px;">今天想推进什么？</h1>
+      <div id="guide-quick-prompts" class="guide-quick-prompts"></div>
+    </div>
+    <div id="guide-messages" class="guide-messages"></div>
+    <div id="guide-thinking" class="guide-message-row is-assistant" hidden>
+      <div class="guide-message"><small>正在理解要求并选择所需能力…</small></div>
+    </div>
+  </section>
+
+  <footer class="guide-composer-wrap" style="max-width:var(--cgpt-thread-max-width,768px);margin:0 auto;width:100%;padding:8px 24px 18px;">
+    <div class="guide-composer" style="display:flex;align-items:flex-end;gap:10px;padding:8px 10px 8px 16px;border-radius:24px;border:1px solid var(--cgpt-border-default);background:var(--cgpt-bg-composer);">
+      <div id="guide-selected-references" hidden></div>
+      <button id="guide-reference-toggle" class="xj-icon-btn xj-icon-btn-sm" type="button" aria-expanded="false" aria-controls="guide-reference-picker" aria-label="引用题目" title="引用题目">{{ xj_icon('file-text', size=15) }}</button>
+      <textarea id="guide-question" rows="1" maxlength="6000" style="flex:1;border:0;background:transparent;color:var(--cgpt-text-primary);resize:none;outline:none;padding:6px 0;" placeholder="直接告诉智能体你想分析、学习、制作或继续什么…"></textarea>
+      <button id="guide-send" class="xj-icon-btn" type="button" aria-label="发送消息"><svg class="xj-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <section id="guide-reference-picker" aria-label="选择要引用的题目" hidden>
+        <input id="guide-reference-search" class="xj-input" type="search" autocomplete="off" placeholder="搜索课程、单元或题目">
+        <div id="guide-reference-options" role="listbox" aria-multiselectable="true"></div>
+      </section>
+    </div>
+  </footer>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='aisecedu-toast-v1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-guide.js', v='aisecedu-student-agent-sse-v7') }}"></script>
+{% endblock %}

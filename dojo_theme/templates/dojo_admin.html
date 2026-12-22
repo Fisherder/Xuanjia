@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon %}
+
+{% block body_class %}course-system-page content-management-page course-admin-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}{{ dojo.name }} · 课程设置{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="/teacher/courses?dojo={{ dojo.reference_id | urlencode }}">{{ icon('layer-group') }}编排大纲</a>
+{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/course-hub.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content-management-shell course-admin-shell xj-stage-workspace" data-xj-space="teach" data-xj-scene="course-admin">
+  <h1 class="sr-only">{{ dojo.name }} · 设置与权限</h1>
+
+  <div id="dojo-delete-results" class="content-result" role="status" hidden></div>
+
+  <section class="xj-card-grid content-action-grid" aria-label="课程管理快捷操作">
+    <a class="xj-card content-action-card" href="/teacher/courses?dojo={{ dojo.reference_id | urlencode }}">
+      <strong>{{ icon('key') }}管理课程码</strong><small>在课程工作台查看、复制或重置邀请码</small>
+    </a>
+    <a class="xj-card content-action-card" href="{{ url_for('pwncollege_dojo.update_dojo', dojo=dojo.reference_id, update_code=dojo.update_code) }}" target="_blank" rel="noopener">
+      <strong>{{ icon('refresh') }}同步 Git 课程</strong><small>从仓库拉取最新章节与实训</small>
+    </a>
+    <a class="xj-card content-action-card" href="{{ url_for('pwncollege_dojo.dojo_solves', dojo=dojo.reference_id, solves_code=dojo.solves_code, format='csv') }}">
+      <strong>{{ icon('download') }}导出完成记录 CSV</strong><small>下载课程通关明细</small>
+    </a>
+    <a class="xj-card content-action-card" href="{{ url_for('pwncollege_dojo.view_dojo_activity', dojo=dojo.reference_id) }}">
+      <strong>{{ icon('server') }}实时课程活动</strong><small>查看正在运行的学生环境</small>
+    </a>
+    {% if dojo.course %}
+    <a class="xj-card content-action-card" href="{{ url_for('course.view_all_grades', dojo=dojo.reference_id) }}">
+      <strong>{{ icon('chart-line') }}成绩与学情漏斗</strong><small>进入课程成绩与卡点诊断</small>
+    </a>
+    {% endif %}
+    <a class="xj-card content-action-card" href="{{ url_for('pwncollege_learning.teacher_practice_create', dojo=dojo.reference_id) }}" data-testid="manual-practice-entry">
+      <strong>{{ icon('plus') }}新建独立题目</strong><small>进入手动出题与验证流程</small>
+    </a>
+  </section>
+
+  <div class="content-management-grid">
+    <section class="xj-surface content-surface">
+      <header class="xj-section-head">
+        <div><h2>课程教师</h2><p>教师可以编辑大纲、查看学情漏斗并使用 AI 共创。</p></div>
+        <span class="xj-pill" data-kind="neutral">{{ dojo.admins | length }} 人</span>
+      </header>
+      <ul class="content-member-list">
+        {% for admin in dojo.admins %}
+        <li><span>{{ icon('user-shield') }}</span><div><strong>{{ admin.user.name }}</strong><small>课程教师</small></div></li>
+        {% else %}
+        <li class="content-member-empty">尚未添加课程教师。</li>
+        {% endfor %}
+      </ul>
+
+      <div class="content-section-divider"></div>
+
+      <header class="xj-section-head">
+        <div><h2>从学生中添加教师</h2><p>选择一名已加入学生并授予课程管理权限。</p></div>
+      </header>
+      <form method="post" id="dojo-promote-admin-form" class="content-choice-form" autocomplete="off">
+        <fieldset class="content-member-choices">
+          <legend class="sr-only">选择学生</legend>
+          {% for member in dojo.members %}
+          <label for="{{ member.user.id }}">
+            <input type="radio" id="{{ member.user.id }}" name="user_id" value="{{ member.user.id }}" required>
+            <span>{{ icon('user') }}</span>
+            <strong id="name-for-{{ member.user.id }}">{{ member.user.name }}</strong>
+            <a href="{{ url_for('pwncollege_users.view_other', user_id=member.user.id) }}" aria-label="查看 {{ member.user.name }}">{{ icon('chevron-right') }}</a>
+          </label>
+          {% else %}
+          <p class="xj-meta-muted">课程还没有可提升的学生。</p>
+          {% endfor %}
+        </fieldset>
+        {% if dojo.members %}<button class="xj-btn xj-btn-primary" name="_submit" type="submit" value="提升为教师">{{ icon('plus') }}提升为教师</button>{% endif %}
+        <div id="dojo-promote-admin-results" class="content-result" role="status" hidden></div>
+      </form>
+    </section>
+
+    <aside class="content-management-sidebar">
+      {% if dojo.public_key %}
+      <section class="xj-surface content-surface">
+        <header class="xj-section-head"><div><h2>部署密钥</h2><p>将此公钥添加到仓库的 Deploy Keys。</p></div></header>
+        <div class="content-copy-field is-stacked" data-copy-field>
+          <textarea id="dojo-deploy-key-result" class="xj-input content-code-field" rows="5" readonly>{{ dojo.public_key }}</textarea>
+          <button class="xj-btn xj-btn-secondary xj-btn-sm copy-button" type="button">{{ icon('copy') }}复制密钥</button>
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="xj-surface content-surface">
+        <header class="xj-section-head"><div><h2>内容来源与可见性</h2></div></header>
+        <dl class="xj-s3-kv">
+          {% if dojo.repository and dojo.private_key %}
+          <dt>当前版本</dt><dd><code>{{ dojo.hash[:8] }}</code></dd>
+          <dt>内容同步</dt><dd>Git 仓库</dd>
+          {% else %}
+          <dt>当前版本</dt><dd>平台内容</dd>
+          <dt>内容同步</dt><dd>由课程中心管理</dd>
+          {% endif %}
+        </dl>
+      </section>
+
+      <details class="xj-surface content-surface">
+        <summary class="xj-details-summary">
+          <span>低频维护与危险操作</span>
+          {{ icon('chevron-down') }}
+        </summary>
+        <div class="xj-stack-md">
+          <form method="post" id="dojo-award-prune-form" class="content-maintenance-form" autocomplete="off">
+            <div><strong>清理旧版徽章奖励</strong><small>按当前完成要求重新整理历史徽章。</small></div>
+            <button class="xj-btn xj-btn-secondary xj-btn-sm" name="_submit" type="submit" value="清理旧版表情徽章奖励">清理</button>
+          </form>
+          <div id="dojo-award-prune-results" class="content-result" role="status" hidden></div>
+          {% if is_admin() %}
+          <form method="post" id="dojo-promote-dojo-form" class="content-maintenance-form" autocomplete="off">
+            <div><strong>设为推荐课程</strong><small>将课程加入公开推荐目录。</small></div>
+            <button class="xj-btn xj-btn-secondary xj-btn-sm" name="_submit" type="submit" value="设为推荐课程">设置</button>
+          </form>
+          <div id="dojo-promote-dojo-results" class="content-result" role="status" hidden></div>
+          <div class="content-maintenance-form">
+            <div><strong>删除课程</strong><small>永久移除课程及关联内容，不可撤销。</small></div>
+            <button id="dojo-delete-button" class="xj-btn xj-btn-danger-ghost xj-btn-sm" type="button" data-dojo="{{ dojo.reference_id }}">{{ icon('trash') }}删除课程</button>
+          </div>
+          {% endif %}
+        </div>
+      </details>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block entrypoint %}
+<script defer src="{{ url_for('views.themes', path='js/pages/settings.js') }}"></script>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/settings.js', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

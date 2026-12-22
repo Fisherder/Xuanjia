@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+
+{% block body_class %}xj-page-prose{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}{{ dojo.name or dojo.id }}{% endblock %}
+
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-secondary xj-btn-sm" href="/{{ dojo.reference_id }}">{{ xj_icon('arrow-left', size=14) }}<span>返回课程</span></a>
+{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-markdown-stage {
+    max-width: var(--cgpt-thread-max-width, 768px);
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<article class="xj-markdown-stage xj-prose" data-xj-space="learn" data-xj-scene="course" data-xj-dojo="{{ dojo.reference_id | e }}" data-xj-ask-surface="true">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1>{{ dojo.name or dojo.id }}</h1>
+    </div>
+  </header>
+  <div class="xj-markdown-body">
+    {{ content }}
+  </div>
+</article>
+{% endblock %}

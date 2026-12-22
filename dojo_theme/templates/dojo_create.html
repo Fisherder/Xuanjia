@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon %}
+
+{% block body_class %}course-system-page content-management-page course-import-page{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}从 Git 仓库创建课程{% endblock %}
+{% block xj_stage_class %}xj-stage-form{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="/teacher/courses/new">手动创建</a>
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="/teacher?intent=create_course&amp;returnTo={{ request.full_path | urlencode }}&amp;prompt={{ '帮我规划一门新的网络安全课程大纲，包含章节目标与实训题规划' | urlencode }}">{{ icon('sparkles') }}AI 共创建课</a>
+{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/course-hub.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content-management-shell course-import-shell xj-stage-form" data-xj-space="teach" data-xj-scene="course-admin">
+  <header class="xj-page-header is-compact">
+    <div class="xj-page-header-copy">
+      <h1>从 Git 仓库创建课程</h1>
+      <p class="xj-meta-muted">连接版本化课程仓库自动同步章节与实训配置。</p>
+    </div>
+  </header>
+
+  {% if example_dojos %}
+  <section class="xj-surface content-surface course-example-surface">
+    <header class="xj-section-head">
+      <div><h2>示例课程模板</h2><p>先查看课程结构，再决定是否连接自己的仓库。</p></div>
+    </header>
+    <div class="course-example-grid xj-card-grid">
+      {% for dojo in example_dojos %}
+      {% set num_challenges = dojo.challenges | length %}
+      {% set solve_percent = (((dojo.solves(user=user, ignore_visibility=True, ignore_admins=False).count() if user else 0) / num_challenges) * 100) if num_challenges else 0 %}
+      <a class="xj-card course-example-card" href="{{ url_for('pwncollege_dojo.view_dojo', dojo=dojo.reference_id) }}">
+        <span class="course-example-icon">{{ icon('book-open') }}</span>
+        <div><strong>{{ dojo.name }}</strong><small>{{ dojo.modules | length }} 个章节 · {{ num_challenges }} 道题目</small></div>
+        {% if user %}<span class="xj-mastery-bar"><i style="width: {{ solve_percent }}%"></i></span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="xj-surface content-surface content-form-surface course-repository-form">
+    <header class="xj-section-head">
+      <div><h2>连接仓库</h2><p>玄甲会读取仓库定义并同步完整课程结构。</p></div>
+    </header>
+    <form method="post" id="dojo-create-form" autocomplete="off">
+      <div class="xj-field">
+        <label class="xj-label" for="dojo-repository">Git 仓库</label>
+        <input class="xj-input" id="dojo-repository" name="repository" type="text" placeholder="organization/security-course" value="">
+        <small>GitHub 仓库请使用 owner/repository 格式。</small>
+      </div>
+
+      <div class="xj-field">
+        <label class="xj-label" for="dojo-public-key">部署公钥</label>
+        <small>私有仓库需要将此公钥添加到仓库的 Deploy Keys。<a href="https://docs.github.com/en/developers/overview/managing-deploy-keys#deploy-keys" target="_blank" rel="noopener">查看 GitHub 文档</a></small>
+        <div class="content-copy-field is-stacked" data-copy-field>
+          <textarea id="dojo-public-key" class="xj-input content-code-field" name="public_key" rows="5" readonly>{{ public_key }}</textarea>
+          <button class="xj-btn xj-btn-secondary xj-btn-sm copy-button" type="button">{{ icon('copy') }}复制公钥</button>
+        </div>
+        <input name="private_key" type="hidden" value="{{ private_key }}">
+      </div>
+
+      <div id="dojo-create-results" class="content-result" role="status" hidden></div>
+      <div class="content-form-actions xj-cta-row">
+        <a class="xj-btn xj-btn-secondary" href="/teacher/courses">取消</a>
+        <button class="xj-btn xj-btn-primary" id="_submit" name="_submit" type="submit" value="创建课程">{{ icon('download') }}连接并创建课程</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block entrypoint %}
+<script defer src="{{ url_for('views.themes', path='js/pages/settings.js') }}"></script>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/settings.js', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

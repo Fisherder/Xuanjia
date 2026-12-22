@@ -1,0 +1,488 @@
+name: DeepSeek PR Autopilot
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+      head_branch:
+        description: Current pull request head branch
+        required: true
+      retry:
+        description: Retry after independent review
+        default: 'false'
+  workflow_run:
+    workflows: [Team quick checks, Repository hygiene, DOJO CI, DeepSeek PR Review Event]
+    types: [completed]
+  issue_comment:
+    types: [created, edited]
+permissions:
+  contents: read
+concurrency:
+  group: deepseek-pr-${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'DeepSeek PR Review Event' && github.event.workflow_run.id || github.event.pull_request.number || github.event.issue.number || inputs.pr || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_branch || github.ref }}
+  cancel-in-progress: false
+jobs:
+  dispatch-updates:
+    if: vars.AI_AUTOPILOT_ENABLED == 'true' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ops/team/ai_pr.py dispatch --folder "$RUNNER_TEMP/ai-result"
+  dispatch-review:
+    if: >-
+      vars.AI_AUTOPILOT_ENABLED == 'true' && github.event_name == 'workflow_run' &&
+      github.ref == 'refs/heads/develop' &&
+      github.event.workflow_run.name == 'DeepSeek PR Review Event' &&
+      github.event.workflow_run.path == '.github/workflows/ai-pr-review-event.yml' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ops/team/ai_pr.py dispatch-review --folder "$RUNNER_TEMP/ai-result"
+  gate:
+    if: >-
+      vars.AI_AUTOPILOT_ENABLED == 'true' &&
+      github.event_name != 'push' &&
+      (github.event_name != 'issue_comment' || contains(fromJSON('["Fisherder", "yunie666", "hunry-1-code"]'), github.event.comment.user.login)) &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.name != 'DeepSeek PR Review Event' &&
+        contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion))) &&
+      (github.event_name != 'pull_request' ||
+       (github.event.pull_request.head.sha == vars.AI_AUTOPILOT_BOOTSTRAP_HEAD &&
+        github.event.pull_request.user.login == 'Fisherder'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+      actions: read
+      checks: write
+    outputs:
+      mode: ${{ steps.gate.outputs.mode }}
+      number: ${{ steps.gate.outputs.number }}
+      head: ${{ steps.gate.outputs.head }}
+      check_id: ${{ steps.gate.outputs.check_id }}
+      policy_commit: ${{ steps.policy.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        id: policy
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha == vars.AI_AUTOPILOT_BOOTSTRAP_HEAD && github.event.pull_request.user.login == 'Fisherder' && github.event.pull_request.head.sha || 'develop' }}
+          persist-credentials: false
+      - name: Suspend outdated approval before reviewing
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AI_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+          AI_AUTOPILOT_BOOTSTRAP_HEAD: ${{ vars.AI_AUTOPILOT_BOOTSTRAP_HEAD }}
+        run: python3 ops/team/ai_pr.py gate --folder "$RUNNER_TEMP/ai-gate"
+  analyze:
+    needs: gate
+    if: needs.gate.outputs.mode != 'skip' && needs.gate.outputs.mode != '' && needs.gate.outputs.policy_commit != ''
+    runs-on: ubuntu-24.04
+    environment:
+      name: aisecedu-ai-model
+      deployment: false
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      actions: read
+      checks: read
+    outputs:
+      mode: ${{ steps.prepare.outputs.mode }}
+      number: ${{ steps.prepare.outputs.number }}
+      head: ${{ steps.prepare.outputs.head }}
+      base: ${{ steps.prepare.outputs.base }}
+      branch: ${{ steps.prepare.outputs.branch }}
+      should_repair: ${{ steps.plan.outputs.should_repair }}
+      chunks: ${{ steps.prepare.outputs.chunks }}
+      policy_commit: ${{ needs.gate.outputs.policy_commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.policy_commit }}
+          path: policy
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inspect current PR and previous outcomes
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AI_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+          AI_AUTOPILOT_BOOTSTRAP_HEAD: ${{ vars.AI_AUTOPILOT_BOOTSTRAP_HEAD }}
+        run: python3 policy/ops/team/ai_pr.py prepare --folder "$RUNNER_TEMP/ai-result"
+      - uses: actions/checkout@v4
+        if: steps.prepare.outputs.mode == 'analyze'
+        with:
+          ref: ${{ steps.prepare.outputs.head }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.prepare.outputs.mode == 'analyze'
+        with:
+          node-version: '22'
+      - name: Preserve the contributor Node baseline
+        if: steps.prepare.outputs.mode == 'analyze'
+        run: |
+          sudo mkdir -p /opt/aisecedu-toolchains/node22/bin
+          sudo ln -s "$(command -v node)" /opt/aisecedu-toolchains/node22/bin/node
+      - name: Prepare read-only review inputs
+        if: steps.prepare.outputs.mode == 'analyze'
+        run: |
+          mkdir -p "$RUNNER_TEMP/ai-codex-review"
+          printf '[features]\nmulti_agent = false\n' > "$RUNNER_TEMP/ai-codex-review/config.toml"
+          python3 policy/ops/team/ai_pr.py prompts --folder "$RUNNER_TEMP/ai-result"
+      - name: Review the current PR
+        timeout-minutes: ${{ github.event_name == 'pull_request' && 24 || 12 }}
+        if: steps.prepare.outputs.mode == 'analyze'
+        uses: openai/codex-action@bdf19a4a223ec2549a3e2274a0cf61556bc07675
+        with:
+          openai-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
+          responses-api-endpoint: ${{ vars.DEEPSEEK_BASE_URL }}/responses
+          codex-version: '0.144.1'
+          model: ${{ vars.DEEPSEEK_MODEL }}
+          effort: low
+          sandbox: read-only
+          safety-strategy: drop-sudo
+          codex-home: ${{ runner.temp }}/ai-codex-review
+          working-directory: ${{ github.workspace }}/candidate
+          prompt-file: ${{ runner.temp }}/ai-result/review.txt
+          output-file: ${{ runner.temp }}/ai-result/initial-review.json
+          output-schema-file: ${{ github.workspace }}/policy/ops/team/ai_review.schema.json
+          codex-args: '["--ephemeral", "-c", "web_search=\"disabled\"", "-c", "model_catalog_json=\"${{ github.workspace }}/policy/ops/team/deepseek-models.json\""]'
+          allow-bot-users: github-actions[bot]
+      - name: Validate and normalize empty formatting placeholders
+        if: steps.prepare.outputs.mode == 'analyze'
+        run: python3 policy/ops/team/ai_pr.py check-report --folder "$RUNNER_TEMP/ai-result"
+      - name: Select actionable repairs
+        id: plan
+        if: steps.prepare.outputs.mode == 'analyze'
+        run: python3 policy/ops/team/ai_pr.py plan --folder "$RUNNER_TEMP/ai-result"
+      - name: Validate review and repair scope
+        if: steps.prepare.outputs.mode != 'skip' && steps.prepare.outputs.mode != ''
+        run: python3 policy/ops/team/ai_pr.py package --folder "$RUNNER_TEMP/ai-result" --candidate "$GITHUB_WORKSPACE/candidate"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.prepare.outputs.mode != 'skip' && steps.prepare.outputs.mode != ''
+        with:
+          name: deepseek-initial-pr-${{ steps.prepare.outputs.number }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ai-result/
+          retention-days: 7
+          if-no-files-found: error
+  large_review:
+    needs: analyze
+    if: needs.analyze.outputs.mode == 'large_review'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        chunk: ${{ fromJSON(needs.analyze.outputs.chunks || '[]') }}
+    runs-on: ubuntu-24.04
+    environment:
+      name: aisecedu-ai-model
+      deployment: false
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.analyze.outputs.policy_commit }}
+          path: policy
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: deepseek-initial-pr-${{ needs.analyze.outputs.number }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ai-result
+      - name: Verify the assigned Git patch SHA-256
+        env:
+          AI_CHUNK: ${{ matrix.chunk }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ai-codex-review" "$GITHUB_WORKSPACE/large-review"
+          printf '[features]\nmulti_agent = false\n' > "$RUNNER_TEMP/ai-codex-review/config.toml"
+          python3 policy/ops/team/ai_pr.py large-prompt --folder "$RUNNER_TEMP/ai-result" --chunk "$AI_CHUNK"
+      - name: Review the complete assigned segment
+        timeout-minutes: 24
+        uses: openai/codex-action@bdf19a4a223ec2549a3e2274a0cf61556bc07675
+        with:
+          openai-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
+          responses-api-endpoint: ${{ vars.DEEPSEEK_BASE_URL }}/responses
+          codex-version: '0.144.1'
+          model: ${{ vars.DEEPSEEK_MODEL }}
+          effort: low
+          sandbox: read-only
+          safety-strategy: drop-sudo
+          codex-home: ${{ runner.temp }}/ai-codex-review
+          working-directory: ${{ github.workspace }}/large-review
+          prompt-file: ${{ runner.temp }}/ai-result/review.txt
+          output-file: ${{ runner.temp }}/ai-result/initial-review.json
+          output-schema-file: ${{ github.workspace }}/policy/ops/team/ai_review.schema.json
+          codex-args: '["--ephemeral", "-c", "web_search=\"disabled\"", "-c", "model_catalog_json=\"${{ github.workspace }}/policy/ops/team/deepseek-models.json\""]'
+          allow-bot-users: github-actions[bot],aisecedu-codex-pr[bot]
+      - name: Bind valid model output to the exact Git patch SHA-256
+        env:
+          AI_CHUNK: ${{ matrix.chunk }}
+        run: python3 policy/ops/team/ai_pr.py large-report --folder "$RUNNER_TEMP/ai-result" --chunk "$AI_CHUNK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deepseek-segment-${{ matrix.chunk }}
+          path: ${{ runner.temp }}/ai-result/segment-report.json
+          retention-days: 7
+          if-no-files-found: error
+  repair:
+    needs: analyze
+    if: needs.analyze.outputs.should_repair == 'true'
+    runs-on: ubuntu-24.04
+    environment:
+      name: aisecedu-ai-model
+      deployment: false
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      has_patch: ${{ steps.changed.outputs.has_patch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.analyze.outputs.policy_commit }}
+          path: policy
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: deepseek-initial-pr-${{ needs.analyze.outputs.number }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ai-result
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.analyze.outputs.head }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare a fresh repair runner
+        run: |
+          python3 -m venv candidate/.venv
+          candidate/.venv/bin/python -m pip install --disable-pip-version-check -r policy/ops/team/requirements.txt
+          sudo mkdir -p /opt/aisecedu-toolchains/node22/bin
+          sudo ln -s "$(command -v node)" /opt/aisecedu-toolchains/node22/bin/node
+          mkdir -p "$RUNNER_TEMP/ai-codex-repair"
+          printf '[features]\nmulti_agent = false\n' > "$RUNNER_TEMP/ai-codex-repair/config.toml"
+      - name: Repair bounded regressions
+        timeout-minutes: 15
+        uses: openai/codex-action@bdf19a4a223ec2549a3e2274a0cf61556bc07675
+        with:
+          openai-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
+          responses-api-endpoint: ${{ vars.DEEPSEEK_BASE_URL }}/responses
+          codex-version: '0.144.1'
+          model: ${{ vars.DEEPSEEK_MODEL }}
+          effort: high
+          sandbox: workspace-write
+          safety-strategy: drop-sudo
+          codex-home: ${{ runner.temp }}/ai-codex-repair
+          working-directory: ${{ github.workspace }}/candidate
+          prompt-file: ${{ runner.temp }}/ai-result/repair.txt
+          output-file: ${{ runner.temp }}/ai-result/repair-summary.txt
+          codex-args: '["--ephemeral", "-c", "web_search=\"disabled\"", "-c", "model_catalog_json=\"${{ github.workspace }}/policy/ops/team/deepseek-models.json\""]'
+          allow-bot-users: github-actions[bot]
+      - name: Inspect actual repair changes
+        id: changed
+        run: python3 policy/ops/team/ai_pr.py changed --folder "$RUNNER_TEMP/ai-result" --candidate "$GITHUB_WORKSPACE/candidate"
+      - name: Validate the repair before independent review
+        run: python3 policy/ops/team/ai_pr.py package --folder "$RUNNER_TEMP/ai-result" --candidate "$GITHUB_WORKSPACE/candidate"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deepseek-repair-pr-${{ needs.analyze.outputs.number }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ai-result/
+          retention-days: 7
+          if-no-files-found: error
+  final_review:
+    needs: [analyze, repair]
+    if: needs.repair.outputs.has_patch == 'true'
+    runs-on: ubuntu-24.04
+    environment:
+      name: aisecedu-ai-model
+      deployment: false
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.analyze.outputs.policy_commit }}
+          path: policy
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: deepseek-repair-pr-${{ needs.analyze.outputs.number }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ai-result
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.analyze.outputs.head }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare an isolated patched checkout for review
+        run: |
+          git -C candidate -c core.hooksPath=/dev/null apply --check "$RUNNER_TEMP/ai-result/repair.patch"
+          git -C candidate -c core.hooksPath=/dev/null apply --index "$RUNNER_TEMP/ai-result/repair.patch"
+          sudo mkdir -p /opt/aisecedu-toolchains/node22/bin
+          sudo ln -s "$(command -v node)" /opt/aisecedu-toolchains/node22/bin/node
+          mkdir -p "$RUNNER_TEMP/ai-codex-final"
+          printf '[features]\nmulti_agent = false\n' > "$RUNNER_TEMP/ai-codex-final/config.toml"
+          python3 policy/ops/team/ai_pr.py prompts --folder "$RUNNER_TEMP/ai-result"
+      - name: Independently review the resulting changes
+        timeout-minutes: 15
+        uses: openai/codex-action@bdf19a4a223ec2549a3e2274a0cf61556bc07675
+        with:
+          openai-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
+          responses-api-endpoint: ${{ vars.DEEPSEEK_BASE_URL }}/responses
+          codex-version: '0.144.1'
+          model: ${{ vars.DEEPSEEK_MODEL }}
+          effort: high
+          sandbox: read-only
+          safety-strategy: drop-sudo
+          codex-home: ${{ runner.temp }}/ai-codex-final
+          working-directory: ${{ github.workspace }}/candidate
+          prompt-file: ${{ runner.temp }}/ai-result/review.txt
+          output-file: ${{ runner.temp }}/ai-result/review.json
+          output-schema-file: ${{ github.workspace }}/policy/ops/team/ai_review.schema.json
+          codex-args: '["--ephemeral", "-c", "web_search=\"disabled\"", "-c", "model_catalog_json=\"${{ github.workspace }}/policy/ops/team/deepseek-models.json\""]'
+          allow-bot-users: github-actions[bot]
+      - name: Validate independent report and repair scope
+        run: python3 policy/ops/team/ai_pr.py package --folder "$RUNNER_TEMP/ai-result" --candidate "$GITHUB_WORKSPACE/candidate"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deepseek-final-pr-${{ needs.analyze.outputs.number }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ai-result/
+          retention-days: 7
+          if-no-files-found: error
+  publish:
+    needs: [analyze, repair, final_review, large_review]
+    if: >-
+      !cancelled() && needs.analyze.result == 'success' &&
+      contains(fromJSON('["success", "skipped"]'), needs.repair.result) &&
+      contains(fromJSON('["success", "skipped"]'), needs.final_review.result) &&
+      (needs.analyze.outputs.mode != 'large_review' || needs.large_review.result == 'success') &&
+      needs.analyze.outputs.mode != 'skip' && needs.analyze.outputs.mode != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: aisecedu-ai-publish
+      deployment: false
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      checks: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.analyze.outputs.policy_commit }}
+          path: policy
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: deepseek-${{ needs.final_review.result == 'success' && 'final' || needs.repair.result == 'success' && 'repair' || 'initial' }}-pr-${{ needs.analyze.outputs.number }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ai-result
+      - uses: actions/download-artifact@v4
+        if: needs.analyze.outputs.mode == 'large_review'
+        with:
+          pattern: deepseek-segment-*
+          path: ${{ runner.temp }}/ai-result/segment-reports
+      - uses: actions/checkout@v4
+        if: needs.analyze.outputs.mode != 'large_review' && needs.analyze.outputs.mode != 'large_blocked'
+        with:
+          ref: ${{ needs.analyze.outputs.head }}
+          path: candidate
+          fetch-depth: 0
+          ssh-key: ${{ secrets.AI_AUTOPILOT_SSH_KEY }}
+          persist-credentials: true
+      - name: Publish reviewed result against the unchanged head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AI_EXPECTED_NUMBER: ${{ needs.analyze.outputs.number }}
+          AI_EXPECTED_HEAD: ${{ needs.analyze.outputs.head }}
+          AI_EXPECTED_BASE: ${{ needs.analyze.outputs.base }}
+          AI_EXPECTED_BRANCH: ${{ needs.analyze.outputs.branch }}
+        run: |
+          if [ -d candidate/.git ]; then
+            git -C candidate config user.name 'github-actions[bot]'
+            git -C candidate config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          fi
+          python3 policy/ops/team/ai_pr.py publish --folder "$RUNNER_TEMP/ai-result" --candidate "$GITHUB_WORKSPACE/candidate"
+  report-failure:
+    needs: [gate, analyze, repair, final_review, large_review, publish]
+    if: >-
+      always() &&
+      (needs.gate.result == 'failure' || needs.analyze.result == 'failure' || needs.repair.result == 'failure' || needs.final_review.result == 'failure' || needs.large_review.result == 'failure' || needs.publish.result == 'failure' ||
+       needs.gate.result == 'cancelled' || needs.analyze.result == 'cancelled' || needs.repair.result == 'cancelled' || needs.final_review.result == 'cancelled' || needs.large_review.result == 'cancelled' || needs.publish.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      checks: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.policy_commit || 'develop' }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: deepseek-${{ needs.final_review.result == 'success' && 'final' || needs.repair.result == 'success' && 'repair' || 'initial' }}-pr-${{ needs.gate.outputs.number }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ai-result
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          AI_FAILURE_PR: ${{ needs.gate.outputs.number }}
+          AI_FAILURE_HEAD: ${{ needs.gate.outputs.head }}
+          AI_CHECK_ID: ${{ needs.gate.outputs.check_id }}
+          AI_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+        run: python3 ops/team/ai_pr.py failure --folder "$RUNNER_TEMP/ai-result"

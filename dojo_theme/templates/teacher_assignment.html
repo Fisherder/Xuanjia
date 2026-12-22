@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_segmented %}
+
+{% block body_class %}course-system-page teacher-assignment-page{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}{{ assignment.title }} · 作业编排{% endblock %}
+{% block xj_stage_class %}xj-stage-form{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="{{ url_for('pwncollege_learning.teacher_material_library', sourceKind='assignment', sourceId=assignment.id) }}">{{ icon('book') }}存入素材库</a>
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="/teacher?intent=create_assignment&amp;target_id={{ assignment.id | urlencode }}&amp;returnTo={{ request.full_path | urlencode }}&amp;prompt={{ ('依据本章学习目标优化并补充作业「' ~ assignment.title ~ '」的题目与解析') | urlencode }}">{{ icon('sparkles') }}AI 组卷优化</a>
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/teacher-assignment.css', v='courseware-quiz-20261103-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section id="teacher-assignment" class="assignment-editor xj-stage-form" data-assignment-id="{{ assignment.id }}" data-xj-space="teach" data-xj-scene="course-admin">
+  <header class="xj-page-header is-compact">
+    <div class="xj-page-header-copy">
+      <h1 id="assignment-heading" class="sr-only">{{ assignment.title }}</h1>
+      <p id="assignment-meta" class="xj-meta-muted">正在读取测验或作业…</p>
+    </div>
+    <div class="xj-page-actions">
+      <a id="assignment-course-link" class="xj-btn xj-btn-ghost xj-btn-sm" href="/teacher/courses">返回课程题目</a>
+    </div>
+  </header>
+
+  <p id="assignment-notice" class="xj-pill" role="status" aria-live="polite" hidden></p>
+
+  <form id="assignment-settings-form" class="assignment-panel xj-surface" hidden>
+    <h2>任务说明、排期与答案策略</h2>
+    <label class="xj-field"><span class="xj-label">名称</span><input class="xj-input" id="assignment-title" maxlength="240" required></label>
+    <label class="xj-field"><span class="xj-label">简介</span><textarea class="xj-input" id="assignment-description" rows="2" maxlength="16000"></textarea></label>
+    <label class="xj-field"><span class="xj-label">给学生的作答说明</span><textarea class="xj-input" id="assignment-instructions" rows="4" maxlength="16000"></textarea></label>
+    <div class="assignment-dates">
+      <label class="xj-field"><span class="xj-label">开始时间（本地时间，可留空）</span><input class="xj-input" id="assignment-start" type="datetime-local"></label>
+      <label class="xj-field"><span class="xj-label">截止时间（本地时间，可留空）</span><input class="xj-input" id="assignment-due" type="datetime-local"></label>
+    </div>
+    <div>
+      <span class="xj-eyebrow">参考答案公布策略</span>
+      {{ xj_segmented(
+        id='assignment-answer-policy',
+        selected='AFTER_SUBMISSION',
+        aria_label='参考答案何时可见',
+        options=[
+          ('AFTER_SUBMISSION', '提交后'),
+          ('AFTER_DUE', '截止后'),
+          ('NEVER', '不公布'),
+          ('IMMEDIATE', '作答时可看')
+        ]
+      ) }}
+    </div>
+    <div class="xj-cta-row">
+      <button class="xj-btn xj-btn-primary" type="submit">保存说明与安排</button>
+    </div>
+  </form>
+
+  <form id="assignment-items-form" class="assignment-panel xj-surface" hidden>
+    <h2>题目与参考答案</h2>
+    <p id="assignment-edit-hint" class="xj-meta-muted">学生开考后题目与参考答案将自动锁定。</p>
+    <div id="assignment-items"></div>
+    <div class="xj-cta-row">
+      <button id="assignment-items-save" class="xj-btn xj-btn-secondary" type="submit">保存题目修改</button>
+    </div>
+  </form>
+
+  <section id="assignment-delivery" class="assignment-panel xj-surface" hidden>
+    <h2>发布给当前课程</h2>
+    <div class="assignment-delivery-actions xj-cta-row">
+      <button id="assignment-publish" class="xj-btn xj-btn-secondary" type="button">确认发布给学生</button>
+      <button id="assignment-close" class="xj-btn xj-btn-danger-ghost" type="button" hidden>结束本次任务</button>
+      <a id="assignment-student-link" class="xj-btn xj-btn-ghost" hidden>打开学生页面</a>
+    </div>
+  </section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('views.themes', path='js/dojo/learning-common.js') }}"></script>
+<script src="{{ url_for('views.themes_beta', path='js/dojo/teacher-assignment.js', v='courseware-quiz-20261103-1') }}"></script>
+{% endblock %}

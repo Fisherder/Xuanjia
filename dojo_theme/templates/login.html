@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+
+{% block body_class %}account-auth-page xj-page-auth{% endblock %}
+{% block xj_archetype %}auth{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/account-auth.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-auth-stage {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    background: var(--cgpt-bg-primary);
+  }
+  .xj-auth-card {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .xj-auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-auth-brand img { width: 28px; height: 28px; }
+  .xj-auth-brand strong { font-size: 16px; font-weight: 600; }
+  .xj-auth-heading h1 {
+    font-size: 24px;
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+    margin: 0 0 6px;
+  }
+  .xj-auth-heading p {
+    font-size: 14px;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .xj-auth-card .account-auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-auth-card .account-auth-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .xj-auth-card .account-auth-label-row a {
+    font-size: 12.5px;
+    color: var(--cgpt-text-secondary);
+    text-decoration: none;
+  }
+  .xj-auth-card .account-auth-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .xj-auth-card .account-auth-password-toggle {
+    position: absolute;
+    right: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--cgpt-text-tertiary);
+    cursor: pointer;
+    padding: 4px;
+  }
+  .xj-auth-card .account-auth-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-auth-card .account-auth-switch {
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-auth-card .account-auth-switch a {
+    color: var(--cgpt-text-primary);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="xj-stage-auth xj-auth-stage" data-auth-page="login" data-xj-space="portal" data-xj-scene="portal">
+  <section class="xj-auth-card account-auth-card" aria-labelledby="login-heading">
+    <a class="xj-auth-brand" href="/">
+      <img src="{{ url_for('views.themes', path='img/aisecedu-mark.svg') }}" alt="">
+      <strong>玄甲</strong>
+    </a>
+
+    <header class="xj-auth-heading">
+      <h1 id="login-heading">欢迎回来</h1>
+      <p>登录玄甲，继续你的课程、实训工作区与 AI 助教。</p>
+    </header>
+
+    {% include "components/errors.html" %}
+    <div id="account-auth-errors" class="account-auth-errors" role="alert" aria-live="assertive" hidden>
+      <span></span>
+    </div>
+
+    {% if integrations.mlc() %}
+    <a class="xj-btn xj-btn-secondary xj-btn-lg" style="width:100%;justify-content:center;" href="{{ url_for('auth.oauth_login') }}">使用 Major League Cyber 登录</a>
+    {% endif %}
+
+    {% with form = Forms.auth.LoginForm() %}
+    <form id="account-login-form" class="xj-auth-form" method="post" accept-charset="utf-8" autocomplete="on" novalidate>
+      <label class="account-auth-field" for="name">
+        <span>用户名或电子邮箱</span>
+        {{ form.name(class="xj-input", value=name, placeholder="例如：lin 或 lin@example.edu", autocomplete="username", required=true) }}
+      </label>
+      <label class="account-auth-field" for="password">
+        <span class="account-auth-label-row"><span>密码</span><a href="{{ url_for('auth.reset_password') }}">忘记密码？</a></span>
+        <span class="account-auth-input-wrap">
+          {{ form.password(class="xj-input", style="width:100%;padding-right:36px;", value=password, placeholder="输入账号密码", autocomplete="current-password", required=true) }}
+          <button class="account-auth-password-toggle" type="button" data-password-toggle="password" aria-label="显示密码">显示</button>
+        </span>
+      </label>
+      <div class="account-auth-row">
+        <label class="account-auth-check"><input id="remember-me" name="remember_me" type="checkbox"><span>在这台设备上保持登录</span></label>
+      </div>
+      <input id="account-auth-next" type="hidden" value="{{ request.args.get('next', '') }}">
+      {{ form.nonce() }}
+      <button id="_submit" class="xj-btn xj-btn-primary xj-btn-lg" style="width:100%;justify-content:center;" type="submit">
+        <span>登录并继续</span>
+      </button>
+    </form>
+    {% endwith %}
+
+    <p class="account-auth-switch">还没有账号？<a href="{{ url_for('auth.register', next=request.args.get('next', '')) }}">创建玄甲账号</a></p>
+  </section>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/account-auth.js', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

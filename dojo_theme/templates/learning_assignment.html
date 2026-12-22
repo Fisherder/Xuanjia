@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+{% set back_href = request.args.get('returnTo') if (request.args.get('returnTo', '').startswith('/') and not request.args.get('returnTo', '').startswith('//')) else '/student' %}
+
+{% block body_class %}course-system-page learning-assignment-page xj-page-assignment{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}测验与作业{% endblock %}
+
+{% block xj_context_left %}
+<a class="xj-icon-btn xj-icon-btn-sm" href="{{ back_href | e }}" aria-label="返回上一页">{{ xj_icon('arrow-left', size=15) }}</a>
+<span class="xj-context-title">测验与作业</span>
+<span id="la-status" class="xj-pill xj-pill-neutral">待开始</span>
+{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/course-system.css', v='frontend-restored-20261001-1') }}">
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/assignment-text.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-assignment-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .la-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.85fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .la-summary {
+    padding: 18px 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: sticky;
+    top: 16px;
+  }
+  .la-summary h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  .la-summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13.5px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+  .la-summary-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .la-summary-actions .xj-btn { flex: 1; justify-content: center; }
+  .la-policy { margin: 0; font-size: 12px; color: var(--cgpt-text-tertiary); line-height: 1.5; }
+  .la-mobile-actions {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+  }
+  @media (max-width: 900px) {
+    .la-layout { grid-template-columns: 1fr; }
+    .la-mobile-actions { display: flex; }
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="learning-assignment" class="xj-stage-editorial xj-assignment-stage la-shell" data-assignment-id="{{ assignment_id | e }}" data-xj-space="learn" data-xj-scene="player" data-xj-ask-surface="true">
+  <div id="learning-assignment-notice" class="cs-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+  <div id="learning-assignment-loading" aria-busy="true" style="padding:24px 0;font-size:14px;color:var(--cgpt-text-secondary);">
+    <p id="la-loading-copy" style="margin:0;">正在载入任务与上次作答…</p>
+  </div>
+  <div id="learning-assignment-content" style="display:flex;flex-direction:column;gap:20px;" hidden>
+    <header class="xj-page-header is-editorial">
+      <div class="xj-page-header-copy">
+        <h1 id="la-title">测验与作业</h1>
+        <p id="la-meta" class="xj-page-desc"></p>
+      </div>
+    </header>
+    <div class="la-layout">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <section id="la-instructions" class="xj-prose"></section>
+        <nav id="la-question-nav" class="la-question-nav" aria-label="题目导航"></nav>
+        <form id="la-form" class="la-questions"></form>
+      </div>
+      <aside class="la-summary">
+        <h2>完成情况</h2>
+        <div id="la-score" class="la-score" hidden></div>
+        <div class="la-summary-row"><span id="la-progress-label">已作答</span><strong id="la-answered">正在读取</strong></div>
+        <div class="la-summary-row"><span>总分</span><strong id="la-points">正在读取</strong></div>
+        <div class="la-summary-row"><span>截止时间</span><strong id="la-due">正在读取</strong></div>
+        <div class="la-summary-row"><span>保存状态</span><strong id="la-save-status" role="status" aria-live="polite" aria-atomic="true">正在读取</strong></div>
+        <div class="la-summary-row"><span>答案反馈</span><strong id="la-answer-policy">提交后公布</strong></div>
+        <div id="la-feedback" class="la-result" hidden></div>
+        <div class="la-summary-actions">
+          <button id="la-save" type="button" class="xj-btn xj-btn-secondary xj-btn-md">保存草稿</button>
+          <button id="la-submit" type="button" class="xj-btn xj-btn-primary xj-btn-md">提交作业</button>
+        </div>
+        <p class="la-policy">实验题按平台判题记录计分，客观题按标准答案计分。标有“待教师复核”的题目显示初评分。</p>
+      </aside>
+    </div>
+    <div class="la-mobile-actions" aria-label="移动端题目操作">
+      <button id="la-mobile-previous" type="button" class="xj-btn xj-btn-secondary xj-btn-sm">上一题</button>
+      <span id="la-mobile-position" style="font-size:13px;font-variant-numeric:tabular-nums;">1 / 1</span>
+      <button id="la-mobile-next" type="button" class="xj-btn xj-btn-secondary xj-btn-sm">下一题</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='frontend-restored-20261001-1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/assignment-text.js', v='frontend-restored-20261001-1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-assignment.js', v='assignment-review-20261123-2') }}"></script>
+{% endblock %}

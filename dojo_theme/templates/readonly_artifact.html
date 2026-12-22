@@ -1,0 +1,27 @@
+{% extends "teaching_artifact.html" %}
+{% block scripts %}{{ super() }}
+<script>
+(function () {
+  var actions = document.querySelector(".artifact-detail-actions");
+  if (!actions) return;
+  ["#artifact-student-preview", "a[href*='sourceKind=artifact']", "a[href*='intent=refine_slide']"].forEach(function (sel) {
+    var node = actions.querySelector(sel);
+    if (node) node.hidden = true;
+  });
+  var root = document.getElementById("teaching-artifact");
+  var artifactId = root ? root.dataset.artifactId || "" : "";
+  var note = document.createElement("span");
+  note.className = "xj-pill";
+  note.setAttribute("data-kind", "neutral");
+  note.textContent = "历史副本 · 只读";
+  actions.prepend(note);
+  if (artifactId && root && root.dataset.returnRole === "teacher") {
+    var cloneLink = document.createElement("a");
+    cloneLink.className = "xj-btn xj-btn-secondary xj-btn-sm";
+    cloneLink.href = "/teacher?artifact=" + encodeURIComponent(artifactId) + "&intent=clone_artifact&returnTo=" + encodeURIComponent(window.location.pathname + window.location.search) + "&prompt=" + encodeURIComponent("基于当前只读历史副本克隆一个新可编辑版本");
+    cloneLink.textContent = "克隆副本以编辑";
+    actions.appendChild(cloneLink);
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,269 @@
+#!/bin/bash -e
+
+cd /opt/pwn.college
+
+if [ -n "$1" ]
+then
+    ACTION="$1"
+    shift
+else
+    ACTION="help"
+fi
+
+DOCKER_ARGS=${DOCKER_ARGS:--i}
+[ -t 0 ] && DOCKER_ARGS="-t $DOCKER_ARGS"
+
+if [ "$ACTION" != "init" ] && [ -f /data/config.env ]; then
+    . /data/config.env
+fi
+
+case "$ACTION" in
+    # HELP: up: bring the dojo up
+    "up")
+        # Kata's virtio-fs memory backend lives in /dev/shm. Docker otherwise
+        # caps the outer container at half of host RAM, which caused
+        # virtiofsd SIGBUS crashes once 300 workspaces started Code/Desktop.
+        dojo_shm_size=${DOJO_SHM_SIZE:-230G}
+        if [[ ! $dojo_shm_size =~ ^[1-9][0-9]*[KMGTP]$ ]]; then
+            echo "Invalid DOJO_SHM_SIZE: $dojo_shm_size" >&2
+            exit 1
+        fi
+        mount -o remount,size="$dojo_shm_size" /dev/shm
+
+        if [ -n "$DOCKER_USERNAME" ] && [ -n "$DOCKER_TOKEN" ]; then
+            echo "$DOCKER_TOKEN" | docker login --username "$DOCKER_USERNAME" --password-stdin
+        fi
+
+        dojo sync
+        build_args=(--build)
+        if [ "${DOJO_OFFLINE}" = "true" ]; then
+            build_args=(--no-build)
+        fi
+        dojo compose up -d "${build_args[@]}" --remove-orphans "$@"
+        ;;
+
+    # HELP: update: update dojo files (warning: does `git pull`), rebuild containers, and restart any changed services
+    "update")
+        git pull
+        dojo up "$@"
+        ;;
+
+    # HELP: sync: sync changed dojo files
+    "sync")
+        cp -rv --preserve=timestamps ctfd/* /opt/CTFd/
+        cp -rv --preserve=timestamps dojo_plugin /opt/CTFd/CTFd/plugins/
+        cp -rv --preserve=timestamps dojo_theme /opt/CTFd/CTFd/themes/
+        find /opt/CTFd/CTFd/plugins/dojo_plugin -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+        find /opt/CTFd/CTFd/plugins/dojo_plugin -depth -type d -name __pycache__ -empty -delete
+        ;;
+
+    # HELP: enter [ -s ] USER_ID: enter a user's running container. -s for entering as root
+    "enter")
+        USER_SWITCH="--user=1000"
+        if [ "$1" == "-s" ]
+        then
+            USER_SWITCH="--user=0"
+            shift
+        fi
+        DOJO_UID="$1"
+        [ -n "${DOJO_UID//[0-9]}" ] && DOJO_UID=$(echo "select id from users where name='$DOJO_UID'" | dojo db -qAt)
+        CONTAINER="user_$DOJO_UID"
+        shift
+
+        NODES=( unix:///var/run/docker.sock )
+        NODES+=( $(wg | grep "allowed ips" | awk -F " |/" '{print $5}') )
+        for NODE in ${NODES[@]}
+        do
+            if docker -H $NODE ps | grep -q "$CONTAINER$"
+            then
+                docker -H "$NODE" exec $DOCKER_ARGS $USER_SWITCH "$CONTAINER" bash
+                exit $?
+            fi
+        done
+        ;;
+
+    # HELP: compose ARGS: run a docker compose command with the config.env file loaded
+    "compose")
+        profiles=()
+
+        multi_node=$(jq 'length > 0' /data/workspace_nodes.json 2>/dev/null || echo "unknown")
+        if [ "$WORKSPACE_NODE" -gt 0 ]; then
+            profiles+=("workspace")
+            profiles+=("workspace_exclusive")
+        elif [ "$multi_node" == "true" ]; then
+            profiles+=("main")
+        else
+            profiles+=("main" "workspace")
+        fi
+
+        if [[ "$WORKSPACE_NODE" -eq 0 && -n "${HARNESS_DEEPSEEK_API_KEY:-}" ]]; then
+            case "$(printf %s "${DOJO_AI_ENABLED:-auto}" | tr A-Z a-z)" in
+                1|true|yes|auto) profiles+=(harness) ;;
+            esac
+        fi
+        [ "${ENABLE_SPLUNK}" = "true" ] && profiles+=("splunk")
+
+        args=(--env-file=/data/config.env)
+        if [[ "$DOJO_ENV" == "coverage" ]]; then
+            args+=(-f docker-compose.yml -f docker-compose.coverage.yml)
+        elif [[ -f docker-compose.staging.yml || -f docker-compose.generation-release.yml ]]; then
+            args+=(-f docker-compose.yml)
+            [[ ! -f docker-compose.override.yml ]] || args+=(-f docker-compose.override.yml)
+            [[ ! -f docker-compose.staging.yml ]] || args+=(-f docker-compose.staging.yml)
+            [[ ! -f docker-compose.generation-release.yml ]] || args+=(-f docker-compose.generation-release.yml)
+        fi
+        for p in "${profiles[@]}"; do
+            args+=(--profile "$p")
+        done
+        docker compose "${args[@]}" "$@"
+        ;;
+
+    # HELP: node: run a dojo node command
+    "node")
+        dojo-node "$@"
+        ;;
+
+    # HELP: flask: drop into a flask shell in the ctfd container
+    "flask")
+        docker exec $DOCKER_ARGS ctfd flask shell "$@"
+        ;;
+
+    # HELP: db: launch a mysql client session, connected to the ctfd db
+    "db")
+        docker exec $DOCKER_ARGS db psql "$@"
+        ;;
+
+    # HELP: backup: does a dojo db backup into the `/data/backups` directory.
+    "backup")
+        set -e
+        mkdir -p /data/backups
+        backup_timestamp=$(date -Iseconds)
+        staged_backup=$(mktemp "/data/backups/.db-${backup_timestamp}.XXXXXX")
+        trap 'rm -f -- "$staged_backup"' EXIT
+        docker exec db pg_dump -Fc --dbname="${DB_NAME:?DB_NAME must be set}" > "$staged_backup"
+        if [ ! -s "$staged_backup" ]; then
+            echo "Error: database backup is empty" >&2
+            exit 1
+        fi
+        BACKUP_PATH="/data/backups/${staged_backup##*/.}.dump"
+        ln -- "$staged_backup" "$BACKUP_PATH"
+        echo "Created backup at $BACKUP_PATH"
+        ;;
+
+    # HELP: restore PATH: restores a dojo db backup. Path arg is relative to the `/data/backups` directory
+    "restore")
+        BACKUP_PATH="/data/backups/$1"
+        if [ -f "$BACKUP_PATH" ]; then
+            docker exec -i db pg_restore --single-transaction --clean --if-exists --dbname="${DB_NAME:?DB_NAME must be set}" < "$BACKUP_PATH"
+        else
+            echo "Error: missing file to restore from" >&2
+            exit 1
+        fi
+        ;;
+
+    # HELP: cloud-backup: upload the last day's worth of cloud backups to S3, but encrypt it at rest
+    "cloud-backup")
+        set -eo pipefail
+        [ -z ${BACKUP_AES_KEY_FILE+x} ]  && (echo "To use cloud backup, BACKUP_AES_KEY_FILE must be set"; exit -1)
+        [ -f "$BACKUP_AES_KEY_FILE" ] || (echo "To use cloud backup, BACKUP_AES_KEY_FILE must be set to a file, but is $BACKUP_AES_KEY_FILE instead"; exit -1)
+        [ -z ${S3_BACKUP_BUCKET+x} ] && (echo "To use cloud backup, S3_BACKUP_BUCKET must be set to the S3 bucket to use"; exit -1)
+        find /data/backups -mtime -1 -type f ! -name '.db-*' -print0 |
+        while IFS= read -r -d '' f; do
+            BACKUP_FILENAME="${f##*/}.enc"
+            OUT_FILE="/tmp/$BACKUP_FILENAME"
+            openssl enc -in "$f" -out "$OUT_FILE" -e -aes256 -pbkdf2 -kfile "$BACKUP_AES_KEY_FILE"
+            echo "created encrypted $OUT_FILE"
+
+            AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION} AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID} AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY} aws s3 cp "$OUT_FILE" "s3://$S3_BACKUP_BUCKET/$BACKUP_FILENAME"
+            echo "backed up $OUT_FILE to S3 bucket $S3_BACKUP_BUCKET"
+            rm "$OUT_FILE"
+        done
+        ;;
+
+    # HELP: vscode: start vscode tunnel
+    "vscode")
+        dojo-vscode "$@"
+        ;;
+
+    # HELP: logs: display dojo logs
+    "logs")
+        journalctl --no-pager -u pwn.college "$@"
+        ;;
+
+    # HELP: load-dojo: load a dojo from a git repository
+    "load-dojo")
+        "$0" flask -- /opt/CTFd/CTFd/plugins/dojo_plugin/scripts/load_dojo.py -- "$@"
+        exit $?
+        ;;
+
+    # HELP: wait: wait for the dojo to finish starting
+    "wait")
+        dojo logs -f --no-tail | while IFS= read -r line; do
+            echo "$line"
+            case "$line" in
+                *"Finished pwn.college.service - pwn.college docker compose service"*)
+                    break
+                    ;;
+                *"Failed to start pwn.college.service - pwn.college docker compose service."*)
+                    exit 1
+                    ;;
+                *"Job pwn.college.service/start failed"*)
+                    exit 1
+                    ;;
+            esac
+        done
+
+        if docker inspect workspace-builder >/dev/null 2>&1; then
+            builder_status=$(docker wait workspace-builder) || builder_status=unknown
+            if [ "$builder_status" != "0" ]; then
+                docker logs --tail 100 workspace-builder
+                echo "Error: workspace-builder failed (exit $builder_status)"
+                exit 1
+            fi
+        fi
+
+        if docker ps --format '{{.Names}}' | grep -q '^stats-worker$'; then
+            echo "Waiting for stats-worker cold start to complete..."
+            timeout=300
+            elapsed=0
+            while [ $elapsed -lt $timeout ]; do
+                if docker logs stats-worker 2>&1 | grep -q "Cold start complete - all stats initialized"; then
+                    echo "Stats-worker initialization complete"
+                    exit 0
+                fi
+                sleep 1
+                elapsed=$((elapsed + 1))
+            done
+            echo "Error: stats-worker did not complete initialization within ${timeout}s"
+            exit 1
+        else
+            echo "No stats-worker container found (workspace node), skipping stats initialization check"
+            exit 0
+        fi
+        ;;
+
+    # HELP: init: main entry point for the docker image
+    "init")
+        echo "[+] Initializing dojo."
+        dojo-init
+        echo "[+] Starting systemd. If this is the first start, the challenge container"
+        echo "    will be built, which will take a very long time."
+        exec /usr/bin/systemd
+        ;;
+
+    # HELP: help: displays this help
+    "help")
+        echo "Usage: $0 COMMAND [ ARG ]"
+        echo
+        echo "COMMANDS:"
+        echo
+        cat "$0" | grep "[H]ELP" | sed -e "s/.*H[E]LP: /\t/"
+        ;;
+
+    *)
+        echo "Unknown command $0."
+        echo ""
+        "$0" help
+        exit 1
+        ;;
+esac

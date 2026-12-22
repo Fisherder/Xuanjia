@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_select %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+
+{% block body_class %}account-auth-page xj-page-auth{% endblock %}
+{% block xj_archetype %}auth{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/account-auth.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-auth-stage {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    background: var(--cgpt-bg-primary);
+  }
+  .xj-auth-card {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .xj-auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-auth-brand img { width: 28px; height: 28px; }
+  .xj-auth-brand strong { font-size: 16px; font-weight: 600; }
+  .xj-auth-heading h1 {
+    font-size: 24px;
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+    margin: 0 0 6px;
+  }
+  .xj-auth-heading p {
+    font-size: 14px;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .xj-auth-card .account-auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-auth-card .account-auth-field small {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--cgpt-text-tertiary);
+  }
+  .xj-auth-card .account-auth-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .xj-auth-card .account-auth-password-toggle {
+    position: absolute;
+    right: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--cgpt-text-tertiary);
+    cursor: pointer;
+    padding: 4px;
+  }
+  .xj-auth-card .account-role-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .xj-auth-card .account-role-option {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-sidebar);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .xj-auth-card .account-role-option small { font-size: 12px; color: var(--cgpt-text-secondary); }
+  .xj-auth-card .account-course-entry {
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .xj-auth-card .account-course-entry-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .xj-auth-card .account-auth-check {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-auth-card .account-auth-switch {
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-auth-card .account-auth-switch a {
+    color: var(--cgpt-text-primary);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .xj-auth-card .account-auth-legal {
+    font-size: 12px;
+    color: var(--cgpt-text-tertiary);
+    margin: 0;
+    text-align: center;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="xj-stage-auth xj-auth-stage" data-auth-page="register" data-invited-course="{{ request.args.get('course', '') }}" data-invite-code="{{ request.args.get('code', '') }}" data-xj-space="portal" data-xj-scene="portal">
+  <section class="xj-auth-card account-auth-card" aria-labelledby="register-heading">
+    <a class="xj-auth-brand" href="/">
+      <img src="{{ url_for('views.themes', path='img/aisecedu-mark.svg') }}" alt="">
+      <strong>玄甲</strong>
+    </a>
+
+    <header class="xj-auth-heading">
+      <h1 id="register-heading">加入玄甲</h1>
+      <p>选择你的使用起点并完成账号信息，立即进入课程与隔离实训。</p>
+    </header>
+
+    {% include "components/errors.html" %}
+    <div id="account-auth-errors" class="account-auth-errors" role="alert" aria-live="assertive" hidden>
+      <span></span>
+    </div>
+
+    {% with form = Forms.auth.RegistrationForm() %}
+    <form id="account-register-form" class="xj-auth-form" method="post" accept-charset="utf-8" autocomplete="on" novalidate>
+      <fieldset class="account-auth-section" style="border:0;padding:0;margin:0;">
+        <legend style="font-size:13px;font-weight:500;color:var(--cgpt-text-primary);margin-bottom:8px;">选择起点</legend>
+        <div class="account-role-options">
+          <label class="account-role-option">
+            <input type="radio" name="role" value="student" checked>
+            <strong>我是学生</strong><small>加入课程并学习</small>
+          </label>
+          <label class="account-role-option">
+            <input type="radio" name="role" value="teacher">
+            <strong>我是教师</strong><small>创建与管理课程</small>
+          </label>
+        </div>
+      </fieldset>
+
+      <section id="account-course-entry" class="account-course-entry" aria-label="加入课程">
+        <div class="account-course-entry-header">
+          <span><strong>现在加入课程</strong> <small style="color:var(--cgpt-text-tertiary);">可选</small></span>
+          <button id="account-course-invite-toggle" class="xj-btn xj-btn-ghost xj-btn-sm" type="button" aria-expanded="false">使用课程邀请</button>
+        </div>
+        <div class="account-auth-field">
+          <span>公开课程</span>
+          {{ xj_select(id='account-public-course', name='public_course', options=[('', '稍后选择课程')], selected='', aria_label='公开课程') }}
+        </div>
+        <div id="account-course-invite" class="account-course-invite" style="display:flex;flex-direction:column;gap:10px;" hidden>
+          <label class="account-auth-field" for="account-course-id">
+            <span>课程标识</span>
+            <input id="account-course-id" class="xj-input" type="text" maxlength="96" placeholder="邀请链接中的课程标识" autocomplete="off">
+            <small>教师提供的课程标识，例如 software-security。</small>
+          </label>
+          <label class="account-auth-field" for="account-course-password">
+            <span>课程邀请码 <small>如课程要求</small></span>
+            <input id="account-course-password" class="xj-input" type="password" maxlength="128" placeholder="输入教师提供的邀请码" autocomplete="off">
+          </label>
+        </div>
+      </section>
+
+      <label class="account-auth-field" for="name">
+        <span>用户名</span>
+        {{ form.name(class="xj-input", value=name, placeholder="用于登录和课程内展示", autocomplete="username", minlength="2", maxlength="128", required=true) }}
+        <small>建议使用姓名拼音或学习代号；不能使用电子邮箱格式。</small>
+      </label>
+      <label class="account-auth-field" for="email">
+        <span>电子邮箱</span>
+        {{ form.email(class="xj-input", value=email, placeholder="name@example.edu", autocomplete="email", required=true) }}
+        <small>用于验证账号和找回密码，不会公开展示。</small>
+      </label>
+      <label class="account-auth-field" for="password">
+        <span>密码</span>
+        <span class="account-auth-input-wrap">
+          {{ form.password(class="xj-input", style="width:100%;padding-right:36px;", value=password, placeholder="至少 8 个字符", autocomplete="new-password", minlength="8", maxlength="128", required=true) }}
+          <button class="account-auth-password-toggle" type="button" data-password-toggle="password" aria-label="显示密码">显示</button>
+        </span>
+        <small id="account-password-strength">请使用不与其他网站重复的密码。</small>
+      </label>
+
+      <div id="account-registration-code-slot" hidden></div>
+      <div id="account-custom-fields"></div>
+      {{ form.nonce() }}
+
+      <label class="account-auth-check account-auth-commitment">
+        <input id="commitment-input" type="checkbox" name="commitment_accepted" required>
+        <span id="commitment-text">我已阅读并同意遵守平台公约，不公开玄甲课程题目的解题过程或答案。</span>
+      </label>
+
+      <button id="register-submit" class="xj-btn xj-btn-primary xj-btn-lg" style="width:100%;justify-content:center;" type="submit">
+        <span>创建账号并继续</span>
+      </button>
+      <p id="account-auth-legal" class="account-auth-legal">创建账号即表示你同意平台公约与课程教师设置的内容共享规则。</p>
+    </form>
+    {% endwith %}
+
+    <p class="account-auth-switch">已经有账号？<a href="{{ url_for('auth.login', next=request.args.get('next', '')) }}">直接登录</a></p>
+  </section>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/account-auth.js', v='frontend-restored-20261001-1') }}"></script>
+{% endblock %}

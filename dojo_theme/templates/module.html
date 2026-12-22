@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+{% from "macros/widgets.html" import accordion_item %}
+{% from "components/xj.html" import xj_icon, xj_pill, xj_action_menu %}
+{% set is_preview_student = xj_preview_active | default(false) %}
+{% set is_dojo_admin = dojo.is_admin() and not is_preview_student %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+{% set is_software_security_coding_module = dojo.dojo_id == 3839952 and module.id == 'secure-coding' %}
+
+{% block body_class %}unit-detail-page xj-page-player{% endblock %}
+{% block xj_archetype %}player{% endblock %}
+{% block xj_context_title %}{{ dojo.name or dojo.id }} / {{ module.name or module.id }}{% endblock %}
+
+{% block xj_context_left %}
+<a class="xj-icon-btn xj-icon-btn-sm" href="{{ xj_return_href | default('/' ~ dojo.reference_id) }}" aria-label="返回课程大纲" title="返回课程大纲">{{ xj_icon('arrow-left', size=15) }}</a>
+<nav class="xj-breadcrumb" aria-label="章节位置">
+  <a href="/{{ dojo.reference_id }}">{{ dojo.name or dojo.id }}</a>
+  <span aria-hidden="true">/</span>
+  <strong aria-current="page">{{ module.name or module.id }}</strong>
+</nav>
+{% if course_outline and course_outline.position %}
+{{ xj_pill('第 ' ~ course_outline.position ~ '/' ~ course_outline.total ~ ' 章', tone='neutral') }}
+{% endif %}
+{% if assessments %}
+  {% for assessment in assessments[:1] %}
+  {{ xj_pill(assessment.name ~ ' · ' ~ assessment.until ~ ' 后截止', tone='warning') }}
+  {% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block xj_context_actions %}
+{% if is_dojo_admin %}
+<a class="xj-btn xj-btn-primary xj-btn-sm" href="/teacher?dojo={{ dojo.reference_id | urlencode }}&amp;module={{ module.module_index }}&amp;intent=create_lab&amp;returnTo={{ request.path | urlencode }}">{{ xj_icon('sparkles', size=14) }}<span>AI 共创</span></a>
+{% set module_more_items = [
+  {'label': '管理本章', 'href': '/teacher/courses?dojo=' ~ (dojo.reference_id | urlencode) ~ '&tab=questions&module=' ~ module.module_index, 'icon': 'cog'},
+  {'label': '课程主页', 'href': '/' ~ dojo.reference_id, 'icon': 'book-open'},
+  {'label': '复制本章链接', 'action': 'clipboard:copy', 'icon': 'copy', 'attrs': {'data-xj-copy-text': request.url}}
+] %}
+{% if module.id == 'secure-coding' %}
+  {% set module_more_items = module_more_items + [{'label': '编码核验证据', 'href': '/workspace/environment?dojo=' ~ (dojo.reference_id | urlencode), 'icon': 'shield-alt'}] %}
+{% endif %}
+{{ xj_action_menu(id='module-context-more', items=module_more_items, aria_label='章节更多操作') }}
+{% endif %}
+{% if user %}
+<button type="button" class="xj-icon-btn xj-topbar-tutor-toggle" data-xj-action="toggle-player-dock" data-testid="topbar-tutor-sidebar-toggle" aria-label="切换右侧 AI 助教栏" aria-pressed="false" title="AI 助教侧边栏"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="15" y1="3" x2="15" y2="21"/></svg></button>
+{% endif %}
+{% endblock %}
+
+{% block xj_s1_spine %}
+<nav class="xj-spine-nav" aria-label="本章学习序列">
+  <a class="xj-menu-item xj-spine-back" href="/{{ dojo.reference_id }}">{{ xj_icon('arrow-left', size=14) }}<span>返回 {{ dojo.name or dojo.id }}</span></a>
+  <div class="xj-menu-divider"></div>
+  <div class="xj-spine-section-label">{{ module.name or module.id }}</div>
+  {% set spine_ns = namespace(previous_challenge=none, first=true) %}
+  {% for item in module.unified_items %}
+    {% if item.item_type == 'resource' and item.type != 'header' %}
+      {% set res_id = item.id if (item.id is defined and item.id) else ('res-' ~ item.resource_index) %}
+      {% set res_status = (resource_progress | default({})).get(res_id, 'NOT_STARTED') %}
+      {% set res_done = res_status in ['COMPLETED', 'MASTERED'] %}
+      {% set res_current = (active_item_id == res_id) or (spine_ns.first and not active_item_id and not scroll_to_challenge) %}
+      {% set res_state = 'completed' if res_done else ('in_progress' if (res_status == 'IN_PROGRESS' or res_current) else 'not_started') %}
+      <a class="xj-menu-item {{ 'is-active' if res_current else '' }}"
+         href="/{{ dojo.reference_id }}/{{ module.id }}#xj:item={{ res_id | e }}"
+         data-xj-player-item="true"
+         data-xj-item-type="{{ item.type or 'resource' }}"
+         data-xj-item-id="{{ res_id | e }}">
+        <span class="xj-status-ring {{ 'is-done' if res_done else ('is-partial' if res_state == 'in_progress' else '') }}" data-state="{{ res_state }}">{% if res_done %}{{ xj_icon('check', '', 11) }}{% endif %}</span>
+        <span class="xj-spine-item-label">{{ item.name or '课程资料' }}</span>
+      </a>
+      {% set spine_ns.first = false %}
+    {% elif item.item_type == 'challenge' and (module.show_challenges or is_dojo_admin) and (item in visible_challenges or is_dojo_admin) %}
+      {% set item_locked = item.progression_locked and spine_ns.previous_challenge and spine_ns.previous_challenge.challenge_id not in user_solves and item.challenge_id not in user_solves and not is_dojo_admin %}
+      {% set item_done = item.challenge_id in user_solves %}
+      {% set item_current = (active_item_id == item.id) or (item.id == scroll_to_challenge) or (item.challenge_id == current_challenge_id) or (spine_ns.first and not active_item_id and not scroll_to_challenge) %}
+      {% set item_state = 'completed' if item_done else ('in_progress' if item_current else 'not_started') %}
+      <a class="xj-menu-item {{ 'is-active' if item_current else '' }}"
+         href="/{{ dojo.reference_id }}/{{ module.id }}/{{ item.id }}"
+         data-xj-player-item="true"
+         data-xj-item-type="challenge"
+         data-xj-item-id="{{ item.id | e }}">
+        <span class="xj-status-ring {{ 'is-done' if item_done else ('is-partial' if item_current else '') }}" data-state="{{ item_state }}">{% if item_done %}{{ xj_icon('check', '', 11) }}{% endif %}</span>
+        <span class="xj-spine-item-label">{{ item.name or item.id }}</span>
+      </a>
+      {% set spine_ns.first = false %}
+      {% set spine_ns.previous_challenge = item %}
+    {% endif %}
+  {% endfor %}
+  {% if user %}
+  <div class="xj-menu-divider"></div>
+  <a class="xj-menu-item" href="/dojo/{{ dojo.reference_id }}/learning">{{ xj_icon('chart-line', size=14) }}<span>成绩掌握度</span></a>
+  {% endif %}
+</nav>
+{% endblock %}
+
+{% block stylesheets %}
+{{ super() }}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/unit-study.css', v='workspace-experience-20261012-11') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-player-viewport-shell {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 52px);
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    background: var(--cgpt-bg-primary);
+  }
+  .xj-player-banner {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+  }
+  .xj-player-viewport {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .xj-player-empty {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 32px 24px;
+    text-align: center;
+  }
+  .xj-spine-section-label {
+    padding: 4px 10px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--cgpt-text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .xj-spine-item-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (max-width: 1280px) {
+    .xj-player-viewport-shell,
+    .xj-player-viewport {
+      overflow-x: hidden;
+    }
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set pcfg = namespace(items=[], first_runtime='linux', first_clipboard='bidirectional', has_exam=false, has_simulation=false) %}
+{% for item in module.unified_items %}
+  {% if item.item_type == 'resource' and item.type != 'header' %}
+    {% set _res_id = item.id if (item.id is defined and item.id) else ('res-' ~ item.resource_index) %}
+    {% set _res_status = (resource_progress | default({})).get(_res_id, 'NOT_STARTED') %}
+    {% set _ = pcfg.items.append({
+      'id': _res_id,
+      'itemType': 'slide' if item.type == 'lecture' else 'resource',
+      'title': item.name or '课程资料',
+      'href': '/' ~ dojo.reference_id ~ '/' ~ module.id ~ '#xj:item=' ~ _res_id,
+      'status': _res_status,
+      'contentHtml': (item.content | markdown | string) if item.type == 'markdown' else ''
+    }) %}
+  {% elif item.item_type == 'challenge' and (module.show_challenges or is_dojo_admin) and (item in visible_challenges or is_dojo_admin) %}
+    {% set _is_solved = item.challenge_id in user_solves %}
+    {% set _is_running = item.challenge_id == current_challenge_id %}
+    {% set _raw_rt = ((item.runtime_environment if item.runtime_environment is defined and item.runtime_environment else 'linux') | string | lower) %}
+    {% set _runtime_env = 'windows2000' if ('2000' in _raw_rt or 'win2k' in _raw_rt) else ('windows11' if 'win' in _raw_rt else 'linux') %}
+    {% set _item_data = item.data if (item.data is defined and item.data is mapping) else {} %}
+    {% set _item_layout = _item_data.get('workspace_layout') if (_item_data.get('workspace_layout') is mapping) else {} %}
+    {% set _is_coding = is_software_security_coding_module or (true if (_item_layout.get('editablePaths') or _item_layout.get('editable_paths')) else false) %}
+    {% set _is_exam = true if (_item_data.get('is_high_stakes_exam') or _item_data.get('exam_mode')) else false %}
+    {% set _clip_policy = _item_data.get('clipboard_policy') or ('locked' if _is_exam else 'bidirectional') %}
+    {% set _sim_avail = (item.exercise_mode or 'CONTAINER') in ['SIMULATION', 'HYBRID'] %}
+    {% if pcfg.first_runtime == 'linux' and _runtime_env != 'linux' %}
+      {% set pcfg.first_runtime = _runtime_env %}
+    {% endif %}
+    {% if _is_exam %}
+      {% set pcfg.has_exam = true %}
+      {% set pcfg.first_clipboard = _clip_policy %}
+    {% endif %}
+    {% if _sim_avail %}
+      {% set pcfg.has_simulation = true %}
+    {% endif %}
+    {% set _ = pcfg.items.append({
+      'id': item.id,
+      'itemType': 'simulation' if item.exercise_mode == 'SIMULATION' else ('coding' if _is_coding else 'challenge'),
+      'title': item.name or item.id,
+      'href': '/' ~ dojo.reference_id ~ '/' ~ module.id ~ '/' ~ item.id,
+      'status': 'COMPLETED' if _is_solved else ('IN_PROGRESS' if _is_running else 'NOT_STARTED'),
+      'isChallenge': true,
+      'solved': _is_solved,
+      'isRunning': _is_running,
+      'exerciseMode': item.exercise_mode or 'CONTAINER',
+      'runtimeEnv': _runtime_env,
+      'clipboardPolicy': _clip_policy,
+      'isHighStakesExam': _is_exam,
+      'simulationAvailable': _sim_avail,
+      'allowPractice': item.allow_privileged if item.allow_privileged is defined else true,
+      'challengeId': item.challenge_id,
+      'gradingSpec': {
+        'disclosurePolicy': 'EXAM_SILENT' if _is_exam else 'IMMEDIATE_COACHING',
+        'studentRoot': _item_layout.get('studentRoot') or _item_layout.get('student_root') or ('/challenge' if _runtime_env == 'linux' else ''),
+        'supportsWorkspaceHarvest': _is_coding,
+        'supportsFlagFastTrack': true,
+        'harvestTargets': [],
+        'reflectionPrompts': []
+      },
+      'contentHtml': (item.description | markdown | string) if item.description else '',
+      'labServiceUrl': '/workspace?embed=1' if _is_running else '',
+      'workspaceHref': '/workspace',
+      'detachedWorkspaceHref': '/workspace?detached=1'
+    }) %}
+  {% endif %}
+{% endfor %}
+
+{% if is_v4 %}
+<div id="xj-learning-player"
+     class="xj-player-viewport-shell"
+     data-xj-player="true"
+     data-xj-space="{{ 'teach' if is_dojo_admin else 'learn' }}"
+     data-xj-scene="player"
+     data-xj-dojo="{{ dojo.reference_id | e }}"
+     data-xj-module="{{ module.id | e }}"
+     data-xj-module-index="{{ module.module_index }}"
+     data-xj-challenge="{{ scroll_to_challenge or '' }}"
+     data-xj-ask-surface="true">
+  {% if is_dojo_admin and not module.show_challenges %}
+  <div class="xj-player-banner" role="status">
+    <span>此单元的题目对学生隐藏，仅课程教师可见。</span>
+  </div>
+  {% endif %}
+  {% if debate_activities %}
+  <div class="xj-player-banner" aria-label="AI 课堂辩论">
+    <span>本章包含 AI 课堂辩论活动</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      {% for activity in debate_activities %}
+      <a class="xj-btn xj-btn-secondary xj-btn-sm" href="/learning/artifacts/{{ activity.id }}?returnTo={{ request.path | urlencode }}">{{ activity.title }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if pcfg.items %}
+  <section id="xj-player-island-mount" class="xj-player-viewport" data-xj-player-root aria-label="三栏一体化学习与实训播放器"></section>
+  <script id="xj-player-config" type="application/json">{{ {
+    'dojoRef': dojo.reference_id,
+    'dojoName': dojo.name or dojo.id,
+    'moduleIndex': module.module_index,
+    'moduleId': module.id,
+    'moduleTitle': module.name or module.id,
+    'activeItemId': active_item_id or scroll_to_challenge or pcfg.items[0].id,
+    'isAuthenticated': authed(),
+    'isPreviewStudent': is_preview_student,
+    'runtimeEnv': pcfg.first_runtime,
+    'clipboardPolicy': pcfg.first_clipboard,
+    'isHighStakesExam': pcfg.has_exam,
+    'simulationAvailable': pcfg.has_simulation,
+    'detachedWorkspaceHref': '/workspace?detached=1',
+    'items': pcfg.items,
+    'previousModule': ({'id': course_outline.previous.id, 'name': course_outline.previous.name or course_outline.previous.id, 'href': '/' ~ dojo.reference_id ~ '/' ~ course_outline.previous.id} if course_outline and course_outline.previous else none),
+    'nextModule': ({'id': course_outline.next.id, 'name': course_outline.next.name or course_outline.next.id, 'href': '/' ~ dojo.reference_id ~ '/' ~ course_outline.next.id} if course_outline and course_outline.next else none)
+  } | tojson }}</script>
+  {% else %}
+  <div class="xj-player-empty">
+    <h1 style="font-size:18px;font-weight:600;margin:0;color:var(--cgpt-text-primary);">{{ module.name or module.id }}</h1>
+    <p style="margin:0;font-size:14px;color:var(--cgpt-text-secondary);">此单元尚未发布课件或实训题目。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="xj-btn xj-btn-secondary xj-btn-md" href="/{{ dojo.reference_id }}">返回课程大纲</a>
+      {% if is_dojo_admin %}
+      <a class="xj-btn xj-btn-secondary xj-btn-md" href="/teacher/courses?dojo={{ dojo.reference_id | urlencode }}&amp;tab=questions&amp;module={{ module.module_index }}">管理本章</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div id="xj-learning-player"
+     class="unit-detail-shell xj-player-stage"
+     data-xj-player="true"
+     data-xj-space="{{ 'teach' if is_dojo_admin else 'learn' }}"
+     data-xj-scene="player"
+     data-xj-dojo="{{ dojo.reference_id | e }}"
+     data-xj-module="{{ module.id | e }}"
+     data-xj-module-index="{{ module.module_index }}"
+     data-xj-challenge="{{ scroll_to_challenge or '' }}"
+     data-xj-ask-surface="true">
+  <header class="unit-detail-header">
+    <div class="unit-header-row">
+      <div>
+        <span class="product-kicker">
+          <a href="{{ url_for('pwncollege_dojo.view_dojo', dojo=dojo.reference_id) }}">{{ dojo.name or dojo.id }}</a>
+          · {% if course_outline.position %}第 {{ course_outline.position }} / {{ course_outline.total }} 章{% else %}章节尚未开放{% endif %}
+        </span>
+        <h1>{{ module.name or module.id }}</h1>
+        <p>{{ (module.description | striptags | truncate(180)) if module.description else '学习本章讲义与实训题目。' }}</p>
+      </div>
+    </div>
+  </header>
+
+  {% if module.resources or module.challenges %}
+  {% set previous_challenge = None %}
+  <div class="unit-learning-layout">
+    <section class="unit-learning-content">
+      <div class="accordion" id="module-content">
+      {% set ns = namespace(challenge_count=0) %}
+      {% for item in module.unified_items %}
+        {% if item.item_type == 'resource' %}
+          {% set resource = item %}
+          {% if resource.type == 'markdown' and resource.expandable == False %}
+            <div class="description-content my-3 unit-inline-resource xj-prose" id="module-content-item-{{ loop.index }}">
+              {{ resource.content | markdown }}
+            </div>
+          {% elif resource.type == 'header' %}
+            <h2>{{ '实训题目' if (resource.content | trim | lower) == 'challenges' else resource.content }}</h2>
+          {% else %}
+            {% call(header) accordion_item("module-content", loop.index) %}
+              {% if header %}
+                <h4 class="accordion-item-name"><span>{{ resource.name }}</span></h4>
+              {% else %}
+                {% if resource.type == "markdown" %}
+                <div class="embed-responsive xj-prose">{{ resource.content | markdown }}</div>
+                {% endif %}
+              {% endif %}
+            {% endcall %}
+          {% endif %}
+        {% elif item.item_type == 'challenge' and (module.show_challenges or is_dojo_admin) %}
+          {% set challenge = item %}
+          {% set hidden = challenge not in visible_challenges %}
+          {% if not hidden or is_dojo_admin %}
+          {% set ns.challenge_count = ns.challenge_count + 1 %}
+          {% set solved = "challenge-solved" if challenge.challenge_id in user_solves else "challenge-unsolved" %}
+          {% set active = "challenge-active" if challenge.challenge_id == current_challenge_id else "" %}
+          {% set progression_locked = challenge.progression_locked and previous_challenge %}
+          {% set lock_challenge = progression_locked and previous_challenge.challenge_id not in user_solves and solved == "challenge-unsolved" and not is_dojo_admin %}
+          {% call(header) accordion_item("module-content", loop.index, lock_challenge, challenge_index=ns.challenge_count) %}
+            {% if header %}
+              <h4 class="accordion-item-name challenge-name {{ active }}" data-challenge-index="{{ ns.challenge_count }}" data-challenge-id="{{ challenge.id }}" data-challenge-name="{{ challenge.name or challenge.id }}" id="challenges-header-{{ ns.challenge_count }}">
+                <span>{{ challenge.name or challenge.id }}</span>
+              </h4>
+              <span class="challenge-header-right"><span class="total-solves">{{ total_solves.get(challenge.challenge_id, 0) }} 次完成</span></span>
+            {% else %}
+              <div class="embed-responsive challenge-description xj-prose">{{ challenge.description | markdown }}</div>
+              <div class="challenge-init row{% if active %} challenge-hidden{% endif %}">
+                <div class="col-md-3 form-group text-center">
+                  <button type="submit" class="xj-btn xj-btn-primary challenge-init challenge-start" data-practice="false" data-prewarm-challenge="{{ challenge.id | e }}">启动题目</button>
+                </div>
+                <div class="col-md-9">
+                  <input class="challenge-module" type="hidden" value="{{ module.id }}">
+                  <input class="challenge-reference" type="hidden" value="{{ challenge.id }}">
+                  <input class="challenge-numeric-id" type="hidden" value="{{ challenge.challenge_id }}">
+                  <input class="challenge-input challenge-answer form-control xj-input" type="text" name="answer" placeholder="输入 Flag">
+                </div>
+              </div>
+              <div data-workspace-presentation="launcher" class="challenge-workspace workspace-embedded-dedicated {{ 'challenge-hidden' if not active }}">
+                {% if challenge.exercise_mode == "SIMULATION" %}
+                <p><a class="xj-btn xj-btn-primary" href="/workspace">进入仿真实训</a></p>
+                {% else %}
+                <div class="challenge-workspace-body">
+                  <div class="challenge-workspace-surface">
+                    <div data-workspace-state hidden></div>
+                    {% include "components/workspace_loading.html" %}
+                  </div>
+                </div>
+                {% endif %}
+                {% with popout=true %}
+                {% include "components/actionbar.html" %}
+                {% endwith %}
+              </div>
+            {% endif %}
+          {% endcall %}
+          {% endif %}
+          {% set previous_challenge = challenge %}
+        {% endif %}
+      {% endfor %}
+      </div>
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/actionbar.js', v='course-launcher-20261014-6') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/coding-reset.js', v='coding-workspace-20261012-1') }}"></script>
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/challenges.js', v='course-launcher-20261014-6') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='v5-player-clean-20261217') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-tutor.js', v='aisecedu-tutor-sse-v2') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-module.js', v='workspace-experience-20261012-11') }}"></script>
+{% endblock %}

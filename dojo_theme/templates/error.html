@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block body_class %}xj-page-error{% endblock %}
+{% block xj_archetype %}form{% endblock %}
+{% block xj_context_title %}页面提示{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% set display_code = error_code | default('PAGE_UNAVAILABLE') %}
+{% set display_title = error_title | default('暂时无法打开此内容') %}
+{% set display_description = error_description | default(error | default('请返回主页后重试。')) %}
+{% set display_request_id = error_request_id | default(request_id | default('NONE')) %}
+{% set display_kicker = error_kicker | default('当前操作尚未完成') %}
+{% set safe_recovery_href = recovery_href | default(xj_return_href | default('/student' if authed() else '/')) %}
+{% set safe_recovery_label = recovery_label | default(xj_return_label | default('返回今天' if authed() else '返回首页')) %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-error-stage {
+    min-height: calc(100dvh - 52px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .xj-error-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 28px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    background: var(--cgpt-bg-primary);
+    border: 1px solid var(--cgpt-border-default);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .xj-error-kicker {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--cgpt-text-tertiary);
+    margin: 0;
+  }
+  .xj-error-card h1 {
+    font-size: 22px;
+    line-height: 1.35;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+    margin: 0;
+  }
+  .xj-error-desc {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .xj-error-support {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+  }
+  .xj-error-support summary { cursor: pointer; font-weight: 500; }
+  .xj-error-support code {
+    font-family: var(--cgpt-font-mono, ui-monospace, monospace);
+    font-size: 12.5px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--cgpt-bg-composer);
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="xj-error-stage product-error-page">
+  <section class="xj-error-card product-error-card" role="alert" aria-labelledby="product-error-title" data-product-error data-error-code="{{ display_code }}" data-request-id="{{ display_request_id }}">
+    <p class="xj-error-kicker product-error-kicker">{{ display_kicker }} · {{ display_code }}</p>
+    <h1 id="product-error-title">{{ display_title }}</h1>
+    <p class="xj-error-desc product-error-description">{{ display_description }}</p>
+    <div class="xj-error-actions product-error-actions">
+      <a class="xj-btn xj-btn-primary xj-btn-md product-error-primary" data-error-recovery="primary" href="{{ safe_recovery_href }}">{{ safe_recovery_label }}</a>
+      <a class="xj-btn xj-btn-secondary xj-btn-md" data-error-recovery="courses" href="/dojos">浏览课程</a>
+    </div>
+    <details class="xj-error-support product-error-support">
+      <summary>需要帮助？</summary>
+      <p>联系支持时请提供请求编号：<code>{{ display_request_id }}</code></p>
+    </details>
+  </section>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='aisecedu-toast-v1') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/product-error.js', v='student-ux-v1') }}"></script>
+{% endblock %}

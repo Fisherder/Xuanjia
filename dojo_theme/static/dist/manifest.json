@@ -1,0 +1,8 @@
+{
+  "platform-tokens.css": "dist/platform-tokens-27783e750c9a.css",
+  "platform-shell.css": "dist/platform-shell-05e6b864b654.css",
+  "platform-primitives.css": "dist/platform-primitives-3bff97978ff2.css",
+  "platform-archetypes.css": "dist/platform-archetypes-1d11222edee9.css",
+  "platform-shell.js": "dist/platform-shell-f5c02ad761b8.js",
+  "learning-player.js": "dist/learning-player-6b2ec5634705.js"
+}

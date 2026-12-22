@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_pill %}
+
+{% block body_class %}xj-page-feed{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}实时动态{% endblock %}
+
+{% block xj_context_actions %}
+{{ xj_pill('实时同步', tone='success', dot=true) }}
+{% endblock %}
+
+{% macro render_user(event) %}
+  <strong>
+    <a href="/hacker/{{ event.user_name }}">
+      {{ event.user_name }}
+      {% if event.get('user_emojis') %}
+        {% for emoji in event.user_emojis[:3] %}
+          <span title="{{ emoji }}">{{ emoji }}</span>
+        {% endfor %}
+        {% if event.user_emojis|length > 3 %}
+          <small>+{{ event.user_emojis|length - 3 }}</small>
+        {% endif %}
+      {% endif %}
+    </a>
+  </strong>
+{% endmacro %}
+
+{% macro render_dojo_module_challenge(data) %}
+  {% if data.dojo_name %}
+    <a href="/{{ data.dojo_id }}">{{ data.dojo_name }}</a> /
+  {% elif data.dojo_id %}
+    <a href="/{{ data.dojo_id }}">{{ data.dojo_id }}</a> /
+  {% endif %}
+  {% if data.module_name %}
+    {% if data.dojo_id %}
+      <a href="/{{ data.dojo_id }}/{{ data.module_id }}">{{ data.module_name }}</a> /
+    {% else %}
+      {{ data.module_name }} /
+    {% endif %}
+  {% endif %}
+  {% if data.dojo_id and data.module_id and data.challenge_id %}
+    <a href="/{{ data.dojo_id }}/{{ data.module_id }}/{{ data.challenge_id }}"><strong>{{ data.challenge_name }}</strong></a>
+  {% else %}
+    <strong>{{ data.challenge_name }}</strong>
+  {% endif %}
+{% endmacro %}
+
+{% macro render_dojo_link(data) %}
+  {% if data.dojo_name %}
+    <a href="/{{ data.dojo_id }}">{{ data.dojo_name }}</a>
+  {% elif data.dojo_id %}
+    <a href="/{{ data.dojo_id }}">{{ data.dojo_id }}</a>
+  {% endif %}
+{% endmacro %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-feed-stage {
+    max-width: var(--cgpt-thread-max-width, 768px);
+    margin: 0 auto;
+    padding: 24px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .xj-feed-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .xj-feed-filter-btn {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: transparent;
+    color: var(--cgpt-text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .xj-feed-filter-btn.is-active {
+    background: var(--cgpt-bg-active);
+    color: var(--cgpt-text-primary);
+    border-color: var(--cgpt-border-strong);
+  }
+  .xj-feed-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-feed-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+    color: var(--cgpt-text-primary);
+  }
+  .xj-feed-dot {
+    width: 8px;
+    height: 8px;
+    margin-top: 7px;
+    border-radius: 9999px;
+    background: var(--cgpt-border-strong);
+    flex: none;
+  }
+  .xj-feed-row[data-event-type="challenge_solve"] .xj-feed-dot {
+    background: var(--cgpt-accent-brand);
+  }
+  .xj-feed-body {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .xj-feed-body a {
+    color: var(--cgpt-text-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--cgpt-border-default);
+    text-underline-offset: 2px;
+  }
+  .xj-feed-time {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--cgpt-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="xj-feed-stage" id="feed-container" data-xj-space="learn" data-xj-scene="global">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1>实时活动动态</h1>
+    </div>
+  </header>
+
+  <div class="xj-feed-pills" role="group" aria-label="按类型筛选动态">
+    <button type="button" class="xj-feed-filter-btn is-active" data-feed-filter="all">全部动态</button>
+    <button type="button" class="xj-feed-filter-btn" data-feed-filter="challenge_solve">完成实训</button>
+    <button type="button" class="xj-feed-filter-btn" data-feed-filter="container_start">启动环境</button>
+    <button type="button" class="xj-feed-filter-btn" data-feed-filter="emoji_earned">获得徽章</button>
+  </div>
+
+  <div id="events-list" class="xj-feed-list">
+    {% for event in initial_events %}
+    <article class="event-card xj-feed-row" data-event-id="{{ event.id }}" data-user-id="{{ event.user_id }}" data-event-type="{{ event.type }}">
+      <span class="xj-feed-dot" aria-hidden="true"></span>
+      <div class="xj-feed-body">
+        <div class="event-content">
+          {% if event.type == "container_start" %}
+            {{ render_user(event) }} 启动了
+            {{ xj_pill("练习模式" if event.data.mode == "practice" else "标准模式", tone="neutral") }}
+            工作区 · {{ render_dojo_module_challenge(event.data) }}
+          {% elif event.type == "challenge_solve" %}
+            {{ render_user(event) }} 完成了 {{ render_dojo_module_challenge(event.data) }}
+            {% if event.data.first_blood %}{{ xj_pill("首个完成", tone="success") }}{% endif %}
+          {% elif event.type == "emoji_earned" %}
+            {{ render_user(event) }} 获得了 <strong>{{ event.data.emoji }}</strong> 徽章
+            {% if event.data.dojo_name or event.data.dojo_id %}
+              · 已完成 {{ render_dojo_link(event.data) }}
+            {% elif event.data.reason %}
+              · {{ event.data.reason }}
+            {% endif %}
+          {% elif event.type == "dojo_update" %}
+            {{ render_user(event) }} 更新了 {{ render_dojo_link(event.data) or event.data.dojo_id }}
+            {% if event.data.summary %} · {{ event.data.summary }}{% endif %}
+          {% endif %}
+        </div>
+        <time class="xj-feed-time event-time" data-timestamp="{{ event.timestamp }}">
+          {{ event.timestamp[:19].replace('T', ' ') }}
+        </time>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if not initial_events %}
+  <div class="xj-empty-state">
+    <p>{% if authed() %}暂无近期活动，正在等待实时事件…{% else %}暂无可公开展示的近期活动。{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/feed.js', v='aisecedu-20260726-pwn-notices') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var pills = document.querySelectorAll("[data-feed-filter]");
+  pills.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var kind = btn.getAttribute("data-feed-filter");
+      pills.forEach(function (p) { p.classList.toggle("is-active", p === btn); });
+      document.querySelectorAll("#events-list .event-card").forEach(function (row) {
+        row.hidden = kind !== "all" && row.getAttribute("data-event-type") !== kind;
+      });
+    });
+  });
+});
+</script>
+{% endblock %}

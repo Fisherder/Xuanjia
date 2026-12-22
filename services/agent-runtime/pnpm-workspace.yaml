@@ -1,0 +1,5 @@
+packages:
+  - "packages/@openmaic/*"
+allowBuilds:
+  esbuild: true
+  sharp: true

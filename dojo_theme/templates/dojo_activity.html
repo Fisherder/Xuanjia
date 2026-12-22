@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon %}
+
+{% block body_class %}course-system-page content-management-page course-activity-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}{{ dojo.name }} · 实时课程活动{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="/dojo/{{ dojo.reference_id }}/admin/">成员与设置</a>
+<a class="xj-btn xj-btn-sm xj-btn-secondary" href="/teacher/courses?dojo={{ dojo.reference_id | urlencode }}&amp;tab=students">学情分析</a>
+{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/course-hub.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content-management-shell course-activity-shell xj-stage-workspace" data-xj-space="teach" data-xj-scene="grading">
+  <header class="xj-page-header is-compact">
+    <div class="xj-page-header-copy">
+      <h1>实时课程活动</h1>
+      <span class="xj-pill" data-kind="{{ 'success' if actives else 'neutral' }}">{{ actives | length }} 个运行中</span>
+    </div>
+  </header>
+
+  <section class="xj-surface content-surface">
+    {% if actives %}
+    <div class="xj-table-wrap">
+      <table class="xj-table is-borderless">
+        <thead><tr><th scope="col">学生</th><th scope="col">当前题目</th><th scope="col">运行时长</th></tr></thead>
+        <tbody>
+          {% for active in actives %}
+          {% set uptime_text = (active.uptime.days | string) ~ ' 天 ' ~ ((active.uptime.seconds // 3600) | string) ~ ' 小时 ' ~ (((active.uptime.seconds // 60) % 60) | string) ~ ' 分钟' %}
+          {% set drawer_payload = {
+            'sheetId': 'activity-runtime',
+            'sheetKey': active.user.id | string,
+            'title': active.user.name,
+            'summary': active.challenge.module.name ~ ' · ' ~ active.challenge.name,
+            'fields': [
+              ['学生', active.user.name],
+              ['章节', active.challenge.module.name],
+              ['当前题目', active.challenge.name],
+              ['持续运行', uptime_text]
+            ],
+            'actions': [
+              {'label': '查看学生账号', 'href': generate_account_url(active.user.id, admin=True), 'primary': true}
+            ]
+          } %}
+          <tr data-xj-drawer-row data-xj-drawer-payload='{{ drawer_payload | tojson }}'>
+            <td><a class="xj-table-title" href="{{ generate_account_url(active.user.id, admin=True) }}">{{ active.user.name }}</a></td>
+            <td>{{ active.challenge.module.name }} · {{ active.challenge.name }}</td>
+            <td class="is-date"><span class="xj-pill" data-kind="success">{{ uptime_text }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="xj-empty-state">
+      <h2>当前没有运行中的练习</h2>
+      <p>学生启动实践环境后，实时状态会显示在这里。</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

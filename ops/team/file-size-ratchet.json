@@ -1,0 +1,19 @@
+{
+  "maxLines": 1500,
+  "roots": [
+    "dojo_plugin",
+    "services/deepseek-harness",
+    "services/agent-runtime/app",
+    "services/agent-runtime/lib"
+  ],
+  "extensions": [".py", ".ts", ".tsx", ".mjs"],
+  "exceptions": {
+    "dojo_plugin/learning/analytics.py": 1634,
+    "services/agent-runtime/lib/ai/providers.ts": 2014,
+    "services/agent-runtime/lib/cinematic/hardware-geometry.ts": 1966,
+    "services/agent-runtime/lib/generation/scene-generator.ts": 1687,
+    "services/agent-runtime/lib/server/cinematic-generation.ts": 2820,
+    "services/agent-runtime/lib/server/process-generation.ts": 2446,
+    "services/agent-runtime/lib/server/teacher-agent.ts": 2358
+  }
+}

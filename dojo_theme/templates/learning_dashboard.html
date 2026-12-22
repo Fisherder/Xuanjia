@@ -1,0 +1,656 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+{% set is_preview_student = xj_preview_active | default(false) %}
+{% set is_course_admin = dojo.is_admin() and not is_preview_student %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+{% set resources_href = ('/dojo/' ~ dojo.reference_id ~ '/course') if dojo.course else ('/' ~ dojo.reference_id ~ '?view=resources') %}
+
+{% block body_class %}learning-analysis-page student-learning-insights-page xj-page-course-grades{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}{{ dojo.name or dojo.id }} · 成绩掌握度{% endblock %}
+
+{% block xj_context_actions %}
+{% if not is_course_admin %}
+<a class="xj-btn xj-btn-secondary xj-btn-sm" href="/guide?course={{ dojo.reference_id | urlencode }}">{{ xj_icon('sparkles', size=14) }}<span>AI 助教</span></a>
+{% endif %}
+{% endblock %}
+
+{% block xj_s1_spine %}
+<nav class="xj-spine-nav" aria-label="课程视图脊柱">
+  <a class="xj-menu-item xj-spine-back" href="/{{ dojo.reference_id }}">{{ xj_icon('arrow-left', size=14) }}<span>返回课程主页</span></a>
+  <div class="xj-menu-divider"></div>
+  <a class="xj-menu-item" href="/{{ dojo.reference_id }}#xj-course-overview">概览与大纲</a>
+  <a class="xj-menu-item" href="/{{ dojo.reference_id }}#xj-syllabus-modules">章节模块</a>
+  <a class="xj-menu-item is-active" href="/dojo/{{ dojo.reference_id }}/learning" aria-current="page">成绩掌握度</a>
+  <a class="xj-menu-item" href="{{ resources_href }}">资料与说明</a>
+  <a class="xj-menu-item" href="{{ '/dojo/' ~ dojo.reference_id ~ '/admin/activity' if is_course_admin else '/feed' }}">课程动态</a>
+</nav>
+{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/student-learning-insights.css', v='student-insights-20261105-v4') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-insights-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .xj-insights-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .xj-insights-kpi-grid article {
+    padding: 14px 16px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .xj-insights-kpi-grid small {
+    font-size: 12px;
+    color: var(--cgpt-text-tertiary);
+  }
+  .xj-insights-kpi-grid strong {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .xj-insights-kpi-grid span {
+    font-size: 12.5px;
+    color: var(--cgpt-text-secondary);
+  }
+  .xj-insights-overview-grid,
+  .xj-insights-skills-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .xj-insights-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .xj-insights-panel {
+    padding: 18px 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .xj-insights-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .xj-insights-panel-head h2,
+  .xj-insights-panel-head h3 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-insights-panel-head p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--cgpt-text-secondary);
+  }
+  .xj-state-pills {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .xj-state-pill {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: transparent;
+    color: var(--cgpt-text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .xj-state-pill.is-active {
+    background: var(--cgpt-bg-active);
+    color: var(--cgpt-text-primary);
+    border-color: var(--cgpt-border-strong);
+  }
+  .xj-insights-pane[hidden] { display: none; }
+  .xj-insights-populated {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .xj-insights-populated[hidden],
+  .xj-insights-empty-card[hidden],
+  .xj-insights-panel[hidden] { display: none; }
+  .xj-insights-empty-card {
+    padding: 24px;
+  }
+  .xj-insights-empty-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .xj-insights-empty-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 560px;
+  }
+  .xj-insights-empty-copy h2 {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-insights-empty-copy p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--cgpt-text-secondary);
+    line-height: 1.55;
+  }
+  .xj-insights-empty-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sl-recommendations {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sl-recommendation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-subtle);
+  }
+  .sl-recent-list,
+  .sl-skill-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sl-recent-attempt,
+  .sl-skill-button,
+  .sl-related-attempt {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    color: var(--cgpt-text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .sl-recent-attempt:hover,
+  .sl-skill-button:hover,
+  .sl-skill-button.is-selected {
+    background: var(--cgpt-bg-hover);
+    border-color: var(--cgpt-border-strong);
+  }
+  .sl-recent-heading,
+  .sl-skill-heading,
+  .sl-related-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .sl-recent-meta,
+  .sl-skill-meta,
+  .sl-related-meta {
+    font-size: 12.5px;
+    color: var(--cgpt-text-secondary);
+  }
+  .sl-state-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 9999px;
+    font-size: 12px;
+    background: var(--cgpt-bg-composer);
+    color: var(--cgpt-text-secondary);
+  }
+  .sl-state-badge.is-completed { color: var(--cgpt-accent-brand); }
+  .sl-progress-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--cgpt-mastery-track, rgba(0,0,0,0.08));
+    overflow: hidden;
+  }
+  .sl-progress-track > i {
+    display: block;
+    height: 100%;
+    background: var(--cgpt-accent-brand);
+  }
+  .xj-attempt-sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .xj-sheet-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .xj-sheet-section h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-sheet-muted {
+    margin: 0;
+    font-size: 13px;
+    color: var(--cgpt-text-secondary);
+  }
+  .xj-sheet-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .xj-sheet-score-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--cgpt-bg-sidebar);
+    border: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-sheet-score-head strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .xj-sheet-score-head span { font-size: 12.5px; color: var(--cgpt-text-secondary); }
+  .xj-criterion-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+  }
+  .xj-criterion-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .xj-published-grades-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .xj-published-grade-card {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .xj-published-grade-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .xj-published-grade-head strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-published-grade-scores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .xj-published-grade-score-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+    font-size: 12.5px;
+    color: var(--cgpt-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .xj-published-grade-score-item b {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-published-grade-score-item.is-missing b {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cgpt-text-tertiary);
+  }
+  .xj-published-grade-comment {
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--cgpt-border-subtle);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--cgpt-text-secondary);
+  }
+  @media (max-width: 900px) {
+    .xj-insights-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .xj-insights-overview-grid,
+    .xj-insights-skills-grid { grid-template-columns: 1fr; }
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="learning-dashboard" class="xj-stage-editorial xj-insights-stage learning-analysis-shell" data-dojo-id="{{ dojo.reference_id }}" data-xj-space="learn" data-xj-scene="course" data-xj-dojo="{{ dojo.reference_id }}" data-xj-course-view="grades">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1>成绩掌握度</h1>
+    </div>
+  </header>
+
+  <div id="learning-dashboard-notice" class="learning-analysis-notice" role="status" hidden></div>
+
+  <section id="learning-published-grades" class="xj-insights-panel" aria-labelledby="learning-published-grades-title" data-testid="student-published-grades" hidden>
+    <header class="xj-insights-panel-head">
+      <div><h2 id="learning-published-grades-title">平时与实验作业成绩</h2></div>
+      <span id="learning-published-grades-meta" class="xj-pill" data-kind="neutral"></span>
+    </header>
+    <div id="learning-published-grades-list" class="xj-published-grades-grid"></div>
+  </section>
+
+  <section id="learning-dashboard-empty-state" class="xj-insights-panel xj-insights-empty-card" aria-labelledby="learning-empty-title" hidden>
+    <div class="xj-insights-empty-body">
+      <div class="xj-insights-empty-copy">
+        <h2 id="learning-empty-title">以阅读学习为主</h2>
+        <p id="learning-empty-desc">本课程暂无实践考核记录，请按章节大纲学习讲义与课件。</p>
+      </div>
+      <div class="xj-insights-empty-actions">
+        <a id="learning-empty-primary" class="xj-btn xj-btn-primary xj-btn-md" href="/{{ dojo.reference_id }}">返回课程大纲</a>
+        <a id="learning-empty-secondary" class="xj-btn xj-btn-secondary xj-btn-md" href="/{{ dojo.reference_id }}" hidden>返回课程大纲</a>
+      </div>
+    </div>
+  </section>
+
+  <div id="learning-dashboard-populated" class="xj-insights-populated" hidden>
+    <section class="xj-insights-kpi-grid sl-kpis" aria-label="学习摘要">
+      <article>
+        <small>必修进度</small>
+        <strong id="learning-progress-percent">—</strong>
+        <span id="learning-progress-value">正在读取学习进度</span>
+        <div id="learning-progress-track-wrap" class="sl-progress-track"><i id="learning-progress-track"></i></div>
+      </article>
+      <article>
+        <small>六维能力</small>
+        <strong id="learning-mastery-summary">—</strong>
+        <button id="learning-kpi-skills-btn" type="button" class="xj-btn xj-btn-ghost xj-btn-sm" style="align-self:flex-start;padding-left:0;" data-learning-tab="skills">查看能力画像</button>
+      </article>
+      <article>
+        <small>近期实践评分</small>
+        <strong id="learning-assessment-summary">—</strong>
+        <span id="learning-assessment-detail">正在读取评估结果</span>
+      </article>
+      <article>
+        <small>过程记录</small>
+        <strong id="learning-evidence-summary">—</strong>
+        <button id="learning-kpi-attempts-btn" type="button" class="xj-btn xj-btn-ghost xj-btn-sm" style="align-self:flex-start;padding-left:0;" data-learning-tab="attempts">查看学习记录</button>
+      </article>
+    </section>
+
+    <nav class="xj-segmented" id="learning-dashboard-tabs" role="tablist" aria-label="学习分析视图">
+      <button type="button" id="learning-path-tab" class="xj-segmented-item is-active" data-xj-tab-target="path" role="tab" aria-controls="learning-path" aria-selected="true">学习概览</button>
+      <button type="button" id="learning-skills-tab" class="xj-segmented-item" data-xj-tab-target="skills" role="tab" aria-controls="learning-skills" aria-selected="false">能力掌握</button>
+      <button type="button" id="learning-attempts-tab" class="xj-segmented-item" data-xj-tab-target="attempts" role="tab" aria-controls="learning-attempts" aria-selected="false">学习记录</button>
+    </nav>
+
+    <div class="sl-content">
+      <section id="learning-path" class="xj-insights-pane active show" role="tabpanel" aria-labelledby="learning-path-tab">
+        <div class="xj-insights-overview-grid">
+          <div class="xj-insights-stack">
+            <article id="learning-recommendations-panel" class="xj-insights-panel">
+              <header class="xj-insights-panel-head">
+                <div><h3>后续实践</h3><p id="learning-path-summary"></p></div>
+                <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/{{ dojo.reference_id }}">查看大纲</a>
+              </header>
+              <ul id="learning-recommendations" class="sl-recommendations"><li class="sl-loading" role="status">正在读取推荐实践…</li></ul>
+              <div id="learning-recommendations-empty" class="sl-empty" hidden>本课程暂时没有未完成的推荐题目。</div>
+            </article>
+            <article class="xj-insights-panel">
+              <header class="xj-insights-panel-head">
+                <div><h3>最近学习记录</h3></div>
+                <button id="learning-recent-all-btn" type="button" class="xj-btn xj-btn-ghost xj-btn-sm" data-learning-tab="attempts">全部记录</button>
+              </header>
+              <div id="learning-recent-attempts" class="sl-recent-list"><div class="sl-loading">正在读取学习记录…</div></div>
+            </article>
+          </div>
+          <article class="xj-insights-panel">
+            <header class="xj-insights-panel-head"><div><h3>六维能力画像</h3></div></header>
+            <div id="learning-overview-radar" class="sl-radar sl-radar-compact"></div>
+            <button id="learning-radar-detail-btn" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" data-learning-tab="skills">查看各维度与相关记录</button>
+          </article>
+        </div>
+      </section>
+
+      <section id="learning-skills" class="xj-insights-pane" role="tabpanel" aria-labelledby="learning-skills-tab" hidden>
+        <div class="xj-insights-skills-grid">
+          <article class="xj-insights-panel">
+            <header class="xj-insights-panel-head"><div><h2>六维能力画像</h2></div></header>
+            <div id="learning-radar" class="sl-radar"></div>
+            <div id="learning-skill-detail" class="sl-detail"><p class="sl-loading">正在读取维度详情…</p></div>
+          </article>
+          <article class="xj-insights-panel">
+            <header class="xj-insights-panel-head"><div><h3>能力维度</h3></div><span style="font-size:12.5px;color:var(--cgpt-text-tertiary);">6 个维度</span></header>
+            <div id="learning-skills-list" class="sl-skill-list"><div class="sl-loading">正在读取能力掌握…</div></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="learning-attempts" class="xj-insights-pane" role="tabpanel" aria-labelledby="learning-attempts-tab" hidden>
+        <div class="xj-filter-bar is-sticky">
+          <input id="learning-record-search" class="xj-input" style="max-width:260px;" type="search" placeholder="搜索题目或章节…" aria-label="搜索学习记录">
+          <div class="xj-state-pills" role="group" aria-label="按状态筛选学习记录">
+            <button type="button" class="xj-state-pill is-active" data-record-state-pill="all">全部状态</button>
+            <button type="button" class="xj-state-pill" data-record-state-pill="COMPLETED">已完成</button>
+            <button type="button" class="xj-state-pill" data-record-state-pill="IN_PROGRESS">进行中</button>
+            <button type="button" class="xj-state-pill" data-record-state-pill="SUBMITTED">已提交</button>
+            <button type="button" class="xj-state-pill" data-record-state-pill="NOT_STARTED">未开始</button>
+          </div>
+          <span id="learning-record-count" style="margin-left:auto;font-size:12.5px;color:var(--cgpt-text-tertiary);font-variant-numeric:tabular-nums;" aria-live="polite"></span>
+          <select id="learning-record-state" class="xj-sr-native" hidden tabindex="-1" aria-hidden="true">
+            <option value="all">全部状态</option>
+            <option value="COMPLETED">已完成</option>
+            <option value="IN_PROGRESS">进行中</option>
+            <option value="SUBMITTED">已提交</option>
+            <option value="NOT_STARTED">未开始</option>
+          </select>
+        </div>
+        <div class="xj-table-wrap">
+          <table class="xj-table is-borderless learning-analysis-table">
+            <thead>
+              <tr>
+                <th scope="col">实践题目</th>
+                <th scope="col">所属章节</th>
+                <th scope="col" class="is-num">学习次数</th>
+                <th scope="col">状态</th>
+                <th scope="col" class="is-num">本次评分</th>
+                <th scope="col" class="is-date">开始时间</th>
+              </tr>
+            </thead>
+            <tbody id="learning-attempt-list"><tr><td colspan="6">正在读取学习记录…</td></tr></tbody>
+          </table>
+        </div>
+        <div id="learning-attempts-empty" class="xj-empty-state" hidden>暂无符合条件的学习记录。</div>
+      </section>
+      <ul id="learning-catalog-list" hidden aria-hidden="true"></ul>
+    </div>
+
+    <details class="sl-policy" id="learning-dashboard-score-policy" style="font-size:13px;color:var(--cgpt-text-secondary);" hidden>
+      <summary style="cursor:pointer;font-weight:500;color:var(--cgpt-text-primary);">评分与数据说明</summary>
+      <p style="margin:8px 0 0;">能力掌握汇总当前课程的评估记录；单次评分反映本次实践表现。AI 智能评分为实践附加分，编程作业按本题评分量规计算。</p>
+    </details>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='aisecedu-toast-v1') }}"></script>
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/learning-skill-chart.js', v='student-insights-20261105-v4') }}"></script>
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/learning-dashboard.js', v='student-insights-20261217-v5') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var hiddenSelect = document.getElementById("learning-record-state");
+  var pills = document.querySelectorAll("[data-record-state-pill]");
+  pills.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var val = btn.getAttribute("data-record-state-pill");
+      pills.forEach(function (p) { p.classList.toggle("is-active", p === btn); });
+      if (hiddenSelect) {
+        hiddenSelect.value = val;
+        hiddenSelect.dispatchEvent(new Event("input", { bubbles: true }));
+        hiddenSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+  });
+
+  (function loadPublishedAssignmentGrades() {
+    var root = document.getElementById("learning-dashboard");
+    var section = document.getElementById("learning-published-grades");
+    var listEl = document.getElementById("learning-published-grades-list");
+    var metaEl = document.getElementById("learning-published-grades-meta");
+    if (!root || !section || !listEl) return;
+    var dojoRef = root.getAttribute("data-dojo-id") || "";
+    if (!dojoRef) return;
+
+    function esc(val) {
+      return String(val == null ? "" : val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtScore(val) {
+      if (val === null || val === undefined || val === "") return "";
+      var num = Number(val);
+      if (!Number.isFinite(num)) return String(val);
+      return Number.isInteger(num) ? String(num) : num.toFixed(1).replace(/\.0$/, "");
+    }
+
+    fetch("/pwncollege_api/v1/grading/courses/" + encodeURIComponent(dojoRef) + "/my-grades", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" }
+    })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (raw) {
+        if (!raw || raw.success === false) return;
+        var payload = raw.data && typeof raw.data === "object" ? raw.data : raw;
+        var columns = Array.isArray(payload.columns) ? payload.columns : [];
+        if (!columns.length) return;
+
+        var entriesRaw = payload.entries || payload.scores || {};
+        var entryByColId = {};
+        if (Array.isArray(entriesRaw)) {
+          entriesRaw.forEach(function (item) {
+            if (!item) return;
+            var key = item.columnId || item.column_id || item.columnKey || item.column_key;
+            if (key) entryByColId[String(key)] = item;
+          });
+        } else if (entriesRaw && typeof entriesRaw === "object") {
+          Object.keys(entriesRaw).forEach(function (k) {
+            entryByColId[String(k)] = entriesRaw[k];
+          });
+        }
+
+        var groups = [];
+        var groupIndex = {};
+        columns.forEach(function (col) {
+          var colId = String(col.id || col.columnId || col.columnKey || col.column_key || "");
+          var colKey = String(col.columnKey || col.column_key || col.key || colId);
+          var gKey = String(col.groupKey || col.group_key || colId || colKey);
+          var gTitle = String(col.groupTitle || col.group_title || col.title || colKey);
+          if (!Object.prototype.hasOwnProperty.call(groupIndex, gKey)) {
+            groupIndex[gKey] = groups.length;
+            groups.push({ key: gKey, title: gTitle, items: [] });
+          }
+          var entry = entryByColId[colId] || entryByColId[colKey] || col.entry || null;
+          var scoreVal = entry && typeof entry === "object" ? entry.score : (typeof entry === "number" ? entry : col.score);
+          var statusVal = entry && typeof entry === "object" ? String(entry.status || "") : "";
+          var commentVal = entry && typeof entry === "object" ? String(entry.comment || "") : String(col.comment || "");
+          groups[groupIndex[gKey]].items.push({
+            title: String(col.title || gTitle),
+            maxScore: col.maxScore != null ? col.maxScore : col.max_score,
+            score: scoreVal,
+            status: statusVal,
+            comment: commentVal.trim()
+          });
+        });
+
+        var numericScores = [];
+        var html = groups.map(function (group) {
+          var comments = [];
+          var scoreChips = group.items.map(function (item) {
+            var missing = item.score === null || item.score === undefined || item.score === "" || item.status === "MISSING";
+            if (!missing && Number.isFinite(Number(item.score))) {
+              numericScores.push(Number(item.score));
+            }
+            if (item.comment && comments.indexOf(item.comment) === -1) {
+              comments.push(item.comment);
+            }
+            var labelHtml = group.items.length > 1 ? "<span>" + esc(item.title) + "</span>" : "";
+            var valHtml = missing ? "<b>未交</b>" : "<b>" + esc(fmtScore(item.score)) + "</b>";
+            return "<span class=\"xj-published-grade-score-item" + (missing ? " is-missing" : "") + "\">" + labelHtml + valHtml + "</span>";
+          }).join("");
+          var commentHtml = comments.length
+            ? "<p class=\"xj-published-grade-comment\">" + esc(comments.join("；")) + "</p>"
+            : "";
+          return "<article class=\"xj-published-grade-card\">"
+            + "<div class=\"xj-published-grade-head\"><strong>" + esc(group.title) + "</strong></div>"
+            + "<div class=\"xj-published-grade-scores\">" + scoreChips + "</div>"
+            + commentHtml
+            + "</article>";
+        }).join("");
+
+        listEl.innerHTML = html;
+        if (metaEl) {
+          var avgText = numericScores.length
+            ? " · 均分 " + (numericScores.reduce(function (a, b) { return a + b; }, 0) / numericScores.length).toFixed(1)
+            : "";
+          metaEl.textContent = "已公布 " + groups.length + " 项" + avgText;
+        }
+        section.hidden = false;
+      })
+      .catch(function () {});
+  })();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+
+{% block body_class %}xj-page-lab-env{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}{{ '编码核验证据' if environment_teacher else '工程与核验' }}{% endblock %}
+
+{% block xj_context_actions %}
+{% if not environment_teacher %}
+<a class="xj-btn xj-btn-secondary xj-btn-sm" href="/workspace?service=code">{{ xj_icon('arrow-left', size=14) }}<span>返回编码环境</span></a>
+{% endif %}
+{% endblock %}
+
+{% block stylesheets %}
+{{ super() }}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/lab-environment.css', v='lab-results-20261130-v5') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-lab-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .xj-lab-stage .le-workspace {
+    padding: 20px 22px;
+    background: var(--cgpt-bg-primary);
+    border: 1px solid var(--cgpt-border-subtle);
+    border-radius: var(--cgpt-radius-card, 14px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .xj-lab-stage .le-workspace-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .xj-lab-stage .le-workspace-copy h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  .xj-lab-stage .le-workspace-copy p { margin: 0; font-size: 13.5px; color: var(--cgpt-text-secondary); }
+  .xj-lab-stage .le-command-bar,
+  .xj-lab-stage .le-primary-actions,
+  .xj-lab-stage .le-tool-actions,
+  .xj-lab-stage .le-history-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .xj-lab-stage .le-tabs {
+    display: inline-flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+    padding-bottom: 8px;
+  }
+  .xj-lab-stage .le-tabs button {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--cgpt-text-secondary);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .xj-lab-stage .le-tabs button[aria-selected="true"] {
+    background: var(--cgpt-bg-active);
+    color: var(--cgpt-text-primary);
+  }
+  .xj-lab-stage .le-tab-panel[hidden] { display: none; }
+  .xj-lab-stage .le-battle-panel {
+    border-radius: var(--cgpt-radius-card, 14px);
+    overflow: hidden;
+  }
+  .xj-lab-stage .le-trace-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  .xj-lab-stage .xj-pill-select-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .xj-lab-stage .le-source-code {
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--cgpt-bg-sidebar);
+    border: 1px solid var(--cgpt-border-subtle);
+    overflow-x: auto;
+    font-family: var(--cgpt-font-mono);
+    font-size: 13px;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="xj-stage-editorial xj-lab-stage le-shell" id="lab-environment" data-teacher="{{ 'true' if environment_teacher else 'false' }}" data-xj-space="{{ 'teach' if environment_teacher else 'learn' }}" data-xj-scene="player">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1>{{ '编码核验证据' if environment_teacher else '工程与核验' }}</h1>
+      <p id="lab-status" class="xj-page-desc" role="status" aria-live="polite">正在读取环境与核验结果…</p>
+    </div>
+  </header>
+
+  <section class="le-workspace" aria-labelledby="lab-workspace-title">
+    <header class="le-workspace-header">
+      <div class="le-workspace-copy">
+        <h2 id="lab-workspace-title">{{ '课程提交与核验结果' if environment_teacher else '核验结果总览' }}</h2>
+      </div>
+      {% if not environment_teacher %}
+      <div id="lab-controls" class="le-command-bar" hidden>
+        <div class="le-primary-actions">
+          <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-operation="check">公开自测</button>
+          <button type="button" class="xj-btn xj-btn-primary xj-btn-sm" data-operation="submit">提交核验</button>
+        </div>
+        <details class="le-tools">
+          <summary style="cursor:pointer;font-size:13px;color:var(--cgpt-text-secondary);">工程工具</summary>
+          <div class="le-tools-body" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+            <p id="lab-meta" style="margin:0;font-size:12.5px;color:var(--cgpt-text-secondary);"></p>
+            <div class="le-tool-actions">
+              <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-operation="health">环境检查</button>
+              <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-operation="snapshot">保存代码快照</button>
+              <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-operation="history">恢复代码</button>
+            </div>
+            <p style="margin:0;font-size:12px;color:var(--cgpt-text-tertiary);">恢复前会预览文件范围，并自动保存当前代码。</p>
+            <div id="lab-recovery" class="le-recovery"></div>
+          </div>
+        </details>
+      </div>
+      {% endif %}
+    </header>
+
+    <div class="le-tabs" role="tablist" aria-label="核验工作区">
+      <button type="button" id="lab-tab-submit" role="tab" aria-controls="lab-panel-submit" aria-selected="{{ 'false' if environment_teacher else 'true' }}" tabindex="{{ '-1' if environment_teacher else '0' }}" data-lab-tab="submit">核验结果</button>
+      <button type="button" id="lab-tab-history" role="tab" aria-controls="lab-panel-history" aria-selected="{{ 'true' if environment_teacher else 'false' }}" tabindex="{{ '0' if environment_teacher else '-1' }}" data-lab-tab="history">提交记录</button>
+      {% if not environment_teacher %}<button type="button" id="lab-tab-check" role="tab" aria-controls="lab-panel-check" aria-selected="false" tabindex="-1" data-lab-tab="check">公开自测</button>{% endif %}
+    </div>
+
+    {% if not environment_teacher %}
+    <section id="lab-panel-check" class="le-tab-panel" role="tabpanel" aria-labelledby="lab-tab-check" data-lab-panel="check" hidden>
+      <div id="lab-check-summary" class="le-run-summary" aria-live="polite"></div>
+      <div id="lab-check-arena-slot">
+        <div id="lab-shared-arena" class="le-linked-arena" hidden>
+          <div class="le-case-toolbar" aria-label="选择边界用例"><div id="lab-check-cases"></div></div>
+          <div class="le-trace-workspace">
+            <section class="le-trace-source-panel" aria-labelledby="lab-trace-source-title">
+              <header class="le-trace-source-header"><div><h3 id="lab-trace-source-title">学生源码</h3><span id="lab-trace-file">源码文件</span></div><span id="lab-trace-line" class="le-status">等待执行轨迹</span></header>
+              <div id="lab-trace-source" class="le-trace-source" tabindex="0" aria-label="实际执行源码与当前行"><p class="le-trace-empty">运行自测后，显示本次代码和逐行执行轨迹。</p></div>
+              <div class="le-trace-source-footer"><span id="lab-trace-version">尚无本次源码快照</span><span id="lab-trace-locals"></span></div>
+            </section>
+            <section class="le-battle-panel xj-viewport-obsidian" data-xj-isolate="runtime" aria-labelledby="lab-battle-title">
+              <header class="le-panel-header xj-obsidian-bar"><div class="le-panel-heading"><h3 id="lab-battle-title">边界攻防演示</h3><span id="lab-battle-state" class="le-status" data-state="pending">等待实际执行</span></div></header>
+              <div id="lab-battle-stage" class="le-battle-stage" style="contain: strict; isolation: isolate;">
+                <canvas id="lab-battle-canvas" tabindex="0" aria-label="边界缓冲区与内存观察"></canvas>
+                <div id="lab-battle-labels" class="le-battle-labels" aria-hidden="true"></div>
+                <div id="lab-battle-fallback" class="le-battle-fallback" hidden>当前浏览器暂不能显示三维演示。源码步骤和实际内存变化仍可查看。</div>
+              </div>
+              <div id="lab-trace-bytes" class="le-trace-bytes" aria-label="实际缓冲区字节"></div>
+            </section>
+          </div>
+          <div class="le-trace-controls" role="group" aria-label="执行轨迹播放控制">
+            <button type="button" id="lab-trace-play" class="xj-btn xj-btn-secondary xj-btn-sm" disabled>播放</button>
+            <button type="button" id="lab-trace-prev" class="xj-btn xj-btn-ghost xj-btn-sm" aria-label="上一步" disabled>上一步</button>
+            <button type="button" id="lab-trace-next" class="xj-btn xj-btn-ghost xj-btn-sm" aria-label="下一步" disabled>单步</button>
+            <input type="range" id="lab-trace-progress" min="0" max="0" value="0" step="1" aria-label="定位执行步骤" disabled>
+            <span id="lab-trace-position" class="le-trace-position" style="font-variant-numeric:tabular-nums;">0 / 0</span>
+            <button type="button" id="lab-battle-replay" class="xj-btn xj-btn-ghost xj-btn-sm" disabled>重放</button>
+          </div>
+          <p id="lab-battle-caption" class="le-battle-caption" aria-live="polite">选择输入并运行自测，查看实际代码执行与内存变化。</p>
+        </div>
+      </div>
+      <section class="le-check-section" aria-labelledby="lab-checks-title"><div class="le-section-heading"><h3 id="lab-checks-title">检测项目</h3></div><div id="lab-check-tests"></div></section>
+    </section>
+    {% endif %}
+
+    <section id="lab-panel-submit" class="le-tab-panel" role="tabpanel" aria-labelledby="lab-tab-submit" data-lab-panel="submit"{% if environment_teacher %} hidden{% endif %}>
+      <div id="lab-result-bar" class="le-result-bar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;" hidden>
+        <div class="le-result-picker" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:13px;color:var(--cgpt-text-secondary);">当前结果</span>
+          <div id="xj-lab-result-pills" class="xj-pill-select-group" data-mirror-select="lab-result-select"></div>
+          <select id="lab-result-select" class="xj-sr-native" aria-label="切换查看的核验记录" hidden tabindex="-1" aria-hidden="true"></select>
+        </div>
+        <button type="button" id="lab-result-sync" class="xj-btn xj-btn-secondary xj-btn-sm">刷新结果</button>
+      </div>
+      <div id="lab-submit-summary" class="le-run-summary" aria-live="polite"></div>
+      <ol id="lab-verification-path" class="le-verification-path" aria-label="正式核验流程" hidden>
+        <li data-evidence-step="source"><span class="le-evidence-number">1</span><div><strong>源码快照</strong><span>读取已保存的文件</span></div></li>
+        <li data-evidence-step="checks"><span class="le-evidence-number">2</span><div><strong>运行检查</strong><span>按题目约定执行</span></div></li>
+        <li data-evidence-step="record"><span class="le-evidence-number">3</span><div><strong>结果归档</strong><span>关联源码与反馈</span></div></li>
+      </ol>
+      {% if not environment_teacher %}<div id="lab-submit-arena-slot"></div>{% endif %}
+      <div id="lab-submission-summary" class="le-submission-summary"></div>
+      <section id="lab-grading" class="le-grading" hidden aria-label="核验成绩与 AI 评判"></section>
+      <div id="lab-submit-tests" class="le-submission-tests"></div>
+      <section id="lab-detail" class="le-source-panel" hidden tabindex="-1" aria-label="本次核验保存的源码">
+        <div class="le-section-heading"><h3>源码快照</h3></div>
+        <div id="lab-source-files" class="le-source-tabs" aria-label="源码文件"></div>
+        <pre id="lab-source" class="le-source-code"></pre>
+      </section>
+    </section>
+
+    <section id="lab-panel-history" class="le-tab-panel" role="tabpanel" aria-labelledby="lab-tab-history" data-lab-panel="history"{% if not environment_teacher %} hidden{% endif %}>
+      <header class="le-workspace-header">
+        <div><h3 style="margin:0 0 2px;font-size:15px;font-weight:600;">提交记录</h3><p id="lab-history-count" style="margin:0;font-size:13px;color:var(--cgpt-text-secondary);">正在读取记录…</p></div>
+        <div class="le-history-actions">
+          <div id="xj-lab-task-pills" class="xj-pill-select-group" data-mirror-select="lab-task-filter"></div>
+          <select id="lab-task-filter" class="xj-sr-native" aria-label="按题目筛选提交记录" hidden tabindex="-1" aria-hidden="true"><option value="">全部题目</option></select>
+          <button type="button" id="lab-refresh" class="xj-btn xj-btn-secondary xj-btn-sm">刷新记录</button>
+        </div>
+      </header>
+      <div class="xj-table-wrap" tabindex="0" aria-label="正式核验记录，可横向滚动">
+        <table class="xj-table is-borderless le-record-table">
+          <thead>
+            <tr>
+              <th scope="col">题目</th>
+              <th scope="col" class="is-date">时间 / 学生</th>
+              <th scope="col">结果</th>
+              <th scope="col" class="is-num">成绩 / 通过项</th>
+              <th scope="col">源码版本</th>
+              <th scope="col">环境 / 测试版本</th>
+              <th scope="col" class="is-actions">详情</th>
+            </tr>
+          </thead>
+          <tbody id="lab-submissions"></tbody>
+        </table>
+      </div>
+    </section>
+
+    {% if not environment_teacher %}
+    <details class="le-raw-output"><summary style="cursor:pointer;font-size:13px;color:var(--cgpt-text-secondary);">原始运行输出</summary><pre id="lab-result" class="le-source-code" hidden></pre></details>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+{% if not environment_teacher %}
+<script>
+(function () {
+  var root = document.getElementById('lab-environment');
+  if (!root) return;
+  var threeSrc = "{{ url_for('views.themes', path='js/vendor/three-r150.min.js', v='lab-results-20261130-v5') }}";
+  var battleSrc = "{{ url_for('views.themes', path='js/dojo/lab-battle.js', v='lab-results-20261130-v5') }}";
+  var loaded = false;
+  var loading = null;
+  var latest = {};
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = false;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.body.appendChild(script);
+    });
+  }
+  function replay() {
+    ['lab:running', 'lab:record', 'lab:results', 'lab:error', 'lab:case', 'lab:tab'].forEach(function (name) {
+      if (Object.prototype.hasOwnProperty.call(latest, name)) {
+        root.dispatchEvent(new CustomEvent(name, {detail: latest[name]}));
+      }
+    });
+  }
+  function ensureBattle() {
+    if (loaded) return Promise.resolve();
+    if (loading) return loading;
+    loading = Promise.all([loadScript(threeSrc), loadScript(battleSrc)])
+      .then(function () { loaded = true; replay(); })
+      .catch(function () { loading = null; });
+    return loading;
+  }
+  ['lab:running', 'lab:record', 'lab:results', 'lab:error', 'lab:case', 'lab:tab'].forEach(function (name) {
+    root.addEventListener(name, function (event) {
+      if (loaded) return;
+      latest[name] = event.detail;
+      if (name === 'lab:tab' && event.detail && event.detail.tab === 'check') ensureBattle();
+      var arena = document.getElementById('lab-shared-arena');
+      if (name === 'lab:case' && ((event.detail && event.detail.result) || (arena && !arena.hidden))) ensureBattle();
+      if (name === 'lab:results' && event.detail && event.detail.detail && event.detail.detail.visualCases) ensureBattle();
+    });
+  });
+  var checkTab = document.getElementById('lab-tab-check');
+  if (checkTab) checkTab.addEventListener('click', ensureBattle, {once: true});
+})();
+</script>
+{% endif %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/lab-environment.js', v='lab-results-20261217-v5') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("[data-mirror-select]").forEach(function (host) {
+    var sel = document.getElementById(host.getAttribute("data-mirror-select"));
+    if (!sel) return;
+    function render() {
+      var opts = Array.from(sel.options || []).slice(0, 8);
+      host.innerHTML = opts.map(function (o) {
+        return "<button type='button' class='xj-pill' data-active='" + String(o.selected) + "' data-val='" + String(o.value).replace(/'/g, "&#39;") + "'>" + String(o.textContent || "").replace(/</g, "&lt;") + "</button>";
+      }).join("");
+      host.querySelectorAll("button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          sel.value = btn.getAttribute("data-val");
+          sel.dispatchEvent(new Event("input", { bubbles: true }));
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+          render();
+        });
+      });
+    }
+    new MutationObserver(render).observe(sel, { childList: true });
+    sel.addEventListener("change", render);
+    render();
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon %}
+
+{% block body_class %}teaching-artifact-page{% if artifact_embedded %} artifact-cocreation-embed{% endif %}{% endblock %}
+{% block xj_archetype %}studio{% endblock %}
+{% block xj_context_title %}{{ artifact.title }}{% endblock %}
+{% block xj_stage_class %}xj-stage-locked{% endblock %}
+{% block navigation %}{% if not artifact_embedded %}{{ super() }}{% endif %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/teaching-job-progress.css', v='courseware-studio-20261003') }}">
+<link rel="stylesheet" href="{{ url_for('views.themes', path='css/artifact-workspace.css', v='dark-theme-20261003-v1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% set artifact_metadata %}
+<nav class="artifact-breadcrumb" aria-label="当前位置"><a id="artifact-course-link" href="{{ artifact_return_to }}">{{ '我的创作' if artifact_is_personal else '课程' }}</a>{{ icon('chevron-right') }}<a id="artifact-module-link" href="#" hidden>章节</a><span id="artifact-module-separator" hidden>{{ icon('chevron-right') }}</span><span id="artifact-type-label">教学内容</span></nav>
+<p class="artifact-workspace-meta"><span id="artifact-meta">正在读取内容信息…</span><span id="artifact-visibility-badge" class="artifact-visibility-badge xj-pill">正在确认可见性</span></p>
+{% endset %}
+<div id="teaching-artifact" class="artifact-detail-shell" data-artifact-id="{{ artifact.id }}" data-viewer-role="{{ artifact_viewer_role }}" data-return-role="{{ artifact_return_role }}" data-personal="{{ 'true' if artifact_is_personal else 'false' }}" data-return-to="{{ artifact_return_to }}" data-inspector-open="false" data-preview-state="pending" data-xj-space="{{ 'teach' if artifact_viewer_role == 'teacher' else 'learn' }}" data-xj-scene="{{ 'library' if artifact_viewer_role == 'teacher' else 'evidence' }}">
+  <header class="artifact-detail-header">
+    <a id="artifact-back-link" href="{{ artifact_return_to }}" class="artifact-back xj-icon-btn xj-icon-btn-sm" aria-label="{{ '返回教师工作区' if artifact_return_role == 'teacher' else ('返回我的创作' if artifact_is_personal else '返回学习进展') }}">
+      {{ icon('arrow-left') }}
+    </a>
+    <div class="artifact-heading-copy">
+      <h1 id="artifact-title" class="{{ 'sr-only' if not artifact_embedded else '' }}" title="{{ artifact.title }}">{{ artifact.title }}</h1>
+      {% if artifact_viewer_role != 'teacher' and not artifact_is_personal %}<div hidden>{{ artifact_metadata }}</div>{% endif %}
+    </div>
+    <div class="artifact-detail-actions">
+      {% if artifact_viewer_role == 'teacher' %}
+      <a class="artifact-header-button xj-btn xj-btn-ghost xj-btn-sm" aria-label="在 AI 共创中编辑" href="/teacher?artifact={{ artifact.id | urlencode }}&amp;intent=refine_slide&amp;returnTo={{ request.full_path | urlencode }}">{{ icon('sparkles') }}<span>AI 共创编辑</span></a>
+      <a class="artifact-header-button xj-btn xj-btn-ghost xj-btn-sm" aria-label="存入素材库" href="{{ url_for('pwncollege_learning.teacher_material_library', sourceKind='artifact', sourceId=artifact.id) }}">{{ icon('book') }}<span>存入素材库</span></a>
+      <button id="artifact-progress-toggle" class="artifact-header-button artifact-progress-toggle xj-btn xj-btn-ghost xj-btn-sm" type="button" aria-controls="artifact-inspector" title="展开生成与调整进度" hidden>{{ icon('tasks') }}<span>任务进度</span></button>
+      <button id="artifact-student-preview" class="artifact-header-button xj-btn xj-btn-secondary xj-btn-sm" type="button" aria-pressed="false" aria-label="学生视角">
+        {{ icon('eye') }}<span>学生视角</span>
+      </button>
+      <button id="artifact-inspector-toggle" class="artifact-header-button xj-btn xj-btn-primary xj-btn-sm" type="button" aria-expanded="false" aria-controls="artifact-inspector" aria-label="调整与信息">
+        {{ icon('sliders') }}<span>调整与版本</span>
+      </button>
+      {% elif artifact_is_personal %}
+      <button id="artifact-inspector-toggle" class="artifact-header-button xj-btn xj-btn-secondary xj-btn-sm" type="button" aria-expanded="false" aria-controls="artifact-inspector" aria-label="版本与操作">
+        {{ icon('history') }}<span>版本与操作</span>
+      </button>
+      {% elif artifact_return_role == 'teacher' %}
+      <a id="artifact-continue-link" class="artifact-header-button xj-btn xj-btn-secondary xj-btn-sm" href="{{ artifact_return_to }}">{{ icon('arrow-left') }}<span>返回教师工作区</span></a>
+      {% else %}
+      <a id="artifact-continue-link" class="artifact-publish-button xj-btn xj-btn-primary xj-btn-sm" href="{{ artifact_return_to }}"><span>继续学习</span>{{ icon('arrow-right') }}</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="artifact-detail-grid">
+    <section id="artifact-task-stage" class="artifact-task-stage" aria-label="生成与调整任务">
+      <div id="artifact-task-progress-slot"></div>
+      <p id="artifact-task-empty" role="status">正在读取任务状态…</p>
+    </section>
+    <section id="artifact-preview-panel" class="artifact-preview-panel" aria-label="课件与演示预览" hidden>
+      <div id="artifact-preview-placeholder" class="artifact-preview-placeholder" aria-busy="false" hidden>
+        <span class="artifact-preview-loader">{{ icon('layer-group') }}</span>
+        <h2>正在准备阅读器</h2>
+        <p>正在加载预览…</p>
+        {% if artifact_viewer_role == 'teacher' or artifact_is_personal %}<button id="artifact-placeholder-progress" class="artifact-header-button xj-btn xj-btn-secondary xj-btn-sm" type="button" hidden>查看详细进度</button>{% endif %}
+        <span class="artifact-preview-loading-line" aria-hidden="true"><span></span></span>
+        <button id="artifact-preview-retry" class="artifact-preview-retry xj-btn xj-btn-secondary xj-btn-sm" type="button" hidden>{{ icon('refresh') }}重新加载预览</button>
+      </div>
+      <div id="artifact-text-preview" class="artifact-text-preview" aria-live="polite" hidden></div>
+      <iframe id="artifact-preview" title="教学内容预览" sandbox="allow-scripts allow-forms allow-downloads allow-modals" allow="fullscreen" allowfullscreen referrerpolicy="no-referrer" hidden></iframe>
+    </section>
+
+    {% if artifact_viewer_role == 'teacher' or artifact_is_personal %}
+    <button id="artifact-inspector-backdrop" class="artifact-inspector-backdrop" type="button" aria-label="关闭内容信息" tabindex="-1"></button>
+    <aside id="artifact-inspector" class="artifact-revision-panel" aria-label="内容调整与版本信息" aria-hidden="true" inert>
+      <header class="artifact-inspector-header">
+        <div><h2>{{ '调整与版本' if artifact_viewer_role == 'teacher' else '版本与操作' }}</h2><p id="artifact-inspector-summary">正在读取当前版本…</p>{{ artifact_metadata }}</div>
+        <button id="artifact-inspector-close" class="xj-icon-btn xj-icon-btn-sm" type="button" aria-label="关闭内容信息">{{ icon('close') }}</button>
+      </header>
+
+      <nav class="artifact-inspector-tabs" role="tablist" aria-label="内容信息分类">
+        {% if artifact_viewer_role == 'teacher' %}
+        <button id="artifact-tab-revise" type="button" role="tab" data-artifact-tab="revise" aria-selected="true" aria-controls="artifact-panel-revise">{{ icon('sparkles') }}调整</button>
+        {% endif %}
+        <button id="artifact-tab-progress" type="button" role="tab" data-artifact-tab="progress" aria-selected="false" aria-controls="artifact-panel-progress">{{ icon('tasks') }}进度</button>
+        <button id="artifact-tab-versions" type="button" role="tab" data-artifact-tab="versions" aria-selected="{{ 'false' if artifact_viewer_role == 'teacher' else 'true' }}" aria-controls="artifact-panel-versions">{{ icon('history') }}版本</button>
+        {% if artifact_viewer_role == 'teacher' %}
+        <button id="artifact-tab-sources" type="button" role="tab" data-artifact-tab="sources" aria-selected="false" aria-controls="artifact-panel-sources">{{ icon('file-text') }}来源</button>
+        {% endif %}
+      </nav>
+
+      <div class="artifact-inspector-content">
+        <div id="artifact-operation-status" class="artifact-operation-status" role="status" aria-live="polite" aria-atomic="true" hidden>
+          <span class="artifact-operation-icon">{{ icon('refresh') }}</span>
+          <span class="artifact-operation-copy"><strong id="artifact-operation-title">正在处理</strong><small id="artifact-operation-detail">请稍候…</small></span>
+        </div>
+        <section id="artifact-panel-progress" class="artifact-inspector-panel" role="tabpanel" aria-labelledby="artifact-tab-progress" data-artifact-panel="progress" hidden>
+          <div id="artifact-sidebar-progress-slot"><section id="artifact-job-progress" class="artifact-job-progress" aria-label="生成与调整进度" hidden></section></div>
+          <p id="artifact-progress-empty" class="artifact-job-note">当前没有生成或调整任务。</p>
+        </section>
+        {% if artifact_viewer_role == 'teacher' %}
+        <section id="artifact-panel-revise" class="artifact-inspector-panel" role="tabpanel" aria-labelledby="artifact-tab-revise" data-artifact-panel="revise">
+          <div class="artifact-panel-heading"><span>自然语言调整</span><h3>告诉 AI 这版要如何改</h3><p>当前版本会保留，新结果将作为下一版本生成并可 Diff 对比。</p></div>
+          <textarea id="artifact-instruction" class="xj-input" rows="5" maxlength="16000" placeholder="例如：缩短理论讲解，补充一个真实案例，并在结尾增加理解检查。"></textarea>
+          <div class="artifact-revise-suggestions" aria-label="常用调整">
+            <button type="button" class="xj-pill" data-revision-suggestion="压缩文字密度，保留关键信息，并让每一页只表达一个核心观点。">精简内容</button>
+            <button type="button" class="xj-pill" data-revision-suggestion="增加一个贴近真实场景的完整案例，并明确展示分析过程与结论。">补充案例</button>
+            <button type="button" class="xj-pill" data-revision-suggestion="优化页面层次、对比度和信息可视化，让投屏与小屏阅读都更清晰。">优化呈现</button>
+          </div>
+          <div id="artifact-debate-history" hidden></div>
+          <button id="artifact-revise" class="artifact-revise-button xj-btn xj-btn-secondary" type="button">{{ icon('sparkles') }}生成新版本</button>
+        </section>
+        {% endif %}
+
+        <section id="artifact-panel-versions" class="artifact-inspector-panel" role="tabpanel" aria-labelledby="artifact-tab-versions" data-artifact-panel="versions" {{ '' if artifact_viewer_role != 'teacher' else 'hidden' }}>
+          <div class="artifact-panel-heading"><span>{{ '质量与历史' if artifact_viewer_role == 'teacher' else '创作历史' }}</span><h3>版本记录</h3><p>{{ '查看发布检查结果，并在需要时比较或恢复旧版本。' if artifact_viewer_role == 'teacher' else '每次继续完善都会保留为新版本，你可以随时查看之前的创作。' }}</p></div>
+          {% if artifact_viewer_role == 'teacher' %}
+          <div id="artifact-validation"></div>
+          {% endif %}
+          <ol id="artifact-history" class="artifact-history"></ol>
+          {% if artifact_is_personal %}
+          <div class="artifact-personal-actions xj-cta-row" aria-label="个人成果操作">
+            <button id="artifact-rename" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">{{ icon('edit') }}重命名</button>
+            <button id="artifact-request-review" class="xj-btn xj-btn-secondary xj-btn-sm" type="button">{{ icon('check') }}提交教师审阅</button>
+            <button id="artifact-delete" class="xj-btn xj-btn-danger-ghost xj-btn-sm" type="button">{{ icon('trash') }}删除创作</button>
+          </div>
+          {% endif %}
+          <section id="artifact-compare" class="artifact-compare" hidden>
+            <div class="artifact-compare-heading"><h3 id="artifact-compare-title">版本比较</h3><button id="artifact-close-compare" class="xj-btn xj-btn-ghost xj-btn-sm" type="button">关闭比较</button></div>
+            <div id="artifact-compare-changes" class="artifact-compare-changes"></div>
+            <details><summary>查看两个版本的完整数据</summary><div class="artifact-compare-grid">
+              <div><strong>所选版本</strong><pre id="artifact-compare-source"></pre></div>
+              <div><strong>当前版本</strong><pre id="artifact-compare-current"></pre></div>
+            </div></details>
+          </section>
+        </section>
+
+        {% if artifact_viewer_role == 'teacher' %}
+        <section id="artifact-panel-sources" class="artifact-inspector-panel" role="tabpanel" aria-labelledby="artifact-tab-sources" data-artifact-panel="sources" hidden>
+          <div class="artifact-panel-heading"><span>可追溯信息</span><h3>来源与目标</h3><p>确认本版本使用的课程材料与上下文范围。</p></div>
+          <div id="artifact-sources" class="artifact-source-list"></div>
+        </section>
+        {% endif %}
+      </div>
+      <footer class="artifact-inspector-footer">
+        <div class="artifact-preview-actions xj-cta-row">
+          <button id="artifact-preview-reload" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" title="重新加载预览">{{ icon('refresh') }}<span>重新加载</span></button>
+          <button id="artifact-preview-fullscreen" class="xj-btn xj-btn-secondary xj-btn-sm" type="button" title="全屏查看工作区"><span>全屏工作区</span></button>
+          {% if artifact_viewer_role == 'teacher' %}<button id="artifact-request-publish" class="artifact-publish-button xj-btn xj-btn-secondary xj-btn-sm" type="button"><span>发布</span></button>{% endif %}
+        </div>
+        <strong id="artifact-preview-state-label" role="status" aria-live="polite">正在准备预览</strong>
+        <small id="artifact-preview-hint" hidden></small>
+      </footer>
+    </aside>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/core/teaching-command.js', v='courseware-studio-20261003') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='courseware-studio-20261003') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/core/teaching-job-progress.js', v='courseware-studio-20261003') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/core/artifact-diff.js', v='cocreation-v2') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/teaching-artifact.js', v='courseware-studio-20261003') }}"></script>
+{% endblock %}

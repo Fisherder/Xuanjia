@@ -1,0 +1,16 @@
+ChallengeResponseAuthentication no
+PasswordAuthentication no
+UsePAM yes
+UseDNS no
+LoginGraceTime 20
+MaxStartups 256:30:512
+ClientAliveInterval 30
+ClientAliveCountMax 3
+
+Subsystem sftp    /run/dojo/libexec/sftp-server
+
+Match User hacker
+      AuthorizedKeysCommand /opt/sshd/auth.py %t %k
+      AuthorizedKeysCommandUser root
+      X11Forwarding no
+      AllowTcpForwarding no

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block body_class %}xj-page-iframe{% endblock %}
+{% block xj_archetype %}player{% endblock %}
+{% block xj_context_title %}实训视口{% endblock %}
+
+{% block stylesheets %}
+{{ super() }}
+<style>
+@layer page-views {
+  .xj-iframe-shell {
+    width: 100%;
+    height: calc(100dvh - 52px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cgpt-bg-primary);
+  }
+  .xj-iframe-shell.is-active {
+    background: var(--cgpt-obsidian-bg, #0d0d0d);
+  }
+  .xj-iframe-shell iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .xj-iframe-empty {
+    max-width: 440px;
+    padding: 28px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-primary);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+  .xj-iframe-empty h1 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--cgpt-text-primary);
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="xj-iframe-shell {{ 'is-active xj-viewport-obsidian' if active else '' }}" {% if active %}data-xj-isolate="runtime"{% endif %} data-xj-space="learn" data-xj-scene="player">
+  {% if active %}
+  <iframe id="workspace_iframe" name="{{ iframe_name }}" src="{{ iframe_src }}" referrerpolicy="no-referrer"></iframe>
+  {% else %}
+  <section class="xj-iframe-empty">
+    <h1>当前没有活动练习会话</h1>
+    <p style="margin:0;font-size:14px;color:var(--cgpt-text-secondary);">请先从课程章节启动一道实训题目。</p>
+    <a class="xj-btn xj-btn-primary xj-btn-md" href="/student">返回学习中枢</a>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+{% block scripts %}{{ super() }}{% endblock %}

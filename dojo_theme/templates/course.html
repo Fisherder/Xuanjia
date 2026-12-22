@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+{% set is_preview_student = xj_preview_active | default(false) %}
+{% set is_course_admin = dojo.is_admin(user) and not is_preview_student %}
+
+{% block body_class %}xj-page-course-info{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}{{ dojo.name or dojo.id }} · 资料与说明{% endblock %}
+
+{% block xj_s1_spine %}
+<nav class="xj-spine-nav" aria-label="课程视图脊柱">
+  <a class="xj-menu-item xj-spine-back" href="/{{ dojo.reference_id }}">{{ xj_icon('arrow-left', size=14) }}<span>返回课程主页</span></a>
+  <div class="xj-menu-divider"></div>
+  <a class="xj-menu-item" href="/{{ dojo.reference_id }}#xj-course-overview">概览与大纲</a>
+  <a class="xj-menu-item" href="/{{ dojo.reference_id }}#xj-syllabus-modules">章节模块</a>
+  {% if user %}<a class="xj-menu-item" href="/dojo/{{ dojo.reference_id }}/learning">成绩掌握度</a>{% endif %}
+  <a class="xj-menu-item is-active" href="/dojo/{{ dojo.reference_id }}/course" aria-current="page">资料与说明</a>
+  <a class="xj-menu-item" href="{{ '/dojo/' ~ dojo.reference_id ~ '/admin/activity' if is_course_admin else '/feed' }}">课程动态</a>
+</nav>
+{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-course-info-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .xj-course-panel {
+    max-width: var(--cgpt-thread-max-width, 768px);
+    padding: 22px 24px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+  }
+  .xj-course-pane[hidden] { display: none; }
+  .xj-inline-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-sidebar);
+    font-size: 13.5px;
+    color: var(--cgpt-text-primary);
+  }
+  .xj-inline-alert.is-danger { border-color: var(--cgpt-status-danger); }
+  .xj-inline-alert.is-success { border-color: var(--cgpt-accent-brand); }
+  .xj-setup-list {
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .setup-complete { color: var(--cgpt-accent-brand); }
+  .setup-incomplete { color: var(--cgpt-status-danger); }
+  .setup-unknown { color: var(--cgpt-text-secondary); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="xj-stage-editorial xj-course-info-stage" data-xj-space="learn" data-xj-scene="course" data-xj-dojo="{{ dojo.reference_id | e }}">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <h1>{{ dojo.name or dojo.id }}</h1>
+    </div>
+  </header>
+
+  <div class="xj-segmented" role="tablist" aria-label="课程资料分页">
+    <button type="button" class="xj-segmented-item is-active" id="course-syllabus-tab" data-course-tab="syllabus" role="tab" aria-controls="syllabus" aria-selected="true">课程大纲</button>
+    {% if user %}
+      {% if dojo.course.scripts and dojo.course.scripts.grade %}
+      <button type="button" class="xj-segmented-item" id="course-grades-tab" data-course-tab="grades" role="tab" aria-controls="grades" aria-selected="false">成绩单</button>
+      {% endif %}
+      <button type="button" class="xj-segmented-item" id="course-identity-tab" data-course-tab="identity" role="tab" aria-controls="identity" aria-selected="false">学号身份</button>
+      <button type="button" class="xj-segmented-item" id="course-setup-tab" data-course-tab="setup" role="tab" aria-controls="setup" aria-selected="false">环境与设置</button>
+    {% endif %}
+  </div>
+
+  <div class="xj-course-panel xj-prose" id="v-pills-tabContent" data-xj-ask-surface="true">
+    <section class="xj-course-pane active show" id="syllabus" data-course-pane="syllabus" role="tabpanel" aria-labelledby="course-syllabus-tab">
+      {% if dojo.course.syllabus %}
+        {{ dojo.course.syllabus | markdown }}
+      {% else %}
+        <p style="color:var(--cgpt-text-secondary);margin:0;">本课程尚未添加扩展大纲说明，请返回课程主页查看章节安排。</p>
+      {% endif %}
+    </section>
+
+    {% if user %}
+      {% if dojo.course.scripts and dojo.course.scripts.grade %}
+      <section class="xj-course-pane" id="grades" data-course-pane="grades" role="tabpanel" aria-labelledby="course-grades-tab" hidden>
+        <p style="color:var(--cgpt-text-secondary);margin:0;">正在加载成绩…</p>
+      </section>
+      {% endif %}
+
+      <section class="xj-course-pane" id="identity" data-course-pane="identity" role="tabpanel" aria-labelledby="course-identity-tab" hidden>
+        <form method="post" id="identity-form" autocomplete="off" style="display:flex;flex-direction:column;gap:14px;">
+          <label class="xj-field" for="identity-input">
+            <span class="xj-label">{{ identity.name }}</span>
+            <small style="color:var(--cgpt-text-secondary);font-size:12.5px;">此信息仅共享给本课程教师用于关联成绩。</small>
+            <input class="xj-input" id="identity-input" name="identity" type="text" value="{{ identity.value or '' }}">
+          </label>
+          <div id="identity-results" role="status" aria-live="polite"></div>
+          <div>
+            <button class="xj-btn xj-btn-primary xj-btn-md" id="_submit" name="_submit" type="submit">更新身份信息</button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="xj-course-pane" id="setup" data-course-pane="setup" role="tabpanel" aria-labelledby="course-setup-tab" hidden>
+      <ol class="xj-setup-list">
+        <li class="setup-{{ setup.create_account }}">在<a href="/register">此处</a>创建玄甲账号，或使用已有账号。</li>
+        <li class="setup-{{ setup.link_student }}">在<a href="#identity">学号身份</a>中将玄甲账号与 {{ identity.name }} 关联，便于教师准确核对成绩。</li>
+      </ol>
+      <p style="font-weight:500;margin:12px 0 0;">{% if setup_complete %}课程设置已完成。{% else %}设置尚未完成，请先关联学号身份。{% endif %}</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/course.js', v='aisecedu-20261217-v5') }}"></script>
+<script defer src="{{ url_for('views.themes', path='js/dojo/grades.js', v='aisecedu-20260725-ui3') }}"></script>
+{% if dojo.course.scripts and dojo.course.scripts.grade %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (typeof loadGrades === "function") loadGrades("#grades");
+});
+</script>
+{% endif %}
+{% endblock %}

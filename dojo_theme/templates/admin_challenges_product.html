@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_select, xj_segmented %}
+
+{% block body_class %}admin-product-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}内容与评测{% endblock %}
+{% block xj_context_meta %}<span class="xj-pill" data-kind="neutral"><strong data-admin-summary-total>{{ challenges.total }}</strong> 道</span>{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<a class="xj-btn xj-btn-sm xj-btn-primary" href="/admin/challenges/new">{{ icon('plus') }}新建题目</a>
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/admin-product.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="admin-product xj-stage-workspace" aria-labelledby="admin-challenges-title" data-admin-collection="challenges" data-xj-space="govern" data-xj-scene="governance">
+  <h1 id="admin-challenges-title" class="sr-only">平台题目</h1>
+
+  <form class="xj-filter-bar is-sticky" method="get" action="/admin/challenges" role="search">
+    <label class="xj-search-field">{{ icon('search') }}<input name="q" value="{{ query_text }}" placeholder="搜索题目名称、分类、类型或编号" aria-label="搜索题目"></label>
+    {{ xj_select(
+      name='field',
+      selected=field,
+      aria_label='查询字段',
+      size='sm',
+      options=[
+        ('name', '按题目名称'),
+        ('category', '按分类'),
+        ('type', '按题目类型'),
+        ('id', '按题目编号')
+      ]
+    ) }}
+    {{ xj_segmented(
+      name='state',
+      selected=state,
+      aria_label='可见状态',
+      auto_submit=true,
+      options=[
+        ('all', '全部状态'),
+        ('visible', '可见'),
+        ('hidden', '已隐藏')
+      ]
+    ) }}
+    {% if query_text or (state and state != 'all') %}
+    <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/admin/challenges">重置</a>
+    {% endif %}
+  </form>
+
+  {% if rows %}
+  <div class="xj-table-wrap">
+    <table class="xj-table is-borderless">
+      <thead><tr><th scope="col">题目</th><th scope="col">类型与分类</th><th scope="col">可见性</th><th scope="col">通过数</th><th scope="col">分值</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+      <tbody>
+      {% for challenge in rows %}
+        {% set drawer_payload = {
+          'sheetId': 'challenge-detail',
+          'sheetKey': challenge.id | string,
+          'title': challenge.name,
+          'summary': '题目编号 ' ~ challenge.id ~ ' · ' ~ challenge.category,
+          'fields': [
+            ['题目类型', challenge.type],
+            ['可见状态', challenge.stateLabel],
+            ['通过次数', (challenge.solveCount | string) ~ ' 次'],
+            ['判题凭据', (challenge.flagCount | string) ~ ' 个'],
+            ['分值', (challenge.value | string) if challenge.value is not none else '—']
+          ],
+          'actions': [
+            {'label': '安全预览', 'href': challenge.previewHref, 'primary': false},
+            {'label': '编辑详情', 'href': challenge.detailHref, 'primary': true}
+          ]
+        } %}
+        <tr data-xj-drawer-row data-xj-drawer-payload='{{ drawer_payload | tojson }}'>
+          <td data-label="题目"><a class="xj-table-title" href="{{ challenge.detailHref }}">{{ challenge.name }}</a><small class="xj-table-sub">#{{ challenge.id }}</small></td>
+          <td data-label="类型与分类"><strong>{{ challenge.category }}</strong><small class="xj-table-sub">{{ challenge.type }}</small></td>
+          <td data-label="可见性"><span class="xj-pill" data-kind="{{ 'success' if challenge.state == 'visible' else 'neutral' if challenge.state == 'hidden' else 'warning' }}">{{ challenge.stateLabel }}</span></td>
+          <td data-label="通过数" class="is-num">{{ challenge.solveCount }}</td>
+          <td data-label="分值" class="is-num">{{ challenge.value if challenge.value is not none else '—' }}</td>
+          <td data-label="操作" class="is-actions"><div class="xj-row-actions"><a class="xj-btn xj-btn-ghost xj-btn-sm" href="{{ challenge.previewHref }}">预览</a><a class="xj-btn xj-btn-ghost xj-btn-sm" href="{{ challenge.detailHref }}">详情</a></div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <section class="xj-empty-state"><h2>没有符合条件的题目</h2><p>调整可见状态或搜索条件后重试。</p><a class="xj-btn xj-btn-secondary" href="/admin/challenges">重置</a></section>
+  {% endif %}
+
+  {% if (challenges.pages or 1) > 1 %}
+  <nav class="xj-pagination" aria-label="题目分页">
+    {% if pagination.previous %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ pagination.previous }}" rel="prev">上一页</a>{% else %}<span aria-disabled="true">上一页</span>{% endif %}
+    <span>第 {{ challenges.page }} / {{ challenges.pages or 1 }} 页</span>
+    {% if pagination.next %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ pagination.next }}" rel="next">下一页</a>{% else %}<span aria-disabled="true">下一页</span>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

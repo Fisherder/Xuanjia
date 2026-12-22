@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% from "components/xj.html" import xj_icon %}
+{% set is_v4 = (xj_ui_version | default('v4')) == 'v4' %}
+
+{% block body_class %}student-learning-insights-page student-learning-score-page xj-page-score{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}{{ challenge.name }} · 评分诊断{% endblock %}
+
+{% block xj_context_actions %}
+{% if Session.rainier_session_id %}
+<a class="xj-btn xj-btn-secondary xj-btn-sm" href="/integrations/rainier/status">实验平台回传</a>
+{% endif %}
+<a id="learning-score-course-link" class="xj-btn xj-btn-secondary xj-btn-sm" href="/dojo/{{ challenge.dojo.reference_id }}/learning">成绩掌握度</a>
+{% endblock %}
+
+{% block stylesheets %}
+{% if not is_v4 %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/student-learning-insights.css', v='student-insights-20261105-v3') }}">
+{% endif %}
+<style>
+@layer page-views {
+  .xj-score-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .learning-score-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .learning-score-total-card,
+  .learning-score-metric,
+  .learning-score-panel,
+  .xj-appeal-panel {
+    padding: 18px 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-primary);
+  }
+  .learning-score-total-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .learning-score-ring {
+    width: 68px;
+    height: 68px;
+    border-radius: 9999px;
+    border: 3px solid var(--cgpt-accent-brand);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .learning-score-ring strong { font-size: 20px; display: block; line-height: 1.1; }
+  .learning-score-ring span { font-size: 11px; color: var(--cgpt-text-tertiary); }
+  .learning-score-metric {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+  .learning-score-metric small { font-size: 12.5px; color: var(--cgpt-text-tertiary); }
+  .learning-score-metric strong { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .learning-score-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .learning-score-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .learning-score-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .learning-score-panel-header h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .learning-score-panel-header p { margin: 2px 0 0; font-size: 12.5px; color: var(--cgpt-text-secondary); }
+  .xj-remediation-card {
+    padding: 16px 20px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-default);
+    background: var(--cgpt-bg-sidebar);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .xj-remediation-card[hidden] { display: none; }
+  .xj-evidence-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: var(--cgpt-bg-composer);
+    color: var(--cgpt-text-primary);
+    font-family: var(--cgpt-font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    text-decoration: none;
+    margin-left: 6px;
+  }
+  .xj-evidence-chip:hover { background: var(--cgpt-bg-hover); }
+  .learning-score-criterion {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cgpt-border-subtle);
+  }
+  .learning-score-criterion:last-child { border-bottom: 0; }
+  .learning-score-criterion-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .learning-score-criterion-heading h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 600; }
+  .learning-score-criterion-heading p { margin: 0; font-size: 13px; color: var(--cgpt-text-secondary); }
+  .learning-score-progress {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--cgpt-mastery-track, rgba(0,0,0,0.08));
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .learning-score-progress > span { display: block; height: 100%; background: var(--cgpt-accent-brand); }
+  @media (max-width: 900px) {
+    .learning-score-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .learning-score-grid { grid-template-columns: 1fr; }
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="learning-score-page" class="xj-stage-editorial xj-score-stage learning-score-page" data-attempt-id="{{ attempt_id }}" data-challenge-href="/{{ challenge.dojo.reference_id }}/{{ challenge.module.id }}/{{ challenge.id }}" data-dojo-ref="{{ challenge.dojo.reference_id | e }}" data-module-id="{{ challenge.module.id | e }}" data-challenge-id="{{ challenge.id | e }}" data-xj-space="learn" data-xj-scene="evidence" aria-busy="true">
+  <header class="xj-page-header is-editorial">
+    <div class="xj-page-header-copy">
+      <nav class="xj-breadcrumb" aria-label="评分页面导航" style="margin-bottom:6px;font-size:12.5px;color:var(--cgpt-text-secondary);">
+        <a href="/{{ challenge.dojo.reference_id }}">{{ challenge.dojo.name or challenge.dojo.id }}</a>
+        <span>/</span>
+        <a href="/{{ challenge.dojo.reference_id }}/{{ challenge.module.id }}">{{ challenge.module.name }}</a>
+        <span>/</span>
+        <span>评分诊断</span>
+      </nav>
+      <h1 id="learning-score-title">{{ challenge.name }}</h1>
+      <p id="learning-score-meta" class="xj-page-desc"></p>
+    </div>
+    <div class="xj-page-actions">
+      <a id="learning-score-challenge-link" class="xj-btn xj-btn-secondary xj-btn-md" href="/{{ challenge.dojo.reference_id }}/{{ challenge.module.id }}/{{ challenge.id }}">{{ xj_icon('arrow-left', size=14) }}<span>返回题目</span></a>
+    </div>
+  </header>
+
+  <div id="learning-score-notice" class="learning-score-notice" role="status" aria-live="polite" style="font-size:13.5px;color:var(--cgpt-text-secondary);">正在加载评分详情…</div>
+
+  <div class="learning-score-content" style="display:flex;flex-direction:column;gap:20px;" hidden>
+    <section class="learning-score-overview" aria-label="总分概览">
+      <div class="learning-score-total-card">
+        <div class="learning-score-ring" id="learning-score-ring">
+          <div>
+            <strong id="learning-score-total">—</strong>
+            <span id="learning-score-total-unit">/ 100</span>
+          </div>
+        </div>
+        <div>
+          <p id="learning-score-total-label" style="margin:0;font-size:12px;color:var(--cgpt-text-tertiary);">本次评分</p>
+          <h2 id="learning-score-level" style="margin:2px 0 4px;font-size:16px;font-weight:600;">正在读取评分状态</h2>
+          <p id="learning-score-feedback" style="margin:0;font-size:13px;color:var(--cgpt-text-secondary);"></p>
+          <p id="learning-score-completion-credit" style="margin:4px 0 0;font-size:12.5px;color:var(--cgpt-accent-brand);" hidden></p>
+        </div>
+      </div>
+      <div class="learning-score-metric">
+        <small id="learning-score-objective-label">客观结果</small>
+        <strong id="learning-score-objective-value"><span id="learning-score-objective">—</span> <span>/ 60</span></strong>
+      </div>
+      <div class="learning-score-metric">
+        <small id="learning-score-process-label">过程表现</small>
+        <strong id="learning-score-process-value"><span id="learning-score-process">—</span> <span>/ 40</span></strong>
+      </div>
+      <div class="learning-score-metric">
+        <small>证据完整性</small>
+        <strong id="learning-score-trust" style="font-size:16px;">正在读取</strong>
+      </div>
+    </section>
+
+    <section id="xj-rubric-remediation" class="xj-remediation-card" aria-label="薄弱维度靶向补救" hidden>
+      <div>
+        <span style="font-size:12px;font-weight:500;color:var(--cgpt-accent-brand);">检测到薄弱 Rubric 维度</span>
+        <h3 id="xj-remediation-title" style="font-size:15.5px;font-weight:600;margin:4px 0 2px;">针对薄弱维度巩固练手</h3>
+        <p style="margin:0;font-size:13px;color:var(--cgpt-text-secondary);">补救巩固分用于强化对应能力维度，不影响原正式考核记录。</p>
+      </div>
+      <a id="xj-remediation-cta" class="xj-btn xj-btn-primary xj-btn-md" href="/guide?intent=remediate&amp;course={{ challenge.dojo.reference_id | urlencode }}&amp;module={{ challenge.module.id | urlencode }}&amp;challenge={{ challenge.id | urlencode }}">{{ xj_icon('sparkles', size=14) }}<span>生成靶向变式</span></a>
+    </section>
+
+    <section class="learning-score-grid">
+      <article class="learning-score-panel">
+        <div class="learning-score-panel-header">
+          <h2>六维攻防 Rubric 诊断明细</h2>
+          <span id="learning-score-revision" class="xj-pill xj-pill-neutral">修订 1</span>
+        </div>
+        <div id="learning-score-criteria"></div>
+      </article>
+
+      <aside class="learning-score-side">
+        <article class="learning-score-panel">
+          <div class="learning-score-panel-header">
+            <div>
+              <h2>本次六维表现</h2>
+            </div>
+          </div>
+          <div id="learning-score-radar" class="learning-score-radar"></div>
+          <div id="learning-score-abilities" class="learning-score-abilities" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+        </article>
+
+        <article class="learning-score-panel">
+          <div class="learning-score-panel-header"><h2>学习复盘</h2></div>
+          <p id="learning-score-reflection" style="margin:0;font-size:13.5px;color:var(--cgpt-text-secondary);line-height:1.6;"></p>
+        </article>
+      </aside>
+    </section>
+
+    <section class="learning-score-panel">
+      <div class="learning-score-panel-header">
+        <h2>学习过程证据链</h2>
+        <span id="learning-score-chain" class="xj-pill xj-pill-neutral"></span>
+      </div>
+      <div id="learning-score-evidence" class="learning-score-evidence" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <section class="xj-appeal-panel" aria-labelledby="xj-appeal-heading">
+      <details>
+        <summary id="xj-appeal-heading" style="cursor:pointer;font-weight:600;font-size:14.5px;">对评分或证据有异议？申请教师复核</summary>
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+          <textarea id="xj-score-appeal-reason" class="xj-input" rows="3" placeholder="指出需要复核的证据行号或 Rubric 标准…"></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <span id="xj-score-appeal-status" role="status" aria-live="polite" style="font-size:13px;color:var(--cgpt-text-secondary);"></span>
+            <button id="xj-score-appeal-submit" type="button" class="xj-btn xj-btn-secondary xj-btn-sm">提交复核申请</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <details id="learning-score-policy-notice" style="font-size:13px;color:var(--cgpt-text-secondary);" hidden>
+      <summary style="cursor:pointer;font-weight:500;color:var(--cgpt-text-primary);">评分说明</summary>
+      <p id="learning-score-policy-copy" style="margin:8px 0 0;">本次 AI 智能评分为实践附加分，不代表课程总成绩。有效 flag 通过校验后至少获得 90 分（满分 100 分）；过程表现用于补充反馈和进一步加分。</p>
+    </details>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/learning-common.js', v='aisecedu-toast-v1') }}"></script>
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/learning-skill-chart.js', v='student-insights-20261105-v3') }}"></script>
+<script defer src="{{ url_for('views.themes_beta', path='js/dojo/learning-score.js', v='student-insights-20261217-v5') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var root = document.getElementById("learning-score-page");
+  var remCard = document.getElementById("xj-rubric-remediation");
+  var remTitle = document.getElementById("xj-remediation-title");
+  var remCta = document.getElementById("xj-remediation-cta");
+  var abilitiesEl = document.getElementById("learning-score-abilities");
+  var evidenceEl = document.getElementById("learning-score-evidence");
+  var challengeHref = (root && root.getAttribute("data-challenge-href")) || "/student";
+
+  function enhanceDiagnostics() {
+    if (abilitiesEl && remCard) {
+      var weak = [];
+      abilitiesEl.querySelectorAll("[data-skill-score], li, div").forEach(function (node) {
+        var text = (node.textContent || "").trim();
+        var m = text.match(/([^\d:%]{2,14})\s*[:：]?\s*(\d{1,3})\s*%/);
+        if (m && Number(m[2]) < 75 && weak.indexOf(m[1].trim()) === -1) weak.push(m[1].trim());
+      });
+      if (weak.length) {
+        remCard.hidden = false;
+        remTitle.textContent = "针对「" + weak[0] + "」生成 1 题 5 分钟靶向变式练手";
+        var base = remCta.getAttribute("href") || "/guide";
+        if (base.indexOf("dimension=") === -1) remCta.setAttribute("href", base + "&dimension=" + encodeURIComponent(weak[0]));
+      }
+    }
+    if (evidenceEl) {
+      evidenceEl.querySelectorAll(":scope > *").forEach(function (row, idx) {
+        if (row.querySelector(".xj-evidence-chip")) return;
+        var chip = document.createElement("a");
+        chip.className = "xj-evidence-chip";
+        chip.href = challengeHref + "#xj:line=" + (idx + 1);
+        chip.textContent = "#xj:line=" + (idx + 1);
+        row.appendChild(chip);
+      });
+    }
+  }
+
+  var observer = new MutationObserver(enhanceDiagnostics);
+  if (abilitiesEl) observer.observe(abilitiesEl, { childList: true, subtree: true });
+  if (evidenceEl) observer.observe(evidenceEl, { childList: true, subtree: true });
+
+  var appealBtn = document.getElementById("xj-score-appeal-submit");
+  var appealText = document.getElementById("xj-score-appeal-reason");
+  var appealStatus = document.getElementById("xj-score-appeal-status");
+  if (appealBtn && appealText && root) {
+    appealBtn.addEventListener("click", async function () {
+      var reason = appealText.value.trim();
+      if (!reason) { appealStatus.textContent = "请填写复核理由。"; return; }
+      appealBtn.disabled = true;
+      appealStatus.textContent = "正在提交复核申请…";
+      try {
+        var attemptId = root.getAttribute("data-attempt-id");
+        var csrf = (window.init && window.init.csrfNonce) || "";
+        var headers = Object.assign({ "Content-Type": "application/json", Accept: "application/json" }, csrf ? { "CSRF-Token": csrf } : {});
+        var infoRes = await fetch("/pwncollege_api/v1/learning/attempts/" + encodeURIComponent(attemptId) + "/score", { credentials: "same-origin" });
+        var info = await infoRes.json().catch(function () { return {}; });
+        var assessmentId = info && info.assessment && info.assessment.id;
+        if (!assessmentId) throw new Error("当前尚无关联的正式评估记录。");
+        var res = await fetch("/pwncollege_api/v1/learning/assessments/" + encodeURIComponent(assessmentId) + "/appeals", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: headers,
+          body: JSON.stringify({ reason: reason })
+        });
+        var body = await res.json().catch(function () { return {}; });
+        if (!res.ok || body.success === false) throw new Error(body.error || "复核申请提交失败。");
+        appealStatus.textContent = "复核申请已提交，教师将在学情工作台查看证据链。";
+        appealText.value = "";
+        if (window.XJ_SHELL && typeof window.XJ_SHELL.toast === "function") {
+          window.XJ_SHELL.toast({ message: "复核申请已提交。", variant: "success" });
+        }
+      } catch (err) {
+        appealStatus.textContent = err.message || "提交失败，请稍后重试。";
+        if (window.XJ_SHELL && typeof window.XJ_SHELL.toast === "function") {
+          window.XJ_SHELL.toast({ message: appealStatus.textContent, variant: "error" });
+        }
+      } finally {
+        appealBtn.disabled = false;
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

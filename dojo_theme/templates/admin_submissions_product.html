@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, xj_select %}
+
+{% block body_class %}admin-product-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}提交与审计{% endblock %}
+{% block xj_context_meta %}<span class="xj-pill" data-kind="neutral"><strong data-admin-summary-total>{{ submissions.total }}</strong> 条</span>{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/admin-product.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="admin-product xj-stage-workspace" aria-labelledby="admin-submissions-title" data-xj-space="govern" data-xj-scene="governance">
+  <h1 id="admin-submissions-title" class="sr-only">提交记录</h1>
+
+  <form class="xj-filter-bar is-sticky" method="get" action="{{ request.path }}" role="search">
+    <div class="xj-segmented" role="group" aria-label="提交结果切换">
+      <a class="xj-segmented-item{% if not submission_type %} is-active{% endif %}" href="/admin/submissions">全部</a>
+      <a class="xj-segmented-item{% if submission_type == 'correct' %} is-active{% endif %}" href="/admin/submissions/correct">正确</a>
+      <a class="xj-segmented-item{% if submission_type == 'incorrect' %} is-active{% endif %}" href="/admin/submissions/incorrect">错误</a>
+    </div>
+    {{ xj_select(
+      name='field',
+      selected=field,
+      aria_label='查询字段',
+      size='sm',
+      options=[
+        ('challenge_name', '按题目名称'),
+        ('account_id', '按学习者编号'),
+        ('id', '按提交编号'),
+        ('provided', '按提交内容')
+      ]
+    ) }}
+    <label class="xj-search-field">{{ icon('search') }}<input name="q" value="{{ query_text }}" placeholder="搜索名称或编号" aria-label="搜索提交"></label>
+    {% if query_text or submission_type %}
+    <a class="xj-btn xj-btn-ghost xj-btn-sm" href="/admin/submissions">重置</a>
+    {% endif %}
+  </form>
+
+  {% if submissions.items %}
+  <div class="xj-bulk-bar" data-xj-bulk-bar data-visible="false" aria-label="批量操作">
+    <span id="submission-selection-status" role="status" aria-live="polite">尚未选择提交</span>
+    <div class="xj-cta-row">
+      {% if submission_type == 'incorrect' %}<button type="button" id="correct-flags-button" class="xj-btn xj-btn-secondary xj-btn-sm" disabled>{{ icon('check') }}标记为正确</button>{% endif %}
+      <button type="button" id="submission-delete-button" class="xj-btn xj-btn-danger-ghost xj-btn-sm" disabled>{{ icon('trash') }}删除所选</button>
+    </div>
+  </div>
+  <div class="xj-table-wrap">
+    <table class="xj-table is-borderless" id="teamsboard">
+      <thead><tr><th scope="col"><input class="xj-checkbox" type="checkbox" autocomplete="off" data-checkbox-all aria-label="选择本页全部提交"></th><th scope="col">编号</th><th scope="col">学习者</th><th scope="col">题目</th><th scope="col">结果</th><th scope="col">提交内容</th><th scope="col">时间</th></tr></thead>
+      <tbody>
+      {% for submission in submissions.items %}
+        {% set submitted_display = submission.date.strftime('%Y-%m-%d %H:%M') if submission.date else '—' %}
+        {% set drawer_payload = {
+          'sheetId': 'submission-detail',
+          'sheetKey': submission.id | string,
+          'title': '提交 #' ~ submission.id,
+          'summary': submission.account.name ~ ' · ' ~ submission.challenge.name,
+          'fields': [
+            ['提交编号', submission.id | string],
+            ['学习者', submission.account.name],
+            ['题目', submission.challenge.name],
+            ['判题结果', '正确' if submission.type == 'correct' else '错误' if submission.type == 'incorrect' else submission.type],
+            ['提交摘要', submission.provided | truncate(80, True)],
+            ['提交时间', submitted_display]
+          ],
+          'actions': [
+            {'label': '查看学习者', 'href': generate_account_url(submission.account_id, admin=True), 'primary': false},
+            {'label': '查看题目详情', 'href': url_for('admin.challenges_detail', challenge_id=submission.challenge_id), 'primary': true}
+          ]
+        } %}
+        <tr data-xj-drawer-row data-xj-drawer-payload='{{ drawer_payload | tojson }}'>
+          <td data-checkbox data-label="选择"><input class="xj-checkbox" type="checkbox" value="{{ submission.id }}" data-submission-id="{{ submission.id }}" autocomplete="off" aria-label="选择提交 {{ submission.id }}"></td>
+          <td data-label="编号" class="is-num" id="submission-row-{{ submission.id }}">{{ submission.id }}</td>
+          <td data-label="学习者" class="team" id="submission-account-{{ submission.id }}"><a class="xj-table-title" href="{{ generate_account_url(submission.account_id, admin=True) }}">{{ submission.account.name }}</a></td>
+          <td data-label="题目" class="chal" id="submission-challenge-{{ submission.id }}"><a href="{{ url_for('admin.challenges_detail', challenge_id=submission.challenge_id) }}">{{ submission.challenge.name }}</a></td>
+          <td data-label="结果"><span class="xj-pill" data-kind="{{ 'success' if submission.type == 'correct' else 'warning' }}">{{ '正确' if submission.type == 'correct' else '错误' if submission.type == 'incorrect' else submission.type }}</span></td>
+          <td data-label="提交内容" class="flag" id="submission-value-{{ submission.id }}"><div class="xj-row-actions"><button class="xj-icon-btn xj-icon-btn-sm copy-flag" type="button" data-submission-id="{{ submission.id }}" aria-label="复制提交 {{ submission.id }} 的完整内容">{{ icon('copy') }}</button><code>{{ submission.provided | truncate(45, True) }}</code></div></td>
+          <td data-label="时间" class="solve-time is-date"><span data-time="{{ submission.date | isoformat }}">{{ submitted_display }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <section class="xj-empty-state"><h2>没有符合条件的提交</h2><p>调整状态或搜索条件后重试。</p><a class="xj-btn xj-btn-secondary" href="/admin/submissions">重置</a></section>
+  {% endif %}
+
+  {% if (submissions.pages or 1) > 1 %}
+  <nav class="xj-pagination" aria-label="提交分页">
+    {% if prev_page %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ prev_page }}" rel="prev">上一页</a>{% else %}<span aria-disabled="true">上一页</span>{% endif %}
+    <span>第 {{ submissions.page }} / {{ submissions.pages or 1 }} 页</span>
+    {% if next_page %}<a class="xj-btn xj-btn-secondary xj-btn-sm" href="{{ next_page }}" rel="next">下一页</a>{% else %}<span aria-disabled="true">下一页</span>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/admin-submissions.js', v='frontend-restored-20261221-v6') }}"></script>
+{% endblock %}

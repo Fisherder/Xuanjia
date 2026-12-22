@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import icon %}
+
+{% block body_class %}course-system-page content-management-page course-grades-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}{{ dojo.name }} · 成绩与学情{% endblock %}
+{% block xj_context_meta %}<span class="xj-pill" data-kind="neutral">{{ grades | length if grades else 0 }} 名已评分</span>{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<details style="position:relative;">
+  <summary class="xj-btn xj-btn-sm xj-btn-secondary" style="list-style:none;cursor:pointer;">{{ icon('download') }}导出</summary>
+  <div class="xj-popover is-align-right" role="menu" style="position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:168px;">
+    <button id="grades-export-csv" type="button" class="xj-menu-item" role="menuitem">{{ icon('download') }}<span>导出成绩矩阵 CSV</span></button>
+    {% if dojo.solves_code %}
+    <a class="xj-menu-item" role="menuitem" href="{{ url_for('pwncollege_dojo.dojo_solves', dojo=dojo.reference_id, solves_code=dojo.solves_code, format='csv') }}">{{ icon('download') }}<span>导出完成记录 CSV</span></a>
+    {% endif %}
+  </div>
+</details>
+<a class="xj-btn xj-btn-sm xj-btn-ghost" href="/teacher/courses?dojo={{ dojo.reference_id | urlencode }}&amp;tab=students">批改与学情</a>
+<a class="xj-btn xj-btn-sm xj-btn-primary" href="/teacher?dojo={{ dojo.reference_id | urlencode }}&amp;intent=remediate_cluster&amp;returnTo={{ request.full_path | urlencode }}&amp;originTitle={{ (dojo.name ~ ' · 成绩与学情') | urlencode }}&amp;prompt={{ ('针对课程「' ~ dojo.name ~ '」当前学情卡点共创补救微讲义与变式练习') | urlencode }}">{{ icon('sparkles') }}AI 共创补救</a>
+{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/course-hub.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content-management-shell course-grades-shell xj-stage-workspace" data-dojo="{{ dojo.reference_id }}" data-xj-space="teach" data-xj-scene="grading">
+  <h1 class="sr-only">{{ dojo.name }} · 成绩与学情</h1>
+
+  <section class="xj-surface content-surface course-grades-surface">
+    <header class="xj-section-head">
+      <div><h2>全部学生成绩矩阵</h2><p>点击学生行在右侧 S3 抽屉查看全部任务明细与计分权重。</p></div>
+    </header>
+    <div id="grades" class="xj-table-wrap">
+      {% if grades %}
+      <table id="grades-matrix-table" class="xj-table is-borderless">
+        <thead><tr><th scope="col">学生</th><th scope="col">总评等级</th><th scope="col">总成绩</th><th scope="col">任务明细</th></tr></thead>
+        <tbody>
+          {% for user_grades in grades %}
+          {% set student_name = students[user_grades.user_id] %}
+          {% set score_pct = "%.2f%%" | format(100 * user_grades.overall_grade) %}
+          {% set detail_items = namespace(rows=[]) %}
+          {% for assessment_grade in user_grades.assessment_grades %}
+            {% set credit_str = ("已通过" if assessment_grade.credit else "未通过") if assessment_grade.credit is boolean else (("%.2f%%" | format(100 * assessment_grade.credit)) if assessment_grade.credit is number else "—") %}
+            {% set detail_items.rows = detail_items.rows + [[assessment_grade.name, (assessment_grade.progress | string) ~ ' · 计分 ' ~ credit_str ~ ' · 权重 ' ~ (assessment_grade.weight | string)]] %}
+          {% endfor %}
+          {% set drawer_payload = {
+            'sheetId': 'student-grade',
+            'sheetKey': user_grades.user_id | string,
+            'title': student_name ~ ' · 成绩明细',
+            'summary': '总评 ' ~ user_grades.letter_grade ~ '（' ~ score_pct ~ '）',
+            'fields': [['学生', student_name], ['总评等级', user_grades.letter_grade], ['总成绩', score_pct]] + detail_items.rows,
+            'actions': [
+              {'label': '查看学生档案', 'href': url_for('course.view_user_info', dojo=dojo.reference_id, user_id=user_grades.user_id), 'primary': true}
+            ]
+          } %}
+          <tr data-xj-drawer-row data-xj-drawer-payload='{{ drawer_payload | tojson }}' data-csv-student="{{ student_name }}" data-csv-letter="{{ user_grades.letter_grade }}" data-csv-score="{{ score_pct }}">
+            <td><a class="xj-table-title" href="{{ url_for('course.view_user_info', dojo=dojo.reference_id, user_id=user_grades.user_id) }}">{{ student_name }}</a></td>
+            <td><span class="xj-pill" data-kind="{{ 'success' if user_grades.overall_grade >= 0.8 else ('warning' if user_grades.overall_grade >= 0.6 else 'danger') }}">{{ user_grades.letter_grade }}</span></td>
+            <td class="is-num"><strong>{{ score_pct }}</strong></td>
+            <td>
+              <details class="content-table-details">
+                <summary><span>展开 {{ user_grades.assessment_grades | length }} 项任务</span>{{ icon('chevron-down') }}</summary>
+                <div class="xj-table-wrap is-nested">
+                  <table class="xj-table is-borderless is-nested">
+                    <thead><tr><th>名称</th><th>日期</th>{% if user_grades.show_extra_late_date %}<th>额外迟交截止</th>{% endif %}<th>权重</th><th>进度</th><th>计分</th></tr></thead>
+                    <tbody>
+                      {% for assessment_grade in user_grades.assessment_grades %}
+                      <tr><td>{{ assessment_grade.name }}</td><td class="is-date">{{ assessment_grade.date }}</td>{% if user_grades.show_extra_late_date %}<td class="is-date">{{ assessment_grade.extra_late_date }}</td>{% endif %}<td class="is-num">{{ assessment_grade.weight }}</td><td class="is-num">{{ assessment_grade.progress }}</td><td class="is-num">{% if assessment_grade.credit is boolean %}{{ "已通过" if assessment_grade.credit else "未通过" }}{% elif assessment_grade.credit is number %}{{ "%.2f%%" | format(100 * assessment_grade.credit) }}{% endif %}</td></tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </td>
+          </tr>
+          {% endfor %}
+          {% for missing_student in missing_students %}<tr data-csv-student="{{ missing_student }}" data-csv-letter="缺失" data-csv-score="0%"><td>{{ missing_student }}</td><td><span class="xj-pill" data-kind="warning">缺失</span></td><td class="is-num">—</td><td>—</td></tr>{% endfor %}
+        </tbody>
+        <tfoot>
+          {% for statistic, (summary, details) in grade_statistics.items() %}
+          <tr><td><strong>{{ statistic }}</strong></td><td colspan="3"><details class="content-table-details"><summary><span>{{ summary }}</span>{{ icon('chevron-down') }}</summary><div class="xj-table-wrap is-nested"><table class="xj-table is-borderless is-nested"><thead><tr>{% for column in details[0] %}<th>{{ column }}</th>{% endfor %}</tr></thead><tbody>{% for row in details %}<tr>{% for value in row.values() %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details></td></tr>
+          {% endfor %}
+        </tfoot>
+      </table>
+      {% else %}
+      <div class="xj-empty-state"><strong>正在计算课程成绩</strong><p>首次计算需要载入课程评分规则与学习记录。</p></div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('views.themes', path='js/dojo/grades.js', v='frontend-restored-20261001-1') }}"></script>
+{% if not grades %}
+<script>document.addEventListener("DOMContentLoaded", () => loadAllGrades("#grades"));</script>
+{% endif %}
+<script>
+(function () {
+  var dojoRef = {{ dojo.reference_id | tojson }};
+  var dojoName = {{ dojo.name | tojson }};
+  var rootEl = document.querySelector("[data-xj-bottlenecks-root]");
+  var container = document.getElementById("xj-cohort-bottlenecks-body");
+  var exportBtn = document.getElementById("grades-export-csv");
+
+  if (exportBtn) {
+    exportBtn.addEventListener("click", function () {
+      var rows = [["学生", "总评等级", "总成绩"]];
+      document.querySelectorAll("#grades tbody tr").forEach(function (tr) {
+        var student = tr.getAttribute("data-csv-student") || (tr.cells[0] ? tr.cells[0].textContent.trim() : "");
+        var letter = tr.getAttribute("data-csv-letter") || (tr.cells[1] ? tr.cells[1].textContent.trim() : "");
+        var score = tr.getAttribute("data-csv-score") || (tr.cells[2] ? tr.cells[2].textContent.trim() : "");
+        if (student) rows.push([student, letter, score]);
+      });
+      var csv = "\uFEFF" + rows.map(function (cols) {
+        return cols.map(function (cell) { return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(",");
+      }).join("\n");
+      var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      var link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = dojoRef + "-grades.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    });
+  }
+
+  function isWidgetMounted() {
+    return Boolean(
+      (rootEl && (rootEl.dataset.xjMounted === "1" || rootEl.dataset.xjMounted === "true")) ||
+      (container && (container.dataset.xjMounted === "1" || container.dataset.xjMounted === "true"))
+    );
+  }
+
+  if (!container) return;
+  window.setTimeout(function () {
+    if (isWidgetMounted()) return;
+    fetch("/pwncollege_api/v1/teaching/cohort-bottlenecks/" + encodeURIComponent(dojoRef), { credentials: "same-origin" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (payload) {
+        if (isWidgetMounted()) return;
+        container.dataset.xjMounted = "1";
+        var data = payload && (payload.data || payload);
+        var clusters = (data && data.clusters) || [];
+        var funnel = (data && data.funnel) || [];
+        container.innerHTML = "";
+        if (!clusters.length && !funnel.length) {
+          var emptyCard = document.createElement("article");
+          emptyCard.className = "xj-funnel-card";
+          emptyCard.innerHTML = '<strong>暂未检测到显著高失分或卡顿知识簇</strong><p class="xj-meta-muted">随着更多学生提交实训与微测验，系统会自动聚类高频误区并生成补救入口。</p>';
+          container.appendChild(emptyCard);
+          return;
+        }
+        funnel.slice(0, 4).forEach(function (step) {
+          var pct = Math.max(0, Math.min(100, Number(step.completionRate || step.passRate || 0)));
+          var card = document.createElement("article");
+          card.className = "xj-funnel-card";
+          var title = document.createElement("strong");
+          title.textContent = (step.title || ("第 " + (Number(step.moduleIndex || 0) + 1) + " 章")) + " · 通关率 " + Math.round(pct) + "%";
+          var bar = document.createElement("div");
+          bar.className = "xj-mastery-bar" + (pct < 60 ? " is-hot" : "");
+          var fill = document.createElement("i");
+          fill.style.width = pct + "%";
+          bar.appendChild(fill);
+          card.appendChild(title);
+          card.appendChild(bar);
+          container.appendChild(card);
+        });
+        var returnTo = encodeURIComponent(window.location.pathname + window.location.search);
+        clusters.slice(0, 5).forEach(function (cluster) {
+          var card = document.createElement("article");
+          card.className = "xj-funnel-card";
+          var head = document.createElement("div");
+          head.className = "xj-section-head";
+          var title = document.createElement("strong");
+          title.textContent = cluster.title || "高频卡点知识簇";
+          var badge = document.createElement("span");
+          badge.className = "xj-pill";
+          badge.setAttribute("data-kind", "warning");
+          badge.textContent = (cluster.stuckStudentCount || 0) + " 人卡顿";
+          head.appendChild(title);
+          head.appendChild(badge);
+          var meta = document.createElement("p");
+          meta.className = "xj-meta-muted";
+          var weakDim = cluster.avgRubricWeakDimension ? ("薄弱维度：" + cluster.avgRubricWeakDimension) : "高频误区聚类";
+          var sample = Array.isArray(cluster.sampleMisconceptions) && cluster.sampleMisconceptions.length ? (" · " + cluster.sampleMisconceptions[0]) : "";
+          meta.textContent = weakDim + sample;
+          var deepLink = cluster.deepLinkToTeacher || ("/teacher?dojo=" + encodeURIComponent(dojoRef) + "&module=" + encodeURIComponent(String(cluster.moduleIndex || 0)) + "&intent=remediate_cluster&target_id=" + encodeURIComponent(String(cluster.clusterId || "")) + "&bottleneck=" + encodeURIComponent(String(cluster.clusterId || "")) + "&returnTo=" + returnTo + "&prompt=" + encodeURIComponent("针对课程「" + dojoName + "」卡点「" + (cluster.title || "") + "」共创补救微讲义与变式微测"));
+          var cta = document.createElement("a");
+          cta.className = "xj-btn xj-btn-secondary xj-btn-sm";
+          cta.href = deepLink;
+          cta.textContent = "AI 共创补救";
+          card.appendChild(head);
+          card.appendChild(meta);
+          card.appendChild(cta);
+          container.appendChild(card);
+        });
+      })
+      .catch(function () {
+        if (isWidgetMounted()) return;
+        container.innerHTML = '<article class="xj-funnel-card"><strong>学情瓶颈摘要暂不可用</strong><p class="xj-meta-muted">成绩总表与 CSV 导出不受影响，请稍后刷新重试。</p></article>';
+      });
+  }, 150);
+})();
+</script>
+{% endblock %}

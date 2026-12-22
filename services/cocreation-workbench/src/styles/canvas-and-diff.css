@@ -1,0 +1,201 @@
+.cgpt-canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--cgpt-bg-primary);
+  color: var(--cgpt-text-primary);
+}
+
+.cgpt-canvas-topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  height: var(--cgpt-header-height, 52px);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--cgpt-border-subtle);
+  flex-shrink: 0;
+}
+
+.cgpt-diff-line {
+  display: flex;
+  align-items: baseline;
+  min-height: 21px;
+  padding-right: 16px;
+  font: var(--cgpt-text-code) var(--cgpt-font-mono);
+  font-variant-ligatures: none;
+  white-space: pre;
+}
+
+.cgpt-diff-line-add {
+  background: var(--cgpt-diff-add-bg);
+}
+
+.cgpt-diff-line-del {
+  background: var(--cgpt-diff-del-bg);
+  text-decoration: line-through;
+  opacity: 0.82;
+}
+
+.cgpt-diff-hunk-active {
+  box-shadow: inset 3px 0 0 var(--cgpt-accent-brand);
+}
+
+@keyframes cgpt-canvas-sweep-move {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.cgpt-canvas-sweep-overlay {
+  position: relative;
+  overflow: hidden;
+}
+
+.cgpt-canvas-sweep-overlay::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--cgpt-canvas-sweep);
+  animation: cgpt-canvas-sweep-move 1.35s var(--cgpt-ease-micro) infinite;
+}
+
+.cgpt-selection-floating-bar {
+  position: fixed;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--cgpt-radius-card, 14px);
+  border: 1px solid var(--cgpt-border-default);
+  background: var(--cgpt-bg-elevated);
+  box-shadow: var(--cgpt-shadow-popover);
+}
+
+.file-preview {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--cgpt-bg-primary);
+  color: var(--cgpt-text-primary);
+}
+
+.file-preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--cgpt-header-height, 52px);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--cgpt-border-subtle);
+  flex-shrink: 0;
+}
+
+.file-preview-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 60%;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.file-preview-picker select,
+.file-preview-zoom {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--cgpt-border-default);
+  background: var(--cgpt-bg-elevated);
+  color: var(--cgpt-text-primary);
+  font-size: 13px;
+}
+
+.file-preview-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.file-preview-canvas {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 20px;
+  background: var(--cgpt-bg-sidebar);
+}
+
+.file-preview-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.file-paper {
+  margin: 0;
+  background: var(--cgpt-bg-elevated);
+  border: 1px solid var(--cgpt-border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.file-paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.file-reading-sheet {
+  background: var(--cgpt-bg-primary);
+  border: 1px solid var(--cgpt-border-subtle);
+  border-radius: 12px;
+  padding: 20px 24px;
+  overflow-x: auto;
+}
+
+.file-html-preview,
+.material-pdf-frame {
+  width: 100%;
+  min-height: 76vh;
+  border: 1px solid var(--cgpt-border-subtle);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.file-preview-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  color: var(--cgpt-text-secondary);
+}
+
+.file-preview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 14px;
+  border-top: 1px solid var(--cgpt-border-subtle);
+  font-size: 12.5px;
+  color: var(--cgpt-text-secondary);
+  flex-shrink: 0;
+}
+
+.file-page-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@aisecedu/platform-shell",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test --experimental-strip-types tests/*.test.ts"
+  }
+}

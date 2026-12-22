@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% from "components/product.html" import async_boundary, status_badge %}
+{% from "components/ui.html" import icon, xj_select, xj_segmented %}
+
+{% block body_class %}admin-product-page{% endblock %}
+{% block xj_archetype %}workspace{% endblock %}
+{% block xj_context_title %}Xuanjia Design System v5 验收台{% endblock %}
+{% block xj_stage_class %}xj-stage-workspace{% endblock %}
+{% block xj_context_actions %}
+<button type="button" class="xj-btn xj-btn-sm xj-btn-secondary" id="fixture-theme-toggle">切换明暗主题</button>
+{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block stylesheets %}
+{% if (xj_ui_version | default('v4', true)) != 'v4' %}
+<link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/admin-product.css', v='frontend-restored-20261001-1') }}">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="admin-product xj-stage-workspace" aria-label="玄甲 Design System v5 验收台" data-component-fixture="true" data-design-system-version="v5" data-xj-space="govern" data-xj-scene="governance">
+  <header class="xj-page-header is-compact">
+    <div class="xj-page-header-copy">
+      <h1>Xuanjia Design System 活体组件台</h1>
+      <span class="xj-pill" data-kind="success">C01–C28</span>
+    </div>
+  </header>
+
+  <section class="xj-surface" aria-labelledby="fixture-v4-tokens-title">
+    <header class="xj-section-head">
+      <div>
+        <p class="xj-eyebrow">单源视觉令牌 · 7 层 @layer · WCAG AA</p>
+        <h2 id="fixture-v4-tokens-title">核心表面与语义令牌</h2>
+      </div>
+    </header>
+    <div class="xj-token-grid">
+      <div class="xj-token-swatch"><span class="xj-token-chip" style="background:var(--cgpt-bg-primary)"></span><div><code>--cgpt-bg-primary</code></div></div>
+      <div class="xj-token-swatch"><span class="xj-token-chip" style="background:var(--cgpt-bg-sidebar)"></span><div><code>--cgpt-bg-sidebar</code></div></div>
+      <div class="xj-token-swatch"><span class="xj-token-chip" style="background:var(--cgpt-bg-elevated)"></span><div><code>--cgpt-bg-elevated</code></div></div>
+      <div class="xj-token-swatch"><span class="xj-token-chip" style="background:var(--cgpt-action-invert-bg)"></span><div><code>--cgpt-action-invert-bg</code></div></div>
+      <div class="xj-token-swatch"><span class="xj-token-chip" style="background:var(--cgpt-accent-brand)"></span><div><code>--cgpt-accent-brand</code></div></div>
+      <div class="xj-token-swatch"><span class="xj-token-chip" style="background:var(--cgpt-status-danger)"></span><div><code>--cgpt-status-danger</code></div></div>
+      <div class="xj-token-swatch"><span class="xj-token-chip" style="background:var(--cgpt-mastery-partial, #0969da)"></span><div><code>--cgpt-mastery-partial</code></div></div>
+      <div class="xj-token-swatch"><span class="xj-token-chip" style="background:var(--cgpt-obsidian-bg, #0d0d0d)"></span><div><code>--cgpt-obsidian-bg</code></div></div>
+    </div>
+  </section>
+
+  <section class="xj-surface" aria-labelledby="fixture-v4-primitives-title">
+    <p class="xj-eyebrow">C01–C09 行动与输入原语 · 原生 hidden select 换芯</p>
+    <h2 id="fixture-v4-primitives-title">统一按钮语法与原子控件</h2>
+    <div class="xj-cta-row">
+      <button type="button" class="xj-btn xj-btn-primary">Primary 主行动</button>
+      <button type="button" class="xj-btn xj-btn-secondary">Secondary 次动作</button>
+      <button type="button" class="xj-btn xj-btn-ghost">Ghost 轻量</button>
+      <button type="button" class="xj-btn xj-btn-danger-ghost">Danger-Ghost</button>
+      {{ xj_select(
+        id='fixture-v4-select',
+        selected='course',
+        aria_label='示例 Popover 选择器',
+        options=[('course', '按课程大纲'), ('module', '按章节模块'), ('lab', '按实训靶场')]
+      ) }}
+      {{ xj_segmented(
+        id='fixture-v4-segmented',
+        selected='tutor',
+        aria_label='S3 三合一抽屉切换',
+        options=[('tutor', 'AI 助教'), ('notes', '随堂笔记'), ('qa', '小节问答')]
+      ) }}
+    </div>
+  </section>
+
+  <section class="xj-surface" aria-labelledby="fixture-c01-c28-title">
+    <p class="xj-eyebrow">三端同源组件清单</p>
+    <h2 id="fixture-c01-c28-title">C01–C28 全站统一组件矩阵</h2>
+    <div class="xj-table-wrap">
+      <table class="xj-table is-borderless">
+        <thead><tr><th scope="col">分组</th><th scope="col">编号</th><th scope="col">组件清单</th></tr></thead>
+        <tbody>
+          <tr><td>行动与输入</td><td class="is-num">C01–C09</td><td>Button · IconButton · ActionMenu · InlineConfirmPopover · SegmentedControl · Select · SearchField · FormField · Switch/Checkbox</td></tr>
+          <tr><td>壳层与骨架</td><td class="is-num">C10–C15</td><td>ShellFrame · ContextBar · PageHeader · StickyFilterBar · BulkSelectionBar · StageContainer</td></tr>
+          <tr><td>数据与教学</td><td class="is-num">C16–C22</td><td>BorderlessTable · MetricStrip · CourseCard · SyllabusAccordion · StatusPill · MasteryBar · ObsidianLabFrame</td></tr>
+          <tr><td>浮层与反馈</td><td class="is-num">C23–C28</td><td>S3Drawer · HighImpactDialog · CommandOmnibox · ToastUndoStack · EmptyState/Skeleton · Pagination/Breadcrumb</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="admin-design-system-grid">
+    <section class="xj-surface admin-design-system-panel" aria-labelledby="fixture-status-title">
+      <h2 id="fixture-status-title">状态与恢复</h2>
+      <p>{{ status_badge('workflow', 'running') }} {{ status_badge('workflow', 'partial_success') }} {{ status_badge('runtime', 'stopped') }} {{ status_badge('workflow', 'unexpected_provider_state') }}</p>
+      {% call async_boundary('fixture-async', 'stale', '异步恢复示例') %}
+        <p>已保留上次成功加载的课程摘要。</p>
+      {% endcall %}
+    </section>
+
+    <section class="xj-surface admin-design-system-panel" aria-labelledby="fixture-navigation-title">
+      <h2 id="fixture-navigation-title">键盘导航与 6 级 LIFO Esc</h2>
+      <div class="xj-segmented admin-design-system-tabs" role="tablist" aria-label="示例内容类型">
+        <button id="fixture-tab-a" class="xj-segmented-item is-active" type="button" role="tab" aria-selected="true" aria-controls="fixture-panel-a" tabindex="0">题目</button>
+        <button id="fixture-tab-b" class="xj-segmented-item" type="button" role="tab" aria-selected="false" aria-controls="fixture-panel-b" tabindex="-1">课件</button>
+      </div>
+      <div id="fixture-panel-a" class="admin-design-system-tabpanel" role="tabpanel" aria-labelledby="fixture-tab-a">题目内容</div>
+      <div id="fixture-panel-b" class="admin-design-system-tabpanel" role="tabpanel" aria-labelledby="fixture-tab-b" hidden>课件内容</div>
+      <div class="admin-design-system-combobox">
+        <label for="fixture-combobox">查找课程</label>
+        <input id="fixture-combobox" data-combobox aria-controls="fixture-options" aria-autocomplete="list" autocomplete="off">
+        <ul id="fixture-options" role="listbox" aria-label="课程建议" hidden>
+          <li id="fixture-option-1" role="option" aria-selected="false">软件安全</li>
+          <li id="fixture-option-2" role="option" aria-selected="false">密码学</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="xj-surface admin-design-system-panel is-wide" aria-labelledby="fixture-table-title">
+      <h2 id="fixture-table-title">C16 零竖线吸顶数据表与 C23 S3 行抽屉</h2>
+      <div class="xj-table-wrap">
+        <table class="xj-table is-borderless" data-data-table aria-label="课程运行摘要">
+          <thead><tr><th scope="col" data-sort-key="course">课程</th><th scope="col">状态</th><th scope="col">更新时间</th></tr></thead>
+          <tbody>
+            <tr data-xj-drawer-row data-xj-drawer-payload='{"sheetId":"ds-demo","sheetKey":"sec","title":"软件安全","summary":"零竖线数据表行抽屉验收","fields":[["状态","运行正常"],["更新时间","刚刚"],["架构层","@layer xj-primitives"]],"actions":[{"label":"进入课程目录","href":"/dojos","primary":true}]}'><td>软件安全</td><td><span class="xj-pill" data-kind="success">运行正常</span></td><td class="is-date">刚刚</td></tr>
+            <tr data-xj-drawer-row data-xj-drawer-payload='{"sheetId":"ds-demo","sheetKey":"crypto","title":"密码学","summary":"点击任意行在 S3 抽屉查看明细","fields":[["状态","需要复查"],["更新时间","5 分钟前"]],"actions":[{"label":"查看课程治理","href":"/admin/dojos","primary":true}]}'><td>密码学</td><td><span class="xj-pill" data-kind="warning">需要复查</span></td><td class="is-date">5 分钟前</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="xj-surface admin-design-system-panel" aria-labelledby="fixture-task-title">
+      <h2 id="fixture-task-title">任务列表</h2>
+      <p data-task-list-summary role="status" aria-live="polite"></p>
+      <ol class="ae-task-list" data-task-list>
+        <li class="ae-task-list-item" data-task-state="running"><div><h3>验证题目运行环境</h3><p>任务可离开页面并继续运行。</p></div>{{ status_badge('workflow', 'running') }}</li>
+        <li class="ae-task-list-item" data-task-state="failed"><div><h3>检查发布条件</h3><p>失败项可单独重试。</p></div>{{ status_badge('workflow', 'failed') }}</li>
+      </ol>
+    </section>
+
+    <section class="xj-surface admin-design-system-panel" aria-labelledby="fixture-resource-title">
+      <h2 id="fixture-resource-title">资源卡</h2>
+      <article class="xj-card" data-resource-card>
+        <div><h3 data-resource-title>SQL 登录绕过</h3><p>Web 安全 · 认证缺陷</p><div class="ae-resource-meta"><span data-resource-availability="available"></span><span data-resource-workflow="published"></span></div></div>
+        <a class="xj-btn xj-btn-secondary xj-btn-sm" data-resource-primary href="/dojos">打开资源</a>
+      </article>
+    </section>
+
+    <section class="xj-surface admin-design-system-panel" aria-labelledby="fixture-batch-title">
+      <h2 id="fixture-batch-title">批次进度</h2>
+      <div data-batch-progress data-requested="5" data-created="3" data-validated="2" data-failed="2" data-published="0">
+        <p data-batch-summary role="status" aria-live="polite"></p>
+        <div role="progressbar" aria-label="五题生成进度"><i></i></div>
+      </div>
+    </section>
+
+    <section class="xj-surface admin-design-system-panel" aria-labelledby="fixture-workspace-title">
+      <h2 id="fixture-workspace-title">工作区组合状态</h2>
+      <div data-workspace-state data-attempt="in_progress" data-runtime="stopped" data-snapshot="true">
+        <div><span data-workspace-status></span><p data-workspace-message></p></div>
+        <button type="button" class="xj-btn xj-btn-secondary xj-btn-sm" data-workspace-action></button>
+      </div>
+    </section>
+
+    <section class="xj-surface admin-design-system-panel is-wide" aria-labelledby="fixture-dialog-title">
+      <h2 id="fixture-dialog-title">C24 高危对话框与焦点恢复</h2>
+      <button type="button" class="xj-btn xj-btn-secondary" data-dialog-open="fixture-dialog">打开确认对话框</button>
+      <div id="fixture-dialog" class="ae-dialog xj-dialog" aria-hidden="true" hidden>
+        <button class="ae-dialog-backdrop" type="button" data-dialog-close aria-label="关闭对话框"></button>
+        <section class="ae-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="fixture-dialog-heading" tabindex="-1">
+          <div class="xj-dialog-body"><h2 id="fixture-dialog-heading">确认操作范围</h2><p>关闭后焦点会回到打开按钮。</p><button type="button" class="xj-btn xj-btn-primary" data-dialog-close>完成</button></div>
+        </section>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var btn = document.getElementById("fixture-theme-toggle");
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    var root = document.documentElement;
+    var next = root.dataset.aiseceduTheme === "dark" ? "light" : "dark";
+    root.dataset.aiseceduTheme = next;
+    root.dataset.theme = next;
+    root.style.colorScheme = next;
+  });
+})();
+</script>
+{% endblock %}

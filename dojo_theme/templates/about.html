@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block body_class %}xj-page-prose{% endblock %}
+{% block xj_archetype %}editorial{% endblock %}
+{% block xj_context_title %}关于玄甲{% endblock %}
+{% block legacy_runtime %}{% endblock %}
+{% block entrypoint %}{% endblock %}
+
+{% block stylesheets %}
+<style>
+@layer page-views {
+  .xj-doc-stage {
+    max-width: var(--cgpt-thread-max-width, 768px);
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .xj-doc-kicker {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--cgpt-accent-brand);
+    margin: 0;
+  }
+  .xj-doc-stage h1 {
+    font-size: 26px;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--cgpt-text-primary);
+    margin: 0;
+  }
+  .xj-doc-lead {
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: var(--cgpt-text-secondary);
+    margin: 0;
+  }
+  .xj-doc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .xj-doc-card {
+    padding: 18px;
+    border-radius: var(--cgpt-radius-card, 14px);
+    border: 1px solid var(--cgpt-border-subtle);
+    background: var(--cgpt-bg-sidebar);
+  }
+  .xj-doc-card h2 { font-size: 15px; font-weight: 600; color: var(--cgpt-text-primary); margin: 0 0 8px; }
+  .xj-doc-card p { font-size: 14px; line-height: 1.6; color: var(--cgpt-text-secondary); margin: 0; }
+  .xj-doc-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px; }
+  @media (max-width: 720px) {
+    .xj-doc-grid { grid-template-columns: 1fr; }
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="xj-doc-stage xj-prose" aria-labelledby="about-title" data-xj-space="portal" data-xj-scene="portal">
+  <p class="xj-doc-kicker">关于玄甲</p>
+  <h1 id="about-title">让网络安全学习可实践、可反馈、可复核</h1>
+  <p class="xj-doc-lead">玄甲将结构化课程、隔离实验环境、AI 辅导和学习证据组织在同一个教学闭环中。</p>
+  <div class="xj-doc-grid">
+    <article class="xj-doc-card">
+      <h2>面向学习者</h2>
+      <p>从明确的下一步进入课程、作业与实验，并保留可解释的学习进展与技能证据。</p>
+    </article>
+    <article class="xj-doc-card">
+      <h2>面向教师</h2>
+      <p>组织课件、题目与演示，审核 AI 产物，并基于真实学情证据持续优化课程。</p>
+    </article>
+    <article class="xj-doc-card">
+      <h2>安全边界</h2>
+      <p>实验在授权隔离环境内运行；平台不会把真实公网目标或真实凭据作为教学对象。</p>
+    </article>
+  </div>
+  <div class="xj-doc-actions">
+    <a class="xj-btn xj-btn-primary xj-btn-md" href="/dojos?tab=discover">浏览课程</a>
+    <a class="xj-btn xj-btn-secondary xj-btn-md" href="/">返回首页</a>
+  </div>
+</section>
+{% endblock %}
