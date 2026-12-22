@@ -1,10 +1,9 @@
-"""Xuanjia (AISecEdu) Lightweight Interactive Demo Server.
+"""Xuanjia (AISecEdu) Authentic `develop` Showcase Demo Server.
 
-Serves the real `develop` UI templates, compiled React workbench/shell assets,
-10 standalone interactive 3D/cybersecurity WebGL & HTML5 labs, simulated
-anti-leak AI Tutor workspace, and ECharts analytics + SHA-256 evidence chain
-verifier — with zero PostgreSQL, Docker-in-Docker, KVM, or external LLM API
-dependencies.
+Serves 100% authentic `dojo_theme/templates/*.html`, compiled `platform-shell` /
+`learning-player` / `workbench-v3` (v4 ChatGPT-parity) frontends, and the 10
+built-in interactive 3D/cybersecurity HTML5 labs as native artifacts — with zero
+custom wrapper HTML and zero external DB, KVM, or LLM API dependencies.
 """
 
 from __future__ import annotations
@@ -12,7 +11,6 @@ from __future__ import annotations
 import argparse
 import copy
 import datetime as dt
-import hashlib
 import html
 import json
 import os
@@ -30,28 +28,20 @@ from flask import (
     render_template,
     request,
     send_from_directory,
-    session,
 )
-from jinja2 import ChoiceLoader, FileSystemLoader
 from markupsafe import Markup
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DEMO_DIR = pathlib.Path(__file__).resolve().parent
 THEME_TEMPLATES = ROOT / "dojo_theme" / "templates"
 THEME_STATIC = ROOT / "dojo_theme" / "static"
 LAB_TEMPLATES_DIR = ROOT / "services" / "agent-runtime" / "lib" / "security" / "templates"
 DIST_MANIFEST_PATH = THEME_STATIC / "dist" / "manifest.json"
+INSIGHTS_FIXTURE_PATH = ROOT / "test" / "fixtures" / "insights-report.json"
 
 GITHUB_REPO_URL = os.environ.get("GITHUB_REPO_URL", "https://github.com/Fisherder/Xuanjia")
 DEMO_PUBLIC_URL = os.environ.get("DEMO_PUBLIC_URL", "https://xuanjia.fisherder.top")
 
 app = Flask(__name__, template_folder=str(THEME_TEMPLATES), static_folder=None)
-app.jinja_loader = ChoiceLoader(
-    [
-        FileSystemLoader(str(DEMO_DIR / "templates")),
-        FileSystemLoader(str(THEME_TEMPLATES)),
-    ]
-)
 app.secret_key = os.environ.get("DEMO_SECRET_KEY", "xuanjia-public-demo-ephemeral-session-key")
 app.config["TEMPLATES_AUTO_RELOAD"] = False
 
@@ -66,7 +56,6 @@ def now_iso() -> str:
 
 
 def simple_markdown(text: str) -> Markup:
-    """Zero-dependency safe Markdown subset renderer for demo templates."""
     if not text:
         return Markup("")
     escaped = html.escape(str(text))
@@ -82,7 +71,11 @@ def simple_markdown(text: str) -> Markup:
             continue
         s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
         s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
-        if s.startswith("- "):
+        if s.startswith("### "):
+            out.append(f"<h3>{s[4:]}</h3>")
+        elif s.startswith("## "):
+            out.append(f"<h2>{s[3:]}</h2>")
+        elif s.startswith("- "):
             if not in_list:
                 out.append("<ul>")
                 in_list = True
@@ -97,135 +90,176 @@ def simple_markdown(text: str) -> Markup:
     return Markup("\n".join(out))
 
 
-INTERACTIVE_LABS = [
-    {
-        "slug": "stuxnet-centrifuge-3d",
-        "file": "stuxnet-centrifuge-3d-lab.html",
-        "title": "震网（Stuxnet）离心机 3D 攻防推演",
-        "category": "3D 工控安全",
-        "engine": "Three.js WebGL",
-        "difficulty": "进阶",
-        "summary": "3D 交互式还原 PLC 变频劫持与监控画面重放欺骗机制，支持视角旋转、转速失控观测与攻防阶段切换。",
-        "badge": "3D 精选",
-    },
-    {
-        "slug": "ddos-3d-particles",
-        "file": "ddos-3d-particles-lab.html",
-        "title": "DDoS 分布式流量洪泛 3D 粒子实验室",
-        "category": "3D 网络攻防",
-        "engine": "Three.js WebGL",
-        "difficulty": "进阶",
-        "summary": "数千级 WebGL 粒子实时模拟正常业务流量、SYN Flood 攻击流量与边界清洗防护策略。",
-        "badge": "3D 精选",
-    },
-    {
-        "slug": "cve-log4shell",
-        "file": "cve-log4shell-v2-lab.html",
-        "title": "Log4Shell (CVE-2021-44228) 漏洞利用链",
-        "category": "Web 与供应链安全",
-        "engine": "交互式协议沙箱",
-        "difficulty": "进阶",
-        "summary": "可视化拆解 JNDI 注入、LDAP 跳转与恶意类加载全过程，对比修复前后输入过滤差异。",
-        "badge": "高危 CVE",
-    },
-    {
-        "slug": "protocol-tls",
-        "file": "protocol-tls-lab.html",
-        "title": "TLS 1.3 握手与密钥协商交互实验室",
-        "category": "密码学与协议",
-        "engine": "状态机交互动画",
-        "difficulty": "入门",
-        "summary": "逐步单步执行 ClientHello、证书链校验、ECDHE 密钥派生与中间人攻击拦截。",
-        "badge": "协议原理",
-    },
-    {
-        "slug": "sqli-lab",
-        "file": "sqli-lab.html",
-        "title": "SQL 注入与参数化查询对照实验室",
-        "category": "Web 安全",
-        "engine": "实时语法树解析",
-        "difficulty": "入门",
-        "summary": "实时输入 Payload 观察 SQL AST 拼接变化与绕过逻辑，并一键切换 PreparedStatement 防御效果。",
-        "badge": "经典实战",
-    },
-    {
-        "slug": "zkp-cave",
-        "file": "zkp-cave-lab.html",
-        "title": "零知识证明（阿里巴巴洞穴）交互推演",
-        "category": "现代密码学",
-        "engine": "概率验证可视化",
-        "difficulty": "入门",
-        "summary": "扮演证明者与验证者进行多轮挑战-响应，直观理解完备性、可靠性与零知识性。",
-        "badge": "交互推演",
-    },
-    {
-        "slug": "canbus-injection",
-        "file": "canbus-injection-lab.html",
-        "title": "车载 CAN 总线帧注入与仲裁机制",
-        "category": "车联网安全",
-        "engine": "总线波形仿真",
-        "difficulty": "进阶",
-        "summary": "模拟 ECU 广播总线、ID 优先级仲裁与恶意仪表盘/制动控制帧注入检测。",
-        "badge": "IoT/车联网",
-    },
-    {
-        "slug": "adsb-ghost-flights",
-        "file": "adsb-ghost-flights-lab.html",
-        "title": "航空 ADS-B 广播欺骗与幽灵航班检测",
-        "category": "无线电安全",
-        "engine": "空域雷达仿真",
-        "difficulty": "进阶",
-        "summary": "在空域雷达视图中构造虚假 ADS-B 报文并演练多源交叉轨迹异常识别。",
-        "badge": "雷达仿真",
-    },
-    {
-        "slug": "ransomware-simulation",
-        "file": "ransomware-simulation-lab.html",
-        "title": "勒索软件加密链路与应急隔离推演",
-        "category": "终端应急响应",
-        "engine": "主机行为沙箱",
-        "difficulty": "中级",
-        "summary": "观测混合加密密钥交换、卷影副本清理行为与微隔离/备份恢复响应流程。",
-        "badge": "应急响应",
-    },
-    {
-        "slug": "phishing-defense",
-        "file": "phishing-lab.html",
-        "title": "钓鱼邮件溯源与 SPF/DKIM/DMARC 研判",
-        "category": "社会工程与运营",
-        "engine": "邮件头取证",
-        "difficulty": "入门",
-        "summary": "分析伪造邮件头、同形异义域名与认证记录，完成高危钓鱼样本研判训练。",
-        "badge": "蓝队研判",
-    },
+# ---------------------------------------------------------------------------
+# Authentic 3D & Security Interactive Lab Artifacts (built into the repository)
+# ---------------------------------------------------------------------------
+RAW_ARTIFACTS = [
+    ("artifact_stuxnet_3d", "stuxnet-centrifuge-3d-lab.html", "震网事件 3D 离心机与 PLC 逻辑劫持演示", "simulation", 103, 0, True),
+    ("artifact_ddos_3d", "ddos-3d-particles-lab.html", "DDoS 分布式流量洪泛 3D 粒子攻防实验室", "simulation", 103, 1, True),
+    ("artifact_log4shell", "cve-log4shell-v2-lab.html", "Log4Shell (CVE-2021-44228) JNDI 利用链互动演示", "simulation", 102, 1, True),
+    ("artifact_tls13", "protocol-tls-lab.html", "TLS 1.3 握手协议与中间人拦截交互实验", "simulation", 102, 0, True),
+    ("artifact_sqli", "sqli-lab.html", "SQL 注入与参数化查询 AST 对比实验室", "simulation", 102, 1, True),
+    ("artifact_zkp_cave", "zkp-cave-lab.html", "零知识证明（阿里巴巴洞穴）概率推演", "simulation", 102, 0, False),
+    ("artifact_canbus", "canbus-injection-lab.html", "车载 CAN 总线帧注入与仲裁仿真实验室", "simulation", 103, 0, False),
+    ("artifact_adsb", "adsb-ghost-flights-lab.html", "航空 ADS-B 广播欺骗与幽灵航班雷达检测", "simulation", 103, 1, False),
+    ("artifact_ransomware", "ransomware-simulation-lab.html", "勒索软件加密链路与终端隔离应急推演", "simulation", 101, 2, False),
+    ("artifact_phishing", "phishing-lab.html", "钓鱼邮件溯源与 SPF/DKIM/DMARC 研判实训", "simulation", 101, 2, False),
 ]
 
-LAB_BY_SLUG = {lab["slug"]: lab for lab in INTERACTIVE_LABS}
+ARTIFACTS = [
+    {
+        "id": aid,
+        "title": title,
+        "type": atype,
+        "artifactType": atype,
+        "status": "PUBLISHED",
+        "currentRevision": 1,
+        "revisionNumber": 1,
+        "previewUrl": f"/teacher/artifacts/{aid}/preview",
+        "downloadUrl": f"/teacher/artifacts/{aid}/preview",
+        "dojoId": dojo_id,
+        "moduleIndex": mod_idx,
+        "starred": starred,
+        "pinned": starred,
+        "is3D": "3D" in title,
+        "tags": ["3D", "交互演示"] if "3D" in title else ["交互仿真"],
+        "updated": now_iso(),
+        "createdAt": now_iso(),
+        "file": filename,
+        "revision": {
+            "id": f"{aid}_r1",
+            "revisionNumber": 1,
+            "previewUrl": f"/teacher/artifacts/{aid}/preview",
+            "status": "READY",
+        },
+        "revisions": [
+            {
+                "id": f"{aid}_r1",
+                "revisionNumber": 1,
+                "previewUrl": f"/teacher/artifacts/{aid}/preview",
+                "status": "READY",
+                "createdAt": now_iso(),
+            }
+        ],
+        "autoValidation": {"status": "PASSED", "passed": True, "score": 98},
+        "capabilities": {"canPreview": True, "canRevise": True, "canPublish": True},
+    }
+    for aid, filename, title, atype, dojo_id, mod_idx, starred in RAW_ARTIFACTS
+]
+ARTIFACT_BY_ID = {a["id"]: a for a in ARTIFACTS}
 
 COURSES = [
     {
         "id": 101,
         "referenceId": "secure-coding",
         "name": "软件安全与漏洞攻防实战",
-        "description": "从栈帧布局、格式化字符串、内存破坏到边界安全修复，结合隔离容器工作区与 AI Tutor 伴随辅导完成全流程实战。",
+        "description": "从栈帧布局、格式化字符串、内存破坏到边界安全修复，结合隔离容器工作区与防泄露 AI 助教完成全流程实战。",
         "modules": [
             {
                 "id": "memory-basics",
                 "moduleIndex": 0,
-                "name": "单元 1 · 内存布局与栈溢出原理",
-                "description": "理解函数调用栈帧、返回地址保护与安全拷贝边界。",
+                "name": "单元 1 · 内存安全与栈溢出边界修复",
+                "description": "理解函数调用栈帧、返回地址保护，掌握 snprintf 截断语义与安全拷贝边界核验。",
+                "resources": [
+                    {
+                        "id": "res-stack-guide",
+                        "resource_index": 0,
+                        "type": "markdown",
+                        "expandable": False,
+                        "name": "实验导引：栈帧内存布局与安全拷贝边界",
+                        "content": (
+                            "## 实验目标\n\n"
+                            "本单元围绕 C 语言栈缓冲区溢出展开，带你完成从漏洞成因分析、边界用例验证到安全编码修复的完整闭环。\n\n"
+                            "### 核心知识点\n"
+                            "- **栈帧结构**：局部变量 `char out[64]`、保存帧指针 `Saved RBP` 与返回地址 `Return RIP` 在低地址向高地址连续排布；\n"
+                            "- **无界写入风险**：`sprintf(out, \"user=%s\", input)` 未校验写入上限，超长输入将直接覆盖栈帧关键控制数据；\n"
+                            "- **防御规范**：使用 `snprintf(out, sizeof(out), ...)` 并显式校验返回值 `n < 0 || (size_t)n >= sizeof(out)`。\n\n"
+                            "可点击右上角 **AI 助教侧边栏** 图标，体验与当前题目上下文绑定的防泄露启发式辅导。"
+                        ),
+                    }
+                ],
+                "challenges": [
+                    {
+                        "id": "hw01-safe-strcpy",
+                        "challenge_id": 1011,
+                        "name": "实验 01 · 安全字符串拷贝边界实现",
+                        "description": "实现带容量上界与结尾 `\\0` 保证的 `strcpy_s`，并通过全部 21 组边界与哨兵检测。",
+                        "exercise_mode": "CONTAINER",
+                        "runtime_environment": "linux",
+                        "solved": True,
+                        "solves": 118,
+                    },
+                    {
+                        "id": "hw03-safe-sprintf",
+                        "challenge_id": 1012,
+                        "name": "实验 03 · 栈帧边界与 snprintf 安全修复",
+                        "description": (
+                            "定位 `/challenge/vuln.c` 中的无界 `sprintf` 写入缺陷，替换为带截断检测的 `snprintf` 安全实现。\n\n"
+                            "- 客观判定（60 分）：通过 12 组边界用例与 AddressSanitizer 零越界核验；\n"
+                            "- 可信过程（40 分）：基于 S1–S4 证据链与 SHA-256 轨迹评估分析、调试与修复完整度。"
+                        ),
+                        "exercise_mode": "CONTAINER",
+                        "runtime_environment": "linux",
+                        "solved": False,
+                        "solves": 86,
+                    },
+                ],
             },
             {
                 "id": "format-string",
                 "moduleIndex": 1,
-                "name": "单元 2 · 格式化字符串与任意读写",
+                "name": "单元 2 · 格式化字符串与任意内存读写",
                 "description": "通过 GDB 与源码逐行字节核验定位格式化字符串风险。",
+                "resources": [
+                    {
+                        "id": "res-fmt-guide",
+                        "resource_index": 0,
+                        "type": "markdown",
+                        "expandable": False,
+                        "name": "讲义：格式化字符串漏洞原理与加固",
+                        "content": "## 格式化字符串风险\n\n切勿将外部可控字符串直接作为 `printf(user_input)` 的格式串参数，应始终写成 `printf(\"%s\", user_input)`。",
+                    }
+                ],
+                "challenges": [
+                    {
+                        "id": "lab02-fmt-leak",
+                        "challenge_id": 1013,
+                        "name": "实验 02 · 格式化字符串信息泄露定位",
+                        "description": "分析格式化字符串参数偏移并完成安全输出加固。",
+                        "exercise_mode": "CONTAINER",
+                        "runtime_environment": "linux",
+                        "solved": False,
+                        "solves": 72,
+                    }
+                ],
             },
             {
                 "id": "defensive-coding",
                 "moduleIndex": 2,
-                "name": "单元 3 · 安全编码与静态/动态防御",
-                "description": "落地 Canary、ASLR、NX 与最小权限代码修复。",
+                "name": "单元 3 · 终端应急与社会工程防护",
+                "description": "结合主机行为仿真与邮件头取证完成纵深防御训练。",
+                "resources": [
+                    {
+                        "id": "res-ir-guide",
+                        "resource_index": 0,
+                        "type": "markdown",
+                        "expandable": False,
+                        "name": "讲义：勒索应急隔离与钓鱼溯源",
+                        "content": "## 终端与运营防御\n\n通过 SPF/DKIM/DMARC 校验伪造邮件头，并在勒索行为触发早期执行微隔离与备份核验。",
+                    }
+                ],
+                "challenges": [
+                    {
+                        "id": "lab03-ir-triage",
+                        "challenge_id": 1014,
+                        "name": "实战 · 勒索软件应急隔离演练",
+                        "description": "定位异常加密进程并阻断横向扩散路径。",
+                        "exercise_mode": "SIMULATION",
+                        "runtime_environment": "linux",
+                        "solved": False,
+                        "solves": 64,
+                    }
+                ],
             },
         ],
         "studentCount": 126,
@@ -246,14 +280,58 @@ COURSES = [
             {
                 "id": "tls-and-trust",
                 "moduleIndex": 0,
-                "name": "单元 1 · TLS 1.3 与信任边界",
-                "description": "交互式验证握手状态机、证书链与中间人拦截。",
+                "name": "单元 1 · TLS 1.3 握手与密码学信任边界",
+                "description": "交互式验证握手状态机、证书链校验与零知识证明。",
+                "resources": [
+                    {
+                        "id": "res-tls-guide",
+                        "resource_index": 0,
+                        "type": "markdown",
+                        "expandable": False,
+                        "name": "讲义：TLS 1.3 1-RTT 握手与前向保密",
+                        "content": "## TLS 1.3 关键改进\n\n移除静态 RSA 密钥交换，强制基于 ECDHE 的前向保密，并在首个往返完成密钥协商。",
+                    }
+                ],
+                "challenges": [
+                    {
+                        "id": "lab-tls-mitm",
+                        "challenge_id": 1021,
+                        "name": "实验 · TLS 证书链校验与中间人拦截",
+                        "description": "识别自签名伪造证书并修复客户端主机名校验逻辑。",
+                        "exercise_mode": "SIMULATION",
+                        "runtime_environment": "linux",
+                        "solved": True,
+                        "solves": 89,
+                    }
+                ],
             },
             {
                 "id": "injection-defense",
                 "moduleIndex": 1,
-                "name": "单元 2 · 注入攻击与纵深防御",
-                "description": "覆盖 SQLi、JNDI/Log4Shell 与安全输入校验边界。",
+                "name": "单元 2 · SQL 注入与 Log4Shell 漏洞分析",
+                "description": "掌握 AST 参数化防护与 JNDI 注入缓解措施。",
+                "resources": [
+                    {
+                        "id": "res-sqli-guide",
+                        "resource_index": 0,
+                        "type": "markdown",
+                        "expandable": False,
+                        "name": "讲义：SQL 注入与供应链 JNDI 注入防护",
+                        "content": "## 注入类漏洞本质\n\n核心原因均在于代码平面与数据平面边界混淆；使用参数化查询与禁用不安全 JNDI Lookup 可从根源消除风险。",
+                    }
+                ],
+                "challenges": [
+                    {
+                        "id": "lab-sqli-fix",
+                        "challenge_id": 1022,
+                        "name": "实验 · 参数化查询与 Log4Shell 加固",
+                        "description": "修复登录接口 SQL 拼接并验证恶意 JNDI Lookup 被拦截。",
+                        "exercise_mode": "CONTAINER",
+                        "runtime_environment": "linux",
+                        "solved": False,
+                        "solves": 77,
+                    }
+                ],
             },
         ],
         "studentCount": 94,
@@ -269,19 +347,63 @@ COURSES = [
         "id": 103,
         "referenceId": "ics-and-network-defense",
         "name": "网络攻防推演与工控安全",
-        "description": "以 3D 可视化推演震网工控攻击、DDoS 流量清洗、CAN 总线注入与应急溯源全过程。",
+        "description": "以 3D 可视化推演震网工控攻击、DDoS 流量清洗、CAN 总线注入与空域 ADS-B 欺骗检测。",
         "modules": [
             {
                 "id": "ics-stuxnet",
                 "moduleIndex": 0,
-                "name": "单元 1 · 工控系统与震网事件 3D 剖析",
-                "description": "观察 PLC 频率篡改与欺骗重放的双链路攻击机制。",
+                "name": "单元 1 · 震网事件 3D 机理与工控安全",
+                "description": "观察 PLC 频率篡改与监控画面重放欺骗的双链路攻击机制。",
+                "resources": [
+                    {
+                        "id": "res-stuxnet-guide",
+                        "resource_index": 0,
+                        "type": "markdown",
+                        "expandable": False,
+                        "name": "讲义：震网（Stuxnet）PLC 控制逻辑改写链",
+                        "content": "## 震网事件复盘\n\n攻击载荷在物理隔离网络中借助移动介质传播，精准匹配目标变频器型号后周期性改写转速，同时向监控终端重放正常传感器读数。",
+                    }
+                ],
+                "challenges": [
+                    {
+                        "id": "lab-stuxnet-3d",
+                        "challenge_id": 1031,
+                        "name": "推演 · 识别 PLC 欺骗重放异常信号",
+                        "description": "结合 3D 工控推演定位被篡改的变频器控制块并给出加固策略。",
+                        "exercise_mode": "SIMULATION",
+                        "runtime_environment": "linux",
+                        "solved": False,
+                        "solves": 53,
+                    }
+                ],
             },
             {
                 "id": "ddos-and-ir",
                 "moduleIndex": 1,
-                "name": "单元 2 · DDoS 流量清洗与勒索应急响应",
-                "description": "结合 3D 粒子态势与主机取证日志完成闭环处置。",
+                "name": "单元 2 · DDoS 流量清洗与无线电异常检测",
+                "description": "结合 3D 粒子流量洪泛与 ADS-B 雷达视图演练异常识别。",
+                "resources": [
+                    {
+                        "id": "res-ddos-guide",
+                        "resource_index": 0,
+                        "type": "markdown",
+                        "expandable": False,
+                        "name": "讲义：SYN Flood 与边界清洗防护",
+                        "content": "## 流量清洗原理\n\n通过 SYN Cookie、速率阈值与源 IP 信誉分层过滤，在保障正常业务连接的同时丢弃半开洪泛流量。",
+                    }
+                ],
+                "challenges": [
+                    {
+                        "id": "lab-ddos-mitigate",
+                        "challenge_id": 1032,
+                        "name": "推演 · SYN Flood 边界清洗策略配置",
+                        "description": "调整清洗阈值使正常业务通过率恢复至 98% 以上。",
+                        "exercise_mode": "SIMULATION",
+                        "runtime_environment": "linux",
+                        "solved": False,
+                        "solves": 48,
+                    }
+                ],
             },
         ],
         "studentCount": 68,
@@ -296,8 +418,14 @@ COURSES = [
 ]
 for _c in COURSES:
     _c.update(lastActivityAt=now_iso(), recentActivity=[], challenges=[])
-    for _m in _c["modules"]:
-        _m["challenges"] = []
+
+
+class DemoResource(NS):
+    pass
+
+
+class DemoChallenge(NS):
+    pass
 
 
 class DemoModule(NS):
@@ -305,28 +433,73 @@ class DemoModule(NS):
         return True
 
     def visible_challenges(self, **kwargs):
-        return [1, 2, 3, 4]
+        return self.challenge_objs
 
     def solves(self, **kwargs):
-        return NS(count=lambda: self.solved)
+        return NS(count=lambda: sum(1 for ch in self.challenge_objs if ch.solved))
 
 
 class DemoCourse(NS):
-    def is_admin(self, user):
+    def is_admin(self, user=None):
         return False
 
 
 def wrap_dojo(course: dict) -> DemoCourse:
+    mod_objs = []
+    for m in course["modules"]:
+        res_objs = [
+            DemoResource(
+                item_type="resource",
+                id=r["id"],
+                resource_index=r["resource_index"],
+                type=r["type"],
+                expandable=r.get("expandable", False),
+                name=r["name"],
+                content=r["content"],
+            )
+            for r in m.get("resources", [])
+        ]
+        ch_objs = [
+            DemoChallenge(
+                item_type="challenge",
+                id=ch["id"],
+                challenge_id=ch["challenge_id"],
+                name=ch["name"],
+                description=ch["description"],
+                exercise_mode=ch.get("exercise_mode", "CONTAINER"),
+                runtime_environment=ch.get("runtime_environment", "linux"),
+                progression_locked=False,
+                allow_privileged=True,
+                data={},
+                solved=ch.get("solved", False),
+                solves=ch.get("solves", 42),
+            )
+            for ch in m.get("challenges", [])
+        ]
+        unified = list(res_objs) + list(ch_objs)
+        mod_objs.append(
+            DemoModule(
+                id=m["id"],
+                module_index=m["moduleIndex"],
+                moduleIndex=m["moduleIndex"],
+                name=m["name"],
+                description=m["description"],
+                show_challenges=True,
+                resources=res_objs,
+                challenges=ch_objs,
+                challenge_objs=ch_objs,
+                unified_items=unified,
+            )
+        )
+    total_required = sum(len(m.challenge_objs) for m in mod_objs)
     return DemoCourse(
         **{
             **course,
+            "dojo_id": course["id"],
             "reference_id": course["referenceId"],
-            "modules": [
-                DemoModule(**m, solved=3 if i == 0 else (1 if i == 1 else 0))
-                for i, m in enumerate(course["modules"])
-            ],
-            "modules_count": course["moduleCount"],
-            "required_challenges_count": course["moduleCount"] * 4,
+            "modules": mod_objs,
+            "modules_count": len(mod_objs),
+            "required_challenges_count": total_required,
             "challenges_count": course["counts"]["questions"]["total"],
             "password": None,
             "course": None,
@@ -345,7 +518,9 @@ class DemoField:
         attr_str = " ".join(
             f'{k.rstrip("_").replace("_", "-")}="{html.escape(str(v))}"' for k, v in attrs.items()
         )
-        return Markup(f'<input type="{self.field_type}" name="{self.name}" id="{self.id}" value="{html.escape(self.data)}" {attr_str}>')
+        return Markup(
+            f'<input type="{self.field_type}" name="{self.name}" id="{self.id}" value="{html.escape(self.data)}" {attr_str}>'
+        )
 
 
 class LoginForm:
@@ -362,17 +537,17 @@ def xj_asset(logical_name: str) -> str:
 
 def demo_url_for(endpoint: str, **values) -> str:
     if endpoint in ("views.themes", "views.themes_beta"):
-        path = values.get("path", "")
-        return f"/themes/core/{path}"
+        return f"/themes/core/{values.get('path', '')}"
     mapping = {
         "auth.login": "/login",
         "auth.register": "/register",
-        "auth.logout": "/",
+        "auth.logout": "/student",
         "auth.reset_password": "/login",
-        "views.settings": "/student",
-        "pwncollege_users.view_self": "/student",
-        "pwncollege_workspace.view_workspace": "/demo/workspace",
+        "views.settings": "/hacker/",
+        "pwncollege_users.view_self": "/hacker/",
+        "pwncollege_workspace.view_workspace": "/secure-coding/memory-basics/hw03-safe-sprintf",
         "pwncollege_dojo.join_dojo": "/student",
+        "pwncollege_dojo.view_dojo": f"/{values.get('dojo', 'secure-coding')}",
     }
     if endpoint == "pwncollege_dojo.view_dojo_path":
         return f"/{values.get('dojo', 'secure-coding')}/{values.get('path', '')}"
@@ -388,134 +563,166 @@ app.jinja_env.globals.update(
 app.jinja_env.filters["markdown"] = simple_markdown
 
 
+def authentic_global_nav(spine_mode: str, clean_path: str) -> list[dict]:
+    """Exact navigation structure from dojo_plugin/product/ui_rollout.py."""
+    definitions = {
+        "global-learn": (
+            ("student", "今天", "/student", "calendar"),
+            ("dojos", "课程目录", "/dojos", "book-open"),
+            ("guide", "AI 助教", "/guide", "sparkles"),
+            ("workspace", "实训台", "/secure-coding/memory-basics/hw03-safe-sprintf", "terminal"),
+            ("hacker", "成长档案", "/hacker/", "award"),
+        ),
+        "global-teach": (
+            ("courses", "课程中心", "/teacher/courses", "layers"),
+            ("cocreate", "AI 共创", "/teacher", "sparkles"),
+            ("grades", "成绩管理", "/teacher/grades", "table-2"),
+            ("library", "教学素材库", "/teacher/library", "library"),
+        ),
+        "global-portal": (
+            ("home", "首页", "/", "home"),
+            ("discover", "发现课程", "/dojos", "book-open"),
+        ),
+    }
+    rows = definitions.get(spine_mode, ())
+    def score_href(href: str) -> int:
+        target = href.split("?", 1)[0].rstrip("/") or "/"
+        if target == "/":
+            return 1 if clean_path == "/" else 0
+        if clean_path == target:
+            return len(target) * 10 + 5
+        if clean_path.startswith(target + "/"):
+            return len(target) * 10
+        return 0
+
+    scores = [score_href(href) for _, _, href, _ in rows]
+    best = max(scores, default=0)
+    return [
+        {
+            "key": key,
+            "label": label,
+            "href": href,
+            "icon": icon,
+            "current": best > 0 and score == best,
+        }
+        for (key, label, href, icon), score in zip(rows, scores)
+    ]
+
+
 @app.context_processor
 def inject_context():
-    path = request.path
-    is_teacher = path.startswith("/teacher")
-    is_auth_page = path in ("/login", "/register")
-    nav_items = (
-        [
-            {"label": "AI 共创", "href": "/teacher?view=conversation", "current": path == "/teacher"},
-            {"label": "课程中心", "href": "/teacher/courses", "current": path.startswith("/teacher/courses")},
-            {"label": "3D 实验室", "href": "/demo/labs", "current": path.startswith("/demo/labs")},
-            {"label": "学情大屏", "href": "/demo/analytics", "current": path.startswith("/demo/analytics")},
-        ]
-        if is_teacher
-        else [
-            {"label": "今天", "href": "/student", "current": path in ("/student", "/learning")},
-            {"label": "课程目录", "href": "/dojos", "current": path.startswith("/dojos")},
-            {"label": "实训与 Tutor", "href": "/demo/workspace", "current": path.startswith("/demo/workspace")},
-            {"label": "3D 实验室", "href": "/demo/labs", "current": path.startswith("/demo/labs")},
-            {"label": "学情画像", "href": "/demo/analytics", "current": path.startswith("/demo/analytics")},
-        ]
-    )
+    clean_path = request.path.rstrip("/") or "/"
+    is_teacher = clean_path == "/teacher" or clean_path.startswith("/teacher/")
+    is_cocreate = clean_path == "/teacher"
+    is_auth_page = clean_path in ("/login", "/register")
+
+    space = "portal" if is_auth_page else ("teach" if is_teacher else "learn")
+    scene = "cocreate_workbench" if is_cocreate else ("teacher_studio" if is_teacher else "student_hub")
+    shell_layout = "spa" if is_cocreate else "standard"
+    spine_mode = f"global-{space}"
+
+    nav_items = authentic_global_nav(spine_mode, clean_path)
+    available_spaces = [
+        {"id": "learn", "label": "学习", "href": "/student", "shortcut": "⌘⇧1"},
+        {"id": "teach", "label": "教学共创", "href": "/teacher", "shortcut": "⌘⇧2"},
+    ]
     user_obj = NS(
         id=1,
-        name="林晨（教师演示账号）" if is_teacher else "陈默（学生演示账号）",
+        name="林晨" if is_teacher else "陈默",
         type="admin" if is_teacher else "user",
         email="demo@example.edu",
+        website="",
+        affiliation="玄甲公开演示环境",
+        country="",
     )
+    account_prefs = {"appearance": "light", "palette": "academy", "reducedMotion": False}
+    product_data = {
+        "mode": "teaching" if is_teacher else ("public" if is_auth_page else "learning"),
+        "availableModes": [
+            {"id": "learning", "label": "学习", "href": "/student"},
+            {"id": "teaching", "label": "教学共创", "href": "/teacher"},
+        ],
+        "navigation": nav_items,
+        "hasTeachRole": True,
+        "showGlobalSearch": not is_auth_page,
+        "preferences": account_prefs,
+        "running": None,
+    }
+    shell_ctx = {
+        "uiVersion": "v4",
+        "space": space,
+        "spineMode": spine_mode,
+        "shellLayout": shell_layout,
+        "scene": scene,
+        "backAnchor": None,
+        "availableSpaces": available_spaces,
+        "navigation": nav_items,
+        "courseSpine": None,
+        "activeNavKey": next((i["key"] for i in nav_items if i["current"]), None),
+        "preview": {"active": False, "scopeMismatch": False, "exitEndpoint": "/pwncollege_api/v1/session/preview"},
+        "liveSummary": None,
+        "theme": "light",
+    }
+
     return {
         "Configs": NS(
-            ctf_name="玄甲 · AI 智能体实训平台",
-            ctf_description="一体化网络安全课程、隔离实训与全局 AI 智能体教学平台（公开演示版）",
+            ctf_name="玄甲",
+            ctf_description="玄甲全局智能体与网络安全实训教学平台",
             user_mode="users",
             start=None,
             end=None,
             theme_settings={},
             theme_header="",
             theme_footer="",
-            version="develop-showcase",
+            version="develop",
             infos=[],
             errors=[],
         ),
-        "Session": NS(
-            id=1,
-            name=user_obj.name,
-            type=user_obj.type,
-            nonce="xuanjia-demo-nonce",
-        ),
+        "Session": NS(id=1, name=user_obj.name, type=user_obj.type, nonce="xuanjia-demo-nonce"),
         "User": user_obj,
         "user": user_obj,
         "Plugins": NS(styles="", scripts=""),
-        "actual_is_teacher": is_teacher,
-        "actual_is_admin": is_teacher,
-        "preview_active": False,
-        "preview_mismatch": False,
+        "account_preferences": account_prefs,
+        "resolved_theme": "light",
+        "is_course_teacher": True,
+        "xj_actual_is_teacher": True,
+        "xj_actual_is_admin": False,
+        "xj_can_manage_course": is_teacher,
         "xj_ui_version": "v4",
+        "platform_ui_version": "v4",
         "workbench_ui_version": "v4",
-        "product_context": {
-            "mode": "portal" if is_auth_page else ("teach" if is_teacher else "learn"),
-            "availableModes": ["learn", "teach"],
-            "navigation": nav_items,
-            "hasTeachRole": True,
-            "showGlobalSearch": not is_auth_page,
-            "isPreviewStudent": False,
-            "previewScopeMismatch": False,
-        },
-        "product_bootstrap": {
-            "mode": "portal" if is_auth_page else ("teach" if is_teacher else "learn"),
-            "availableModes": ["learn", "teach"],
-            "hasTeachRole": True,
-            "authed": not is_auth_page,
-            "userName": user_obj.name,
-            "demoMode": True,
-        },
+        "agent_role": "teacher",
+        "agent_owner_id": 1,
+        "scoped_teaching_agent": False,
+        "xj_space": space,
+        "shell_space": space,
+        "xj_spine_mode": spine_mode,
+        "xj_shell_layout": shell_layout,
+        "xj_scene": scene,
+        "xj_shell_context": shell_ctx,
+        "xj_available_spaces": available_spaces,
+        "xj_s1_navigation": nav_items,
+        "xj_live_summary": None,
+        "product_context": product_data,
+        "product_bootstrap": {"success": True, "data": product_data},
         "dojo_id": "",
         "module_id": "",
         "form": LoginForm(),
         "infos": [],
         "errors": [],
-        "github_repo_url": GITHUB_REPO_URL,
-        "demo_public_url": DEMO_PUBLIC_URL,
-        "labs_count": len(INTERACTIVE_LABS),
     }
 
 
-SHOWCASE_BAR_HTML = f"""
-<div id="xj-showcase-ribbon" style="position:fixed;bottom:14px;right:14px;z-index:2147483000;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',sans-serif;font-size:12px;">
-  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:rgba(15,23,42,0.92);color:#e2e8f0;padding:7px 11px;border-radius:999px;border:1px solid rgba(148,163,184,0.28);box-shadow:0 10px 30px rgba(2,6,23,0.42);backdrop-filter:blur(10px);">
-    <span style="display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#38bdf8;padding-right:4px;">
-      <span style="width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
-      玄甲 Demo
-    </span>
-    <a href="/" style="color:#f8fafc;text-decoration:none;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,0.08);">总览</a>
-    <a href="/student" style="color:#e2e8f0;text-decoration:none;padding:3px 8px;border-radius:999px;">学生端</a>
-    <a href="/teacher" style="color:#e2e8f0;text-decoration:none;padding:3px 8px;border-radius:999px;">AI共创</a>
-    <a href="/teacher/courses" style="color:#e2e8f0;text-decoration:none;padding:3px 8px;border-radius:999px;">课程中心</a>
-    <a href="/demo/labs" style="color:#7dd3fc;text-decoration:none;padding:3px 8px;border-radius:999px;background:rgba(56,189,248,0.14);font-weight:600;">3D实验室(10)</a>
-    <a href="/demo/workspace" style="color:#e2e8f0;text-decoration:none;padding:3px 8px;border-radius:999px;">实训&amp;Tutor</a>
-    <a href="/demo/analytics" style="color:#e2e8f0;text-decoration:none;padding:3px 8px;border-radius:999px;">学情&amp;证据链</a>
-    <a href="{GITHUB_REPO_URL}" target="_blank" rel="noopener" style="color:#a5f3fc;text-decoration:none;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.35);">GitHub ↗</a>
-    <button type="button" onclick="this.closest('#xj-showcase-ribbon').remove()" aria-label="关闭切换条" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;">×</button>
-  </div>
-</div>
-"""
-
-
 @app.after_request
-def attach_showcase_ribbon(resp: Response) -> Response:
+def set_security_headers(resp: Response) -> Response:
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    if (
-        resp.status_code == 200
-        and resp.mimetype == "text/html"
-        and request.path not in ("/", "/healthz")
-        and not request.path.startswith("/demo/labs/")
-    ):
-        body = resp.get_data(as_text=True)
-        if "</body>" in body and "xj-showcase-ribbon" not in body:
-            resp.set_data(body.replace("</body>", SHOWCASE_BAR_HTML + "</body>"))
     return resp
 
 
-# ---------------------------------------------------------------------------
-# Static assets & graceful shim for upstream CTFd core CSS
-# ---------------------------------------------------------------------------
 CTFD_CORE_FALLBACK_CSS = """
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #0f172a; background: #f8fafc; }
-.container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+body { margin: 0; font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #0f172a; background: #ffffff; }
 """
 
 
@@ -532,119 +739,80 @@ def serve_theme_asset(asset_path: str):
 
 @app.get("/healthz")
 def healthz():
-    return jsonify(status="ok", service="xuanjia-demo", labs=len(INTERACTIVE_LABS), ts=now_iso())
+    return jsonify(status="ok", service="xuanjia-demo", mode="authentic-develop", artifacts=len(ARTIFACTS), ts=now_iso())
 
 
 # ---------------------------------------------------------------------------
-# Public Showcase Pages
+# Authentic `develop` Page Routes (100% original dojo_theme/templates/*.html)
 # ---------------------------------------------------------------------------
 @app.get("/")
-def showcase_home():
-    return render_template("showcase_home.html", labs=INTERACTIVE_LABS, courses=COURSES)
+def root_entry():
+    return redirect("/student")
 
 
-@app.get("/demo/labs")
-def labs_gallery():
-    return render_template("labs_gallery.html", labs=INTERACTIVE_LABS)
-
-
-@app.get("/demo/labs/<slug>")
-def render_interactive_lab(slug: str):
-    lab = LAB_BY_SLUG.get(slug)
-    if not lab:
-        abort(404)
-    lab_path = LAB_TEMPLATES_DIR / lab["file"]
-    if not lab_path.is_file():
-        abort(404)
-    content = lab_path.read_text(encoding="utf-8")
-    # Self-host Three.js from local vendor bundle so 3D labs load instantly without CDN dependency
-    content = re.sub(
-        r"https://cdn\.jsdelivr\.net/npm/three@[^\"']+/build/three\.min\.js",
-        "/themes/core/js/vendor/three-r150.min.js",
-        content,
-    )
-    back_pill = (
-        '<div style="position:fixed;top:12px;left:12px;z-index:2147483000;display:flex;gap:8px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;">'
-        '<a href="/demo/labs" style="background:rgba(15,23,42,0.88);color:#f8fafc;text-decoration:none;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(148,163,184,0.35);backdrop-filter:blur(8px);">← 返回实验室列表</a>'
-        '<a href="/" style="background:rgba(15,23,42,0.88);color:#38bdf8;text-decoration:none;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(56,189,248,0.35);backdrop-filter:blur(8px);">玄甲总览</a>'
-        "</div>"
-    )
-    if "<body>" in content:
-        content = content.replace("<body>", "<body>" + back_pill, 1)
-    elif "</body>" in content:
-        content = content.replace("</body>", back_pill + "</body>", 1)
-    return Response(content, mimetype="text/html; charset=utf-8")
-
-
-@app.get("/demo/workspace")
-def demo_workspace():
-    return render_template("workspace_demo.html")
-
-
-@app.get("/demo/analytics")
-def demo_analytics():
-    # Build deterministic SHA-256 hash chain for real cryptographic verification in browser
-    raw_events = [
-        {
-            "seq": 1,
-            "time": "14:02:11",
-            "trust": "S4",
-            "source": "Container-Runtime",
-            "action": "启动隔离沙箱 hw03-safe-sprintf (Kata/Nix)",
-            "detail": "workspace=isolated-ro-challenge; uid=1000; digest_ok=true",
-        },
-        {
-            "seq": 2,
-            "time": "14:04:38",
-            "trust": "S3",
-            "source": "Command-Audit",
-            "action": "执行 checksec & gdb 静态/动态分析",
-            "detail": "cmd='checksec --file=/challenge/vuln && gdb -q /challenge/vuln'",
-        },
-        {
-            "seq": 3,
-            "time": "14:08:52",
-            "trust": "S2",
-            "source": "AI-Tutor-Guard",
-            "action": "学生提问“为什么 buf 溢出后返回地址被改写”",
-            "detail": "policy=anti-leak-socratic; direct_exploit_blocked=true",
-        },
-        {
-            "seq": 4,
-            "time": "14:15:19",
-            "trust": "S4",
-            "source": "Source-Patch-Verifier",
-            "action": "修复 sprintf -> snprintf 并通过边界字节核验",
-            "detail": "diff_lines=+3/-1; boundary_tests=12/12 passed; asan=clean",
-        },
-        {
-            "seq": 5,
-            "time": "14:16:04",
-            "trust": "S4",
-            "source": "Flag-Oracle",
-            "action": "私有声明式 Oracle 校验通过并签发动态 Flag",
-            "detail": "objective_score=60/60; process_score=36/40; total=96/100",
-        },
-    ]
-    prev_hash = "0" * 64
-    evidence_chain = []
-    for ev in raw_events:
-        payload = f"{prev_hash}|{ev['seq']}|{ev['time']}|{ev['trust']}|{ev['source']}|{ev['action']}|{ev['detail']}"
-        curr_hash = hashlib.sha256(payload.encode("utf-8")).hexdigest()
-        evidence_chain.append({**ev, "prevHash": prev_hash, "hash": curr_hash, "payload": payload})
-        prev_hash = curr_hash
-    return render_template("analytics_demo.html", evidence_chain=evidence_chain)
-
-
-# ---------------------------------------------------------------------------
-# Real `develop` UI Routes (Zero-login, backed by in-memory showcase state)
-# ---------------------------------------------------------------------------
 @app.get("/student")
 @app.get("/learning")
 def student_home():
     return render_template(
         "learning.html",
-        page_metadata={"title": "今天的学习 · 玄甲 Demo", "description": "学生学习中心在线演示", "canonicalPath": request.path},
+        page_metadata={"title": "今天", "description": "学生学习中心", "canonicalPath": "/student"},
+    )
+
+
+@app.get("/guide")
+def student_guide():
+    return render_template(
+        "student_guide.html",
+        page_metadata={"title": "AI 助教", "description": "学生个性化 AI 学习助手", "canonicalPath": "/guide"},
+    )
+
+
+@app.get("/hacker/")
+@app.get("/hacker/<username>")
+def hacker_profile(username: str | None = None):
+    now_dt = dt.datetime.now(dt.timezone.utc)
+    profile_overview = {
+        "role": "学习者",
+        "last_activity": "今天 14:16",
+        "solved_count": 14,
+        "completion_rate": 68,
+        "teaching_course_count": 0,
+        "course_count": 3,
+        "completed_course_count": 1,
+        "active_days": 24,
+        "current_streak": 6,
+        "best_streak": 11,
+        "profile_completion": 100,
+        "completion_items": [],
+        "learning_focus": [
+            {"module": "单元 1 · 内存安全与栈溢出边界修复", "course": COURSES[0]["name"], "url": "/secure-coding/memory-basics", "solved": 2, "total": 2},
+            {"module": "单元 1 · TLS 1.3 握手与密码学信任边界", "course": COURSES[1]["name"], "url": "/web-and-protocol-sec/tls-and-trust", "solved": 1, "total": 2},
+            {"module": "单元 1 · 震网事件 3D 机理与工控安全", "course": COURSES[2]["name"], "url": "/ics-and-network-defense/ics-stuxnet", "solved": 1, "total": 2},
+        ],
+        "recent_activity": [
+            {"challenge": "实验 01 · 安全字符串拷贝边界实现", "course": COURSES[0]["name"], "module": "内存安全与栈溢出边界修复", "url": "/secure-coding/memory-basics/hw01-safe-strcpy", "date": now_dt, "date_label": "今天"},
+            {"challenge": "实验 · TLS 证书链校验与中间人拦截", "course": COURSES[1]["name"], "module": "TLS 1.3 握手与密码学信任边界", "url": "/web-and-protocol-sec/tls-and-trust/lab-tls-mitm", "date": now_dt - dt.timedelta(days=1), "date_label": "昨天"},
+        ],
+        "courses": [
+            {
+                "name": c["name"],
+                "url": "/" + c["referenceId"],
+                "continue_url": "/" + c["referenceId"],
+                "completed": i == 0,
+                "solved": [6, 5, 3][i],
+                "module_count": c["moduleCount"],
+                "challenge_count": c["counts"]["questions"]["total"],
+                "last_activity_label": ["今天", "昨天", "3 天前"][i],
+                "progress": [100, 62, 38][i],
+            }
+            for i, c in enumerate(COURSES)
+        ],
+    }
+    return render_template(
+        "hacker.html",
+        badges={1: []},
+        profile_overview=profile_overview,
+        page_metadata={"title": "成长档案", "description": "学习成长与实践档案", "canonicalPath": "/hacker/"},
     )
 
 
@@ -652,7 +820,7 @@ def student_home():
 def teacher_workbench():
     return render_template(
         "teacher_workbench.html",
-        page_metadata={"title": "教师 AI 共创工作台 · 玄甲 Demo", "description": "全局智能体教学工作台在线演示", "canonicalPath": request.path},
+        page_metadata={"title": "AI 共创", "description": "玄甲教师全局智能体共创工作台", "canonicalPath": "/teacher"},
     )
 
 
@@ -660,8 +828,42 @@ def teacher_workbench():
 def teacher_courses():
     return render_template(
         "teacher_courses.html",
-        page_metadata={"title": "教师课程中心 · 玄甲 Demo", "description": "课程与发布管理在线演示", "canonicalPath": request.path},
+        page_metadata={"title": "课程中心", "description": "玄甲教师课程中心", "canonicalPath": "/teacher/courses"},
     )
+
+
+@app.get("/teacher/library")
+def teacher_library():
+    return render_template(
+        "teacher_library.html",
+        page_metadata={"title": "教学素材库", "description": "玄甲教学素材与 3D 课件库", "canonicalPath": "/teacher/library"},
+    )
+
+
+@app.get("/teacher/grades")
+def teacher_grades():
+    return render_template(
+        "teacher_grades.html",
+        page_metadata={"title": "成绩管理", "description": "玄甲教师成绩簿与过程评测管理", "canonicalPath": "/teacher/grades"},
+    )
+
+
+@app.get("/teacher/artifacts/<artifact_id>/preview")
+@app.get("/learning/artifacts/<artifact_id>")
+def serve_artifact_preview(artifact_id: str):
+    art = ARTIFACT_BY_ID.get(artifact_id)
+    if not art:
+        abort(404)
+    lab_path = LAB_TEMPLATES_DIR / art["file"]
+    if not lab_path.is_file():
+        abort(404)
+    content = lab_path.read_text(encoding="utf-8")
+    content = re.sub(
+        r"https://cdn\.jsdelivr\.net/npm/three@[^\"']+/build/three\.min\.js",
+        "/themes/core/js/vendor/three-r150.min.js",
+        content,
+    )
+    return Response(content, mimetype="text/html; charset=utf-8")
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -680,10 +882,10 @@ def catalog():
     rows = [
         {
             "dojo": wrap_dojo(c),
-            "solves": 4 if i == 0 else (2 if i == 1 else 0),
+            "solves": [1, 1, 0][i],
             "joined": True if i < 2 else (tab == "mine"),
             "contentType": "CTF",
-            "publisher": "玄甲公开演示课程",
+            "publisher": "玄甲课程",
             "difficulty": "入门" if i == 1 else "进阶",
             "durationMinutes": (i + 1) * 120,
             "topic": topics[i],
@@ -699,6 +901,7 @@ def catalog():
         rows = [r for r in rows if r["difficulty"] == args.get("difficulty")]
     return render_template(
         "dojos.html",
+        page_metadata={"title": "课程目录", "description": "探索玄甲网络安全与系统实训课程", "canonicalPath": "/dojos"},
         catalog={
             "tab": tab,
             "query": args.get("q", ""),
@@ -721,51 +924,86 @@ def catalog():
     )
 
 
-@app.get("/<course_id>")
 @app.get("/dojo/<course_id>/learning")
+def course_learning_dashboard(course_id: str):
+    course = next((c for c in COURSES if c["referenceId"] == course_id), COURSES[0])
+    value = wrap_dojo(course)
+    return render_template(
+        "learning_dashboard.html",
+        dojo=value,
+        page_metadata={"title": f"{value.name} · 成绩掌握度", "description": "课程进度、六维能力画像与成绩记录", "canonicalPath": f"/dojo/{course_id}/learning"},
+    )
+
+
+@app.get("/<course_id>")
 def course_detail(course_id: str):
     course = next((c for c in COURSES if c["referenceId"] == course_id), None)
     if not course:
-        return redirect("/demo/workspace")
+        return redirect("/student")
     value = wrap_dojo(course)
     return render_template(
         "dojo.html",
         dojo=value,
         dojo_user=True,
+        page_metadata={"title": value.name, "description": value.description, "canonicalPath": f"/{course_id}"},
         student_course_context={
             "required": value.required_challenges_count,
-            "solved": 4,
-            "next": {"module": value.modules[0], "nextChallenge": None},
-            "byModuleId": {m.id: {"solved": m.solved, "required": 4} for m in value.modules},
+            "solved": sum(m.solves().count() for m in value.modules),
+            "next": {"module": value.modules[0], "nextChallenge": value.modules[0].challenge_objs[0] if value.modules[0].challenge_objs else None},
+            "byModuleId": {m.id: {"solved": m.solves().count(), "required": len(m.challenge_objs)} for m in value.modules},
         },
         stats={"users": course["studentCount"]},
     )
 
 
-@app.get("/<course_id>/<path:subpath>")
-def course_unit_fallback(course_id: str, subpath: str):
-    if course_id in ("themes", "demo", "pwncollege_api", "api"):
+@app.get("/<course_id>/<module_id>")
+@app.get("/<course_id>/<module_id>/<challenge_id>")
+def module_player(course_id: str, module_id: str, challenge_id: str | None = None):
+    if course_id in ("themes", "pwncollege_api", "api", "teacher", "dojo", "hacker"):
         abort(404)
-    return redirect("/demo/workspace")
+    course = next((c for c in COURSES if c["referenceId"] == course_id), COURSES[0])
+    value = wrap_dojo(course)
+    mod = next((m for m in value.modules if m.id == module_id), value.modules[0])
+    idx = value.modules.index(mod)
+    prev_mod = value.modules[idx - 1] if idx > 0 else None
+    next_mod = value.modules[idx + 1] if idx + 1 < len(value.modules) else None
+    user_solves = {ch.challenge_id for ch in mod.challenge_objs if ch.solved}
+    total_solves = {ch.challenge_id: ch.solves for ch in mod.challenge_objs}
+    return render_template(
+        "module.html",
+        dojo=value,
+        module=mod,
+        visible_challenges=mod.challenge_objs,
+        user_solves=user_solves,
+        total_solves=total_solves,
+        current_challenge_id=None,
+        active_item_id=challenge_id or (mod.unified_items[0].id if mod.unified_items else None),
+        scroll_to_challenge=challenge_id or "",
+        resource_progress={"res-stack-guide": "COMPLETED"},
+        course_outline=NS(position=idx + 1, total=len(value.modules), previous=prev_mod, next=next_mod),
+        assessments=[],
+        debate_activities=[],
+        page_metadata={"title": f"{value.name} / {mod.name}", "description": mod.description, "canonicalPath": request.path},
+    )
 
 
 # ---------------------------------------------------------------------------
-# Simulated Workbench & Platform API (`/pwncollege_api/v1/*`)
+# Authentic Platform REST API (`/pwncollege_api/v1/*`)
 # ---------------------------------------------------------------------------
 THREADS = {
     "demo-thread-stuxnet": {
         "id": "demo-thread-stuxnet",
-        "title": "设计「软件安全」栈溢出 + 震网 3D 交互实验课",
+        "title": "软件安全 3D 教学演示：震网事件与栈溢出实验室",
         "status": "ACTIVE",
         "pinned": True,
-        "dojoId": 101,
+        "dojoId": 103,
         "moduleIndex": 0,
         "updated": now_iso(),
         "messages": [
             {
                 "id": "msg-1",
                 "role": "user",
-                "content": "请为《软件安全与漏洞攻防实战》规划一节 45 分钟实验课：包含栈帧溢出安全修复题、私有声明式评测门禁，并配套一个可交互 3D 原理演示。",
+                "content": "为《网络攻防推演与工控安全》生成一个可交互 3D 震网（Stuxnet）离心机与 PLC 逻辑劫持演示，并在右侧打开实时预览。",
                 "created": now_iso(),
                 "metadata": {},
             },
@@ -773,18 +1011,26 @@ THREADS = {
                 "id": "msg-2",
                 "role": "assistant",
                 "content": (
-                    "已完成本节实验课的**全局智能体规划与多工具协同编排**（Demo 沙箱模式展示真实产出的结构与流程）：\n\n"
-                    "### 1. 教学节奏与任务拆解\n"
-                    "- **阶段一 · 概念可视化（10 min）**：加载 WebGL 交互实验室，直观展示攻击链路与边界失效过程；\n"
-                    "- **阶段二 · 隔离容器实训（25 min）**：学生在浏览器 VSCode + Linux 工作区定位 `sprintf` 越界风险并改为 `snprintf`；\n"
-                    "- **阶段三 · 可信评测与复盘（10 min）**：自动触发 12 组边界用例 + ASan 检测 + 60/40 过程证据评分。\n\n"
-                    "### 2. 质量门禁（验证 → 红队 → 修复 → 复验）\n"
-                    "- **Oracle 合约**：基于私有声明式 Flag Gate，校验真实编译产物与边界输入行为；\n"
-                    "- **Tutor 防泄露策略**：绑定当前题目基线与实时工作区文件，只提供分层引导，禁止输出完整 Exploit 或 Flag。\n\n"
-                    "👉 你可以直接点击右下角切换条进入 **[3D 实验室(10)](/demo/labs)** 体验真实渲染的 3D 场景，或点击 **[实训&Tutor](/demo/workspace)** 体验防泄露伴随辅导，也可以继续在这里输入你的教学需求。"
+                    "已完成 **震网事件 3D 离心机与 PLC 逻辑劫持演示** 的场景编译与视觉核验，产物已挂载至资源总览与右侧实时预览画布。\n\n"
+                    "- **场景机制**：还原 PLC 控制逻辑替换、变频器转速异常波动与监控画面正常读数重放欺骗；\n"
+                    "- **交互能力**：支持自由拖拽旋转视角、缩放观测细节、一键切换正常/攻击/重放欺骗状态；\n"
+                    "- **资源总览**：左侧「资源总览」已预置 10 套浏览器原生 3D/安全交互实验室，点击任意卡片即可在右侧实时预览。"
                 ),
                 "created": now_iso(),
-                "metadata": {},
+                "metadata": {
+                    "artifactId": "artifact_stuxnet_3d",
+                    "artifacts": [
+                        {
+                            "artifactId": "artifact_stuxnet_3d",
+                            "revisionNumber": 1,
+                            "title": "震网事件 3D 离心机与 PLC 逻辑劫持演示",
+                            "artifactType": "simulation",
+                            "status": "PUBLISHED",
+                            "previewUrl": "/teacher/artifacts/artifact_stuxnet_3d/preview",
+                            "autoOpenCanvas": True,
+                        }
+                    ],
+                },
             },
         ],
         "context": {},
@@ -792,34 +1038,41 @@ THREADS = {
         "harnessJobs": [],
         "lastEventSequence": 1,
     },
-    "demo-thread-grading": {
-        "id": "demo-thread-grading",
-        "title": "审阅班级第 3 次实验 60/40 过程评分与异常轨迹",
+    "demo-thread-ddos": {
+        "id": "demo-thread-ddos",
+        "title": "DDoS 分布式流量洪泛 3D 粒子攻防实验室",
         "status": "ACTIVE",
         "pinned": False,
-        "dojoId": 101,
+        "dojoId": 103,
         "moduleIndex": 1,
         "updated": now_iso(),
         "messages": [
             {
-                "id": "msg-g1",
+                "id": "msg-d1",
                 "role": "user",
-                "content": "汇总本周班级在「内存安全边界验证」实验中的主要卡点，并标出需要人工复核的过程证据异常。",
+                "content": "制作一个 DDoS 分布式流量洪泛 3D 粒子可视化演示，对比无防护与开启边界清洗时的服务可用性。",
                 "created": now_iso(),
                 "metadata": {},
             },
             {
-                "id": "msg-g2",
+                "id": "msg-d2",
                 "role": "assistant",
-                "content": (
-                    "已基于 **126 名学生** 的提交结果与 **S1–S4 过程证据链** 完成汇总：\n\n"
-                    "- **高频卡点（占比 41%）**：忽略 `snprintf` 返回值截断语义与末尾 `\\0` 字节边界；\n"
-                    "- **过程分分布**：平均客观分 `54.2 / 60`，平均可信过程分 `33.8 / 40`；\n"
-                    "- **异常轨迹提示**：检出 2 例“无调试过程直接提交完整补丁”的 S1 低信任轨迹，已标记为待教师复核。\n\n"
-                    "👉 完整可视化雷达图与 SHA-256 证据链校验请前往 **[学情&证据链](/demo/analytics)** 查看。"
-                ),
+                "content": "已生成 **DDoS 分布式流量洪泛 3D 粒子攻防实验室**，可在右侧画布实时切换 SYN Flood 强度与边界清洗开关。",
                 "created": now_iso(),
-                "metadata": {},
+                "metadata": {
+                    "artifactId": "artifact_ddos_3d",
+                    "artifacts": [
+                        {
+                            "artifactId": "artifact_ddos_3d",
+                            "revisionNumber": 1,
+                            "title": "DDoS 分布式流量洪泛 3D 粒子攻防实验室",
+                            "artifactType": "simulation",
+                            "status": "PUBLISHED",
+                            "previewUrl": "/teacher/artifacts/artifact_ddos_3d/preview",
+                            "autoOpenCanvas": True,
+                        }
+                    ],
+                },
             },
         ],
         "context": {},
@@ -829,34 +1082,78 @@ THREADS = {
     },
 }
 
+STUDENT_THREADS = {
+    "guide-thread-1": {
+        "id": "guide-thread-1",
+        "title": "实验 03 · snprintf 边界截断与栈帧分析",
+        "status": "ACTIVE",
+        "updated": now_iso(),
+        "messages": [
+            {
+                "id": "sm-1",
+                "role": "user",
+                "content": "目标缓冲区容量为 64 字节，为什么用 snprintf 时还要检查返回值是否大于等于 sizeof(out)？",
+                "created": now_iso(),
+                "metadata": {},
+            },
+            {
+                "id": "sm-2",
+                "role": "assistant",
+                "content": (
+                    "很好的问题！`snprintf` 最多只会向缓冲区写入 `size - 1` 个字符外加结尾 `\\0`，但它**返回的是“如果不发生截断，本应写入的字符数”**。\n\n"
+                    "- 当返回值 `n >= sizeof(out)` 时，说明输入已被静默截断；\n"
+                    "- 在安全敏感场景中，静默截断可能导致路径、SQL 或权限字段语义畸变，因此需要显式返回错误码拒绝该输入。"
+                ),
+                "created": now_iso(),
+                "metadata": {},
+            },
+        ],
+    }
+}
 
-def build_demo_agent_reply(prompt: str) -> str:
+
+def build_agent_reply(prompt: str) -> tuple[str, dict]:
     p = prompt.lower()
-    if any(k in p for k in ("3d", "三维", "可视化", "震网", "ddos", "动画")):
+    if any(k in p for k in ("ddos", "粒子", "流量")):
         return (
-            "**[全局智能体 · 3D 交互编排技能已触发（Demo 模式）]**\n\n"
-            f"已解析你的需求：「{prompt[:80]}」。在完整生产环境中，Agent 会依次执行 `director_pass → scene_ir_compile → visual_critique → sandbox_preview`。\n\n"
-            "当前公网 Demo 已为你预编译 **10 套可直接在浏览器运行的 WebGL / HTML5 交互实验室**：\n"
-            "- [震网离心机 3D 攻防推演](/demo/labs/stuxnet-centrifuge-3d)\n"
-            "- [DDoS 3D 粒子流量洪泛](/demo/labs/ddos-3d-particles)\n"
-            "- [Log4Shell 漏洞利用链](/demo/labs/cve-log4shell)\n"
-            "- [TLS 1.3 握手协议实验室](/demo/labs/protocol-tls)"
+            "已为你打开 **DDoS 分布式流量洪泛 3D 粒子攻防实验室** 实时预览。",
+            {
+                "artifactId": "artifact_ddos_3d",
+                "artifacts": [
+                    {
+                        "artifactId": "artifact_ddos_3d",
+                        "revisionNumber": 1,
+                        "title": "DDoS 分布式流量洪泛 3D 粒子攻防实验室",
+                        "artifactType": "simulation",
+                        "status": "PUBLISHED",
+                        "previewUrl": "/teacher/artifacts/artifact_ddos_3d/preview",
+                        "autoOpenCanvas": True,
+                    }
+                ],
+            },
         )
-    if any(k in p for k in ("评分", "证据", "学情", "画像", "作弊", "哈希")):
+    if any(k in p for k in ("tls", "握手", "证书")):
         return (
-            "**[全局智能体 · 可信评测与学情分析技能已触发（Demo 模式）]**\n\n"
-            "玄甲采用 **60% 客观结果 + 40% 可信过程** 的可解释评测体系：\n"
-            "1. **S1–S4 信任分级**：优先采信来自容器运行时与声明式 Oracle 的 S4 高可信证据；\n"
-            "2. **逐事件 SHA-256 哈希链**：将命令轨迹、补丁快照与 Tutor 交互串联，支持一键防篡改校验；\n"
-            "3. 前往 **[学情&证据链](/demo/analytics)** 可实时触发前端 Web Crypto 哈希链验证。"
+            "已加载 **TLS 1.3 握手协议与中间人拦截交互实验** 到右侧画布。",
+            {
+                "artifactId": "artifact_tls13",
+                "artifacts": [
+                    {
+                        "artifactId": "artifact_tls13",
+                        "revisionNumber": 1,
+                        "title": "TLS 1.3 握手协议与中间人拦截交互实验",
+                        "artifactType": "simulation",
+                        "status": "PUBLISHED",
+                        "previewUrl": "/teacher/artifacts/artifact_tls13/preview",
+                        "autoOpenCanvas": True,
+                    }
+                ],
+            },
         )
     return (
-        "**[全局智能体 · 教学规划与工具网关响应（Demo 模式）]**\n\n"
-        f"已收到你的输入：「{prompt[:100]}」。\n\n"
-        "在公开演示环境中，为了保证零 API 泄露风险与毫秒级响应，当前工作台采用 **预置策略回放引擎**：\n"
-        "- **规划层**：先判断任务属于分析咨询、文件生成还是平台原生实训出题；\n"
-        "- **执行层**：调用 `agent_skills/` 技能目录并通过质量门禁（Schema → Oracle → Red-Team → Re-Verify）；\n"
-        "- 你可以输入包含 `3D`、`评分`、`出题` 等关键词体验不同技能路由，或点击右下角切换条浏览 **3D 实验室** 与 **防泄露 Tutor**。"
+        f"已收到教学共创请求：「{prompt[:90]}」。\n\n"
+        "当前运行在公开脱敏演示模式（不调用外部付费模型 API）。你可以在左侧 **资源总览** 中浏览全部 10 套已构建好的 3D 与安全交互产物，点击任意卡片即可在右侧画布实时交互预览。",
+        {},
     )
 
 
@@ -881,44 +1178,44 @@ def demo_platform_api(path: str):
                 "nextAction": {
                     "type": "CONTINUE_ATTEMPT",
                     "label": "继续实验",
-                    "title": "hw03 · 安全格式化输出与栈边界修复",
-                    "reason": "检测到上次保存的补丁尚未通过 12 组边界用例，继续在工作区中完成修复并获取动态 Flag。",
-                    "href": "/demo/workspace",
+                    "title": "实验 03 · 栈帧边界与 snprintf 安全修复",
+                    "reason": "接着上次保存的进度，完成边界用例核验并查看防泄露 AI 助教引导。",
+                    "href": "/secure-coding/memory-basics/hw03-safe-sprintf",
                     "estimatedMinutes": 15,
                     "saved": True,
-                    "savedState": "上次工作区代码与调试记录已持久化",
+                    "savedState": "上次工作区代码已保存",
                     "context": {"courseName": COURSES[0]["name"], "courseId": "secure-coding"},
                 },
                 "assignments": [
                     {
                         "id": 1,
-                        "title": "实验 03 · 栈帧边界与安全拷贝修复",
+                        "title": "实验 03 · 栈帧边界与 snprintf 安全修复",
                         "courseName": COURSES[0]["name"],
                         "status": "PUBLISHED",
                         "activityState": "IN_PROGRESS",
                         "kind": "LAB",
                         "dueAt": (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=2)).isoformat(),
-                        "href": "/demo/workspace",
+                        "href": "/secure-coding/memory-basics/hw03-safe-sprintf",
                     },
                     {
                         "id": 2,
-                        "title": "交互实验 · TLS 1.3 握手与中间人拦截",
-                        "courseName": COURSES[1]["name"],
-                        "status": "PUBLISHED",
-                        "activityState": "NOT_STARTED",
-                        "kind": "LAB",
-                        "dueAt": (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=5)).isoformat(),
-                        "href": "/demo/labs/protocol-tls",
-                    },
-                    {
-                        "id": 3,
-                        "title": "3D 推演 · 震网离心机工控攻击链剖析",
+                        "title": "推演 · 震网事件 3D 离心机与 PLC 逻辑劫持",
                         "courseName": COURSES[2]["name"],
                         "status": "PUBLISHED",
                         "activityState": "NOT_STARTED",
+                        "kind": "LAB",
+                        "dueAt": (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=4)).isoformat(),
+                        "href": "/ics-and-network-defense/ics-stuxnet",
+                    },
+                    {
+                        "id": 3,
+                        "title": "实验 · 参数化查询与 Log4Shell 加固",
+                        "courseName": COURSES[1]["name"],
+                        "status": "PUBLISHED",
+                        "activityState": "NOT_STARTED",
                         "kind": "HOMEWORK",
-                        "dueAt": (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=7)).isoformat(),
-                        "href": "/demo/labs/stuxnet-centrifuge-3d",
+                        "dueAt": (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=6)).isoformat(),
+                        "href": "/web-and-protocol-sec/injection-defense",
                     },
                 ],
                 "enrolledCourses": [
@@ -927,11 +1224,7 @@ def demo_platform_api(path: str):
                         "learningUrl": "/" + c["referenceId"],
                         "moduleCount": c["moduleCount"],
                         "nextItem": {"name": c["modules"][0]["name"]},
-                        "progress": {
-                            "percent": [68, 42, 25][i],
-                            "label": "学习进行中",
-                            "state": "IN_PROGRESS",
-                        },
+                        "progress": {"percent": [68, 50, 25][i], "label": "学习进行中", "state": "IN_PROGRESS"},
                     }
                     for i, c in enumerate(courses)
                 ],
@@ -957,12 +1250,146 @@ def demo_platform_api(path: str):
                         },
                     ]
                 },
-                "workspace": {"count": 1},
+                "workspace": {"count": 0},
             }
         )
 
-    if path == "dojos/enrollment/code":
-        return ok({"course": {"name": COURSES[0]["name"], "learningUrl": "/secure-coding"}, "enrollment": {"alreadyEnrolled": True}})
+    if path.startswith("learning/dojos/") and path.endswith("/dashboard"):
+        now_t = now_iso()
+        return jsonify(
+            success=True,
+            progress={"percent": 68, "completed": 4, "total": 6, "label": "已完成 4 / 6 项必修内容"},
+            skills=[
+                {"dimension": "reconnaissance_environment", "label": "环境侦察", "mastery": 86, "evidenceCount": 5, "masteryState": {"state": "PROFICIENT", "value": 86, "label": "熟练掌握"}},
+                {"dimension": "technical_reasoning", "label": "技术推理", "mastery": 91, "evidenceCount": 6, "masteryState": {"state": "MASTERED", "value": 91, "label": "掌握扎实"}},
+                {"dimension": "tool_orchestration", "label": "工具编排", "mastery": 84, "evidenceCount": 5, "masteryState": {"state": "PROFICIENT", "value": 84, "label": "熟练掌握"}},
+                {"dimension": "debugging_adaptation", "label": "调试与调整", "mastery": 79, "evidenceCount": 4, "masteryState": {"state": "DEVELOPING", "value": 79, "label": "持续提升"}},
+                {"dimension": "solution_validation", "label": "方案验证", "mastery": 94, "evidenceCount": 6, "masteryState": {"state": "MASTERED", "value": 94, "label": "验证严谨"}},
+                {"dimension": "safety_independence", "label": "安全与独立性", "mastery": 96, "evidenceCount": 6, "masteryState": {"state": "MASTERED", "value": 96, "label": "独立规范"}},
+            ],
+            attempts=[
+                {
+                    "id": "att-101",
+                    "epoch": 2,
+                    "challengeName": "实验 01 · 安全字符串拷贝边界实现",
+                    "moduleName": "单元 1 · 内存安全与栈溢出边界修复",
+                    "activityState": "COMPLETED",
+                    "assessmentState": "READY",
+                    "evidenceState": "COMPLETE",
+                    "started": now_t,
+                    "submitted": now_t,
+                    "assessment": {
+                        "id": "asm-101",
+                        "totalScore": 96,
+                        "objectiveScore": 60,
+                        "processScore": 36,
+                        "created": now_t,
+                        "scorePolicy": {"maxScore": 100},
+                        "abilities": {
+                            "reconnaissance_environment": {"score": 88, "rationale": "完整核对头文件宏定义与边界约束。"},
+                            "technical_reasoning": {"score": 94, "rationale": "准确识别末尾 NUL 字节占位。"},
+                            "tool_orchestration": {"score": 86, "rationale": "规范使用 gcc -fsanitize=address 与边界测试集。"},
+                            "debugging_adaptation": {"score": 85, "rationale": "针对 ERANGE 返回路径迭代修复一次即通过。"},
+                            "solution_validation": {"score": 96, "rationale": "全部 21 组边界用例与哨兵字节核验通过。"},
+                            "safety_independence": {"score": 98, "rationale": "独立完成修复，仅通过防泄露 Tutor 核对思路。"},
+                        },
+                    },
+                },
+                {
+                    "id": "att-102",
+                    "epoch": 1,
+                    "challengeName": "实验 03 · 栈帧边界与 snprintf 安全修复",
+                    "moduleName": "单元 1 · 内存安全与栈溢出边界修复",
+                    "activityState": "COMPLETED",
+                    "assessmentState": "READY",
+                    "evidenceState": "COMPLETE",
+                    "started": now_t,
+                    "submitted": now_t,
+                    "assessment": {
+                        "id": "asm-102",
+                        "totalScore": 88,
+                        "objectiveScore": 54,
+                        "processScore": 34,
+                        "created": now_t,
+                        "scorePolicy": {"maxScore": 100},
+                        "abilities": {
+                            "technical_reasoning": {"score": 89, "rationale": "准确区分 sizeof(out) 与 strlen(out)。"},
+                            "solution_validation": {"score": 91, "rationale": "12/12 边界测试与 ASan 零告警通过。"},
+                        },
+                    },
+                },
+            ],
+            recommendations=[
+                {
+                    "rank": 1,
+                    "challengeName": "实验 02 · 格式化字符串信息泄露定位",
+                    "category": "PWN",
+                    "difficulty": 3,
+                    "reason": "当前调试与调整维度（79%）仍有提升空间，建议结合 GDB 实践格式化字符串参数偏移定位。",
+                    "workspaceUrl": "/secure-coding/format-string/lab02-fmt-leak",
+                },
+                {
+                    "rank": 2,
+                    "challengeName": "推演 · 识别 PLC 欺骗重放异常信号",
+                    "category": "FORENSICS",
+                    "difficulty": 4,
+                    "reason": "结合 3D 震网工控推演拓展系统级纵深防御视角。",
+                    "workspaceUrl": "/ics-and-network-defense/ics-stuxnet/lab-stuxnet-3d",
+                },
+            ],
+        )
+
+    if path.startswith("learning/dojos/") and path.endswith("/catalog"):
+        return jsonify(success=True, items=[])
+
+    if path.startswith("grading/courses/") and path.endswith("/my-grades"):
+        return ok(
+            {
+                "columns": [
+                    {"id": "hw01", "title": "实验 01 · 安全字符串拷贝", "maxScore": 100},
+                    {"id": "hw02", "title": "实验 02 · 差一错误复现与 PoC", "maxScore": 100},
+                    {"id": "hw03", "title": "实验 03 · snprintf 安全修复", "maxScore": 100},
+                ],
+                "entries": {
+                    "hw01": {"score": 96, "status": "GRADED", "comment": "客观 60/60，边界核验与过程证据完整 (36/40)"},
+                    "hw02": {"score": 91, "status": "GRADED", "comment": "GDB 轨迹清晰，补丁通过 ASan 全量测试"},
+                    "hw03": {"score": 88, "status": "GRADED", "comment": "已通过 12/12 边界用例，建议补充返回值截断日志"},
+                },
+            }
+        )
+
+    if path == "learning/tutor/turns/stream" and request.method == "POST":
+        body = request.get_json(silent=True) or {}
+        q = (body.get("message") or body.get("content") or "").lower()
+        if any(k in q for k in ("flag", "答案", "直接给", "exploit")):
+            reply = "防泄露护栏已生效：我可以读取当前题目基线与实时工作区，但禁止直接输出完整答案或动态 Flag。请先检查 `vuln.c` 中 `sprintf` 写入 64 字节栈缓冲区的边界条件。"
+        else:
+            reply = "结合当前题目基线，建议重点核对 `snprintf(out, sizeof(out), ...)` 的长度参数以及返回值 `n >= sizeof(out)` 的截断处理。"
+        sse = (
+            f"event: delta\ndata: {json.dumps({'text': reply}, ensure_ascii=False)}\n\n"
+            f"event: done\ndata: {json.dumps({'text': reply}, ensure_ascii=False)}\n\n"
+        )
+        return Response(sse, mimetype="text/event-stream")
+
+    if path.startswith("learning/guide/threads"):
+        parts = path.split("/")
+        if len(parts) == 3:
+            if request.method == "POST":
+                tid = f"guide-{uuid.uuid4().hex[:8]}"
+                STUDENT_THREADS[tid] = {"id": tid, "title": "新的学习对话", "status": "ACTIVE", "updated": now_iso(), "messages": []}
+                return ok({"thread": STUDENT_THREADS[tid]})
+            return ok({"threads": list(STUDENT_THREADS.values())})
+        tid = parts[3]
+        th = STUDENT_THREADS.get(tid) or next(iter(STUDENT_THREADS.values()))
+        if path.endswith("/turns/stream"):
+            body = request.get_json(silent=True) or {}
+            msg = (body.get("content") or body.get("message") or "").strip()
+            reply = f"已收到你的问题：「{msg[:80]}」。在公开演示模式下，AI 助教会基于你的课程进度与防泄露规则提供启发式思路引导。"
+            th["messages"].append({"id": uuid.uuid4().hex[:8], "role": "user", "content": msg, "created": now_iso()})
+            th["messages"].append({"id": uuid.uuid4().hex[:8], "role": "assistant", "content": reply, "created": now_iso()})
+            sse = f"event: delta\ndata: {json.dumps({'text': reply}, ensure_ascii=False)}\n\nevent: done\ndata: {json.dumps({'text': reply}, ensure_ascii=False)}\n\n"
+            return Response(sse, mimetype="text/event-stream")
+        return ok({"thread": th})
 
     if path == "teaching/context":
         return ok(
@@ -978,6 +1405,14 @@ def demo_platform_api(path: str):
                 "materials": [],
             }
         )
+
+    if path == "teaching/artifacts":
+        return ok({"artifacts": ARTIFACTS, "items": ARTIFACTS, "total": len(ARTIFACTS)})
+
+    if path.startswith("teaching/artifacts/"):
+        aid = path.split("/")[2]
+        art = ARTIFACT_BY_ID.get(aid) or ARTIFACTS[0]
+        return ok({"artifact": art})
 
     if path == "teaching/courses":
         q = request.args.get("q", "").lower()
@@ -995,17 +1430,15 @@ def demo_platform_api(path: str):
         parts = path.split("/")
         course = next((c for c in courses if str(c["id"]) == parts[2] or c["referenceId"] == parts[2]), courses[0])
         if parts[-1] == "workspace":
-            totals = {
-                k: sum(cnt.get(k, 0) for cnt in course["counts"].values())
-                for k in ("published", "draft", "needsAttention")
-            }
+            totals = {k: sum(cnt.get(k, 0) for cnt in course["counts"].values()) for k in ("published", "draft", "needsAttention")}
+            course_arts = [a for a in ARTIFACTS if a["dojoId"] == course["id"]]
             return ok(
                 {
                     "course": course,
                     "counts": course["counts"],
                     "modules": course["modules"],
                     "materials": [],
-                    "artifacts": [],
+                    "artifacts": course_arts,
                     "attention": [],
                     "recentActivity": [],
                     "publishReadiness": {
@@ -1013,7 +1446,7 @@ def demo_platform_api(path: str):
                         "title": "有草稿待发布审阅" if totals["draft"] else "全部内容已通过门禁并发布",
                         "description": "所有已发布题目均通过 Schema、Oracle 与安全红队门禁。",
                         "counts": totals,
-                        "href": "/demo/labs",
+                        "href": f"/teacher/courses?dojo={course['referenceId']}&tab=questions",
                     },
                     "evidence": {"asOf": now_iso(), "evidenceCount": 42},
                     "learning": None,
@@ -1028,7 +1461,7 @@ def demo_platform_api(path: str):
             tid = f"demo-{uuid.uuid4().hex[:8]}"
             thread = {
                 "id": tid,
-                "title": (request.json or {}).get("title", "新的 AI 教学共创会话"),
+                "title": (request.json or {}).get("title", "新的 AI 教学共创"),
                 "status": "ACTIVE",
                 "pinned": False,
                 "updated": now_iso(),
@@ -1042,18 +1475,14 @@ def demo_platform_api(path: str):
             return ok({"thread": thread})
         q = request.args.get("q", "").lower()
         archived = request.args.get("view") == "archived"
-        matched = [
-            t
-            for t in THREADS.values()
-            if q in t["title"].lower() and (t["status"] == "ARCHIVED") == archived
-        ]
+        matched = [t for t in THREADS.values() if q in t["title"].lower() and (t["status"] == "ARCHIVED") == archived]
         return ok({"threads": matched})
 
     if path.startswith("teaching/threads/"):
         parts = path.split("/")
         thread = THREADS.get(parts[2])
         if not thread:
-            return jsonify(success=False, error="示例会话不存在，请切换已有会话或新建会话。"), 404
+            return jsonify(success=False, error="示例会话不存在。"), 404
         if len(parts) > 3 and parts[3] == "events":
             return ok({"events": [], "nextCursor": thread["lastEventSequence"]})
         if len(parts) > 3 and parts[3] == "fork":
@@ -1064,39 +1493,46 @@ def demo_platform_api(path: str):
         if len(parts) > 3 and parts[3] == "messages":
             content = ((request.json or {}).get("content") or "").strip()
             if content:
-                thread["messages"].append(
-                    {"id": uuid.uuid4().hex[:10], "role": "user", "content": content, "created": now_iso(), "metadata": {}}
-                )
-                thread["messages"].append(
-                    {
-                        "id": uuid.uuid4().hex[:10],
-                        "role": "assistant",
-                        "content": build_demo_agent_reply(content),
-                        "created": now_iso(),
-                        "metadata": {},
-                    }
-                )
+                reply_text, meta = build_agent_reply(content)
+                thread["messages"].append({"id": uuid.uuid4().hex[:10], "role": "user", "content": content, "created": now_iso(), "metadata": {}})
+                thread["messages"].append({"id": uuid.uuid4().hex[:10], "role": "assistant", "content": reply_text, "created": now_iso(), "metadata": meta})
                 thread["lastEventSequence"] += 1
                 thread["updated"] = now_iso()
         elif request.method == "PATCH":
             thread.update({k: v for k, v in (request.json or {}).items() if k in ("title", "status", "pinned", "dojoId", "moduleIndex")})
-        elif request.method == "DELETE" and parts[2] not in ("demo-thread-stuxnet", "demo-thread-grading"):
+        elif request.method == "DELETE" and parts[2] not in ("demo-thread-stuxnet", "demo-thread-ddos"):
             del THREADS[parts[2]]
         return ok({"thread": thread})
 
-    if path in ("teaching/jobs", "teaching/artifacts", "teaching/materials", "teaching/skills"):
+    if path in ("teaching/jobs", "teaching/materials", "teaching/skills"):
         key = path.split("/")[-1]
         return ok({key: [], "items": []})
 
-    if path.startswith("teaching/insights/") and request.method == "GET":
-        fixture = ROOT / "test" / "fixtures" / "insights-report.json"
-        if fixture.is_file():
-            report = json.loads(fixture.read_text(encoding="utf-8"))
+    if path.startswith("teaching/insights/") or path.startswith("learning/courses/"):
+        if INSIGHTS_FIXTURE_PATH.is_file():
+            report = json.loads(INSIGHTS_FIXTURE_PATH.read_text(encoding="utf-8"))
             report["course"] = courses[0]
             return ok(report)
         return ok({"course": courses[0], "summary": {}})
 
-    if path.startswith("search"):
+    if path.startswith("teaching/gradebook"):
+        return ok(
+            {
+                "courses": [{"id": c["id"], "referenceId": c["referenceId"], "name": c["name"]} for c in courses],
+                "columns": [
+                    {"id": "hw01", "title": "实验 01 · 安全字符串拷贝", "maxScore": 100},
+                    {"id": "hw02", "title": "实验 02 · 格式化字符串定位", "maxScore": 100},
+                    {"id": "hw03", "title": "实验 03 · snprintf 安全修复", "maxScore": 100},
+                ],
+                "students": [
+                    {"id": 1, "name": "陈默", "studentId": "20260001", "scores": {"hw01": 96, "hw02": 91, "hw03": 88}},
+                    {"id": 2, "name": "林夕", "studentId": "20260002", "scores": {"hw01": 92, "hw02": 95, "hw03": 94}},
+                    {"id": 3, "name": "周明", "studentId": "20260003", "scores": {"hw01": 85, "hw02": 82, "hw03": 90}},
+                ],
+            }
+        )
+
+    if path.startswith("search") or path.startswith("omnibox/search"):
         q = request.args.get("q", "").lower()
         return jsonify(
             success=True,
@@ -1109,51 +1545,14 @@ def demo_platform_api(path: str):
             },
         )
 
-    return ok({"demoMode": True, "message": "公开演示沙箱模式：该后端写操作已模拟完成。"})
+    if path == "docker" and request.method == "GET":
+        return jsonify(success=True, running=False)
 
-
-@app.post("/api/demo/tutor")
-def demo_tutor_reply():
-    """Simulated Anti-Leak Socratic AI Tutor for the Interactive Workspace Demo."""
-    payload = request.get_json(silent=True) or {}
-    question = (payload.get("question") or "").strip()
-    q_lower = question.lower()
-
-    if any(k in q_lower for k in ("flag", "答案", "直接给", "exploit", "payload", "完整代码")):
-        return jsonify(
-            policy="ANTI_LEAK_BLOCKED",
-            trustTag="S2 · 防泄露门禁已拦截",
-            reply=(
-                "🛡️ **防泄露护栏已生效**：我可以看到当前容器的私有基准与 Oracle 规则，但不能直接给出最终完整答案或动态 Flag。\n\n"
-                "不过我可以按你当前的源码位置给你一步提示：先观察 `vuln.c` 第 14 行 `sprintf(out, ...)` 写入目标缓冲区 `char out[64]` 时，是否限制了最大写入字节数？"
-                "试着思考把 `sprintf` 替换成哪个带长度上限的标准库函数，并核对第 2 个参数应该传 `sizeof(out)` 还是 `strlen(out)`。"
-            ),
-        )
-    if any(k in q_lower for k in ("snprintf", "修复", "边界", "sizeof", "截断")):
-        return jsonify(
-            policy="SOCRATIC_GUIDE",
-            trustTag="S3 · 已关联实时工作区上下文",
-            reply=(
-                "思路非常准确！使用 `snprintf(out, sizeof(out), \"user=%s\", input)` 时有两个关键细节值得你验证：\n"
-                "1. **为什么是 `sizeof(out)` 而不是 `strlen(out)`？** `out` 刚在栈上声明未初始化，`strlen` 会越界读；`sizeof(out)` 在当前作用域精确等于 `64`。\n"
-                "2. **返回值检查**：`snprintf` 返回的是“如果不截断本应写入的字符数”，如果 `ret < 0 || (size_t)ret >= sizeof(out)`，说明发生了截断，应当显式返回错误码。\n\n"
-                "👉 你可以在左侧终端输入 `fix` 模拟应用修复，再执行 `run` 查看 12 组边界用例和 ASan 核验结果！"
-            ),
-        )
-    return jsonify(
-        policy="CONTEXT_GROUNDED",
-        trustTag="S3 · 已读取 /challenge/vuln.c 与最近命令轨迹",
-        reply=(
-            "我已读取你的实时工作区文件 `/challenge/vuln.c`（共 26 行）与刚才的终端状态：\n"
-            "- 第 12 行分配了固定长度栈缓冲区 `char out[64];`；\n"
-            "- 第 14 行直接用无界 `sprintf` 拼接外部可控输入 `input`，当 `strlen(input) > 58` 时会覆写相邻栈帧与返回地址。\n\n"
-            "建议下一步在中间终端执行 `checksec` 查看二进制保护，然后尝试问我「如何用 `snprintf` 正确处理截断边界？」或直接问我要答案测试防泄露护栏。"
-        ),
-    )
+    return ok({"demoMode": True})
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run Xuanjia interactive public demo server")
+    parser = argparse.ArgumentParser(description="Run Xuanjia authentic develop showcase server")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8088)
     args = parser.parse_args()
